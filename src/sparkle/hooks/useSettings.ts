@@ -114,6 +114,7 @@ export interface SystemSettings {
   taskbarAlignment: "center" | "left";
   taskbarLocation: "bottom" | "top" | "left" | "right";
   autoHideTaskDock?: boolean;
+  dockbarOverlayWindow: boolean;
   dockbarMagnification: boolean;
   dockbarMagnificationScale: number;
   reimaginedDockbar: boolean;
@@ -246,6 +247,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   taskbarAlignment: "center",
   taskbarLocation: "bottom",
   autoHideTaskDock: false,
+  dockbarOverlayWindow: false,
   dockbarMagnification: true,
   dockbarMagnificationScale: 2,
   reimaginedDockbar: true,
@@ -662,6 +664,8 @@ export const getStoredSettings = (): SystemSettings => {
             : "bottom",
         autoHideTaskDock:
           typeof parsed.autoHideTaskDock === "boolean" ? parsed.autoHideTaskDock : false,
+        dockbarOverlayWindow:
+          typeof parsed.dockbarOverlayWindow === "boolean" ? parsed.dockbarOverlayWindow : false,
         dockbarMagnification:
           parsed.reimaginedDockbarVersion === 2
             ? typeof parsed.dockbarMagnification === "boolean"

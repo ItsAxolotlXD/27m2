@@ -371,7 +371,9 @@ export default function App() {
   const taskbarThickness = isMobileMode
     ? MOBILE_TASKBAR_HEIGHT_PX
     : getTaskbarThicknessPx(settings.taskbarScale, isTaskbarFloating, taskbarLocation);
-  const effectiveTaskbarThickness = isTaskDockAutoHidden ? 0 : taskbarThickness;
+  const shouldOverlayDockbar = !isMobileMode && settings.dockbarOverlayWindow && hasMaximizedWindow;
+  const effectiveTaskbarThickness =
+    isTaskDockAutoHidden || shouldOverlayDockbar ? 0 : taskbarThickness;
   const [displayOverlayState, setDisplayOverlayState] = useState<{
     brightness: number;
     nightLight: boolean;

@@ -2132,6 +2132,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
     updateSetting("spotlightTarget", DEFAULT_SETTINGS.spotlightTarget);
     updateSetting("floatBar", DEFAULT_SETTINGS.floatBar);
     updateSetting("autoHideTaskDock", DEFAULT_SETTINGS.autoHideTaskDock);
+    updateSetting("dockbarOverlayWindow", DEFAULT_SETTINGS.dockbarOverlayWindow);
     updateSetting("taskbarLocation", DEFAULT_SETTINGS.taskbarLocation);
     updateSetting("taskbarAlignment", DEFAULT_SETTINGS.taskbarAlignment);
     updateSetting("taskbarSearchStyle", DEFAULT_SETTINGS.taskbarSearchStyle);
@@ -2234,10 +2235,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
         </div>
 
         {isOverview && (
-          <nav
-            aria-label="Personalization settings"
-            className="grid grid-cols-1 gap-3"
-          >
+          <nav aria-label="Personalization settings" className="grid grid-cols-1 gap-3">
             {categories.map(({ id, label, description, icon: Icon }) => (
               <button
                 key={id}
@@ -2909,6 +2907,19 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                     checked={Boolean(settings.autoHideTaskDock)}
                     label="Auto-hide Dockbar"
                     onToggle={() => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock)}
+                  />
+                </div>
+
+                <div
+                  data-odion-setting="dockbar-overlay-window"
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="pl-11 pr-4 py-3"
+                >
+                  <WinUICheckbox
+                    checked={Boolean(settings.dockbarOverlayWindow)}
+                    onChange={(checked) => updateSetting("dockbarOverlayWindow", checked)}
+                    label="Overlay window"
+                    description="Let the Dockbar sit above maximized windows instead of reserving space"
                   />
                 </div>
 

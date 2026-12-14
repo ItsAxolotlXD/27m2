@@ -276,7 +276,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   const taskbarLocation = isMobileMode ? "bottom" : settings.taskbarLocation || "bottom";
   const taskbarThickness = isMobileMode
     ? MOBILE_TASKBAR_HEIGHT_PX
-    : isTaskDockAutoHidden
+    : isTaskDockAutoHidden || (settings.dockbarOverlayWindow && effectiveIsMaximized)
       ? 0
       : getTaskbarThicknessPx(
           settings.taskbarScale,

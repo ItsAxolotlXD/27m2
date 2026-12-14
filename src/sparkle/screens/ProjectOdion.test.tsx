@@ -468,6 +468,13 @@ describe("ProjectOdion", () => {
     expect(screen.queryByRole("group", { name: "Dockbar alignment" })).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Floating Dockbar" }));
     fireEvent.click(screen.getByRole("switch", { name: "Auto-hide Dockbar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Overlay window/ }));
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("waves_system_settings") || "{}") as {
+        dockbarOverlayWindow?: boolean;
+      };
+      expect(saved.dockbarOverlayWindow).toBe(true);
+    });
     fireEvent.click(
       within(screen.getByRole("group", { name: "Dockbar location" })).getByRole("button", {
         name: "Top",
