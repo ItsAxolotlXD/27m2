@@ -6,6 +6,10 @@ export type OdionNavSection =
   | "system"
   | "network"
   | "personalization"
+  | "personalization-desktop"
+  | "personalization-lock-screen"
+  | "personalization-dockbar"
+  | "personalization-menubar"
   | "apps"
   | "accounts"
   | "datetime"
@@ -783,6 +787,10 @@ export function normalizeOdionSection(section?: string): OdionNavSection | null 
   if (s === "system") return "system";
   if (s === "network" || s === "network-and-connection") return "network";
   if (s === "personalization") return "personalization";
+  if (s === "personalization-desktop") return "personalization-desktop";
+  if (s === "personalization-lock-screen") return "personalization-lock-screen";
+  if (s === "personalization-dockbar") return "personalization-dockbar";
+  if (s === "personalization-menubar") return "personalization-menubar";
   if (s === "apps" || s === "apps-and-features") return "apps";
   if (s === "accounts" || s === "account") return "accounts";
   if (s === "datetime" || s === "date-and-time" || s === "time") return "datetime";

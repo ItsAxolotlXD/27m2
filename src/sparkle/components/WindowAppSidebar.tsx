@@ -827,7 +827,7 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
             icon: (
               <FluentPersonalizationIcon className="w-[18px] h-[18px] shrink-0 text-black dark:text-white" />
             ),
-            active: activeSection === "personalization",
+            active: activeSection.startsWith("personalization"),
             onClick: () => selectOdionSection("personalization"),
           },
           {

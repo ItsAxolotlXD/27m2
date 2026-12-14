@@ -1026,7 +1026,7 @@ export const CalendarWidgetFace: React.FC<{
 
   const surfaceBaseCls = compactDesktop
     ? "h-full flex rounded-[12px] border-0 bg-white/95 dark:bg-[#1e222b]/90 relative transition-all"
-    : "rounded-[18px] border-0 bg-white/88 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
+    : "rounded-[30px] border-0 bg-white/88 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
 
   if (size === "small") {
     if (smallStyle === "month") {
@@ -1469,7 +1469,7 @@ const renderWidgetCardSurface = ({
 
   // Translucent macOS-inspired floating widget card surface (no outer outline)
   const cardSurfaceClass =
-    "rounded-[18px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "rounded-[30px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const linkTextStyle: React.CSSProperties = {
     color: isLightMode ? "#0067c0" : "#4cc2ff",
@@ -1687,7 +1687,7 @@ const renderWidgetCardSurface = ({
           className={`${cardSurfaceClass} h-full relative flex flex-col justify-between group`}
         >
           {/* Separate clipped backdrop wrapper so the '...' context menu is never clipped */}
-          <div className="absolute inset-0 overflow-hidden rounded-[18px] pointer-events-none">
+          <div className="absolute inset-0 overflow-hidden rounded-[30px] pointer-events-none">
             <img
               src={imgSrc}
               alt={currentPhoto?.title || "Gallery photo highlight"}
@@ -2567,7 +2567,7 @@ const renderWidgetCardSurface = ({
             key="clock"
             data-widget-size={size}
             data-clock-widget={mode}
-            className="rounded-[18px] border-0 bg-white/95 dark:bg-[#1c1f26]/95 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
+            className="rounded-[30px] border-0 bg-white/95 dark:bg-[#1c1f26]/95 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
           >
             <button
               type="button"
@@ -3023,7 +3023,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
   };
 
   const cardSurfaceClass =
-    "rounded-[18px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "rounded-[30px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const boardZoom = isMobileMode ? 0.92 : 0.86;
 
@@ -3307,7 +3307,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
                           } ${isDragging ? "opacity-45 scale-[0.98]" : ""}`}
                         >
                           <div
-                            className={`flex-1 min-h-0 rounded-[18px] ${
+                            className={`flex-1 min-h-0 rounded-[30px] ${
                               isDragTarget
                                 ? "ring-2 ring-[#0078d4] dark:ring-[#4cc2ff] scale-[1.01]"
                                 : ""

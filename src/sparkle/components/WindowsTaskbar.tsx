@@ -1378,7 +1378,30 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
     y: number;
   } | null>(null);
 
-  const isAutoHideEnabled = !isMobileMode && Boolean(settings.autoHideTaskDock);
+  const smartAutoHideTriggered =
+    hasMaximizedWindow ||
+    desktopTabs.some((tab) => {
+      const state = windowStates[tab.id];
+      if (!state || state.isMinimized) return false;
+      const dockEdge = taskbarThickness;
+      const overlapsDockEdge =
+        taskbarLocation === "bottom"
+          ? state.x < window.innerWidth &&
+            state.x + state.width > 0 &&
+            state.y + state.height > window.innerHeight - dockEdge
+          : taskbarLocation === "top"
+            ? state.x < window.innerWidth && state.x + state.width > 0 && state.y < dockEdge
+            : taskbarLocation === "left"
+              ? state.y < window.innerHeight && state.y + state.height > 0 && state.x < dockEdge
+              : state.y < window.innerHeight &&
+                state.y + state.height > 0 &&
+                state.x + state.width > window.innerWidth - dockEdge;
+      return overlapsDockEdge;
+    });
+  const isAutoHideEnabled =
+    !isMobileMode &&
+    Boolean(settings.autoHideTaskDock) &&
+    (!settings.smartAutoHideTaskDock || smartAutoHideTriggered);
   const [isAutoHideRevealed, setIsAutoHideRevealed] = useState(false);
   const dockHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dockFooterRef = useRef<HTMLElement | null>(null);

@@ -251,7 +251,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
   if (widgets.length === 0) return null;
 
   const surfaceClass =
-    "windows-mica-frame rounded-[12px] border-0 shadow-[0_16px_42px_rgba(0,0,0,0.34)] text-[#111827] dark:text-white select-none";
+    "windows-mica-frame rounded-[30px] border-0 shadow-[0_16px_42px_rgba(0,0,0,0.34)] text-[#111827] dark:text-white select-none";
   const mutedStyle: React.CSSProperties = {
     color: isLightMode ? "rgba(17, 24, 39, 0.65)" : "rgba(255, 255, 255, 0.68)",
   };
