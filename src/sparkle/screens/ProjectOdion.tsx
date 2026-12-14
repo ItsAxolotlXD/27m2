@@ -2236,7 +2236,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
         {isOverview && (
           <nav
             aria-label="Personalization settings"
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+            className="grid grid-cols-1 gap-3"
           >
             {categories.map(({ id, label, description, icon: Icon }) => (
               <button
