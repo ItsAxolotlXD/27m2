@@ -165,7 +165,7 @@ describe("TaskManager", () => {
     fireEvent.click(heatMapCheck);
     expect(heatMapCheck).toHaveAttribute("aria-checked", String(!prevChecked));
 
-    fireEvent.click(screen.getByRole("button", { name: /Task Manager\s*Version: 27M1/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Task Manager\s*Version: 27M2/i }));
     expect(screen.getByRole("button", { name: "Open Preferences" })).toBeInTheDocument();
   });
 });

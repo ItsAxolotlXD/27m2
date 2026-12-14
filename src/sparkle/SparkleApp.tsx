@@ -324,6 +324,7 @@ export default function App() {
     isReimaginedDockbar && !settings.autoHideMenuBar ? REIMAGINED_TOP_BAR_HEIGHT_PX : 0;
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
   const [isLockScreenOpen, setIsLockScreenOpen] = useState(false);
+  const [isSleepMode, setIsSleepMode] = useState(false);
   const [isDirectCommandOpen, setIsDirectCommandOpen] = useState(false);
   const [isScreensightOpen, setIsScreensightOpen] = useState<boolean>(() => {
     const p = window.location.pathname;
@@ -2188,13 +2189,19 @@ export default function App() {
       setIsScreensightOpen(true);
     };
     const handlePowerActionEvent = (e: Event) => {
-      const action = (e as CustomEvent<{ action?: "shutdown" | "restart" | "lock" }>).detail
-        ?.action;
+      const action = (e as CustomEvent<{ action?: "shutdown" | "restart" | "sleep" | "lock" }>)
+        .detail?.action;
       if (action === "shutdown") {
+        setIsSleepMode(false);
         handleShutdownSystem();
       } else if (action === "restart") {
+        setIsSleepMode(false);
         handleRestartSystem();
+      } else if (action === "sleep") {
+        setIsStartMenuOpen(false);
+        setIsSleepMode(true);
       } else if (action === "lock") {
+        setIsSleepMode(false);
         setIsStartMenuOpen(false);
         setIsLockScreenOpen(true);
       }
@@ -2208,6 +2215,18 @@ export default function App() {
       window.removeEventListener("vplay:power-action", handlePowerActionEvent);
     };
   }, [navigate, handleShutdownSystem, handleRestartSystem]);
+
+  useEffect(() => {
+    if (!isSleepMode) return;
+    const wake = () => setIsSleepMode(false);
+    const timer = window.setTimeout(() => {
+      window.addEventListener("keydown", wake, { once: true });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", wake);
+    };
+  }, [isSleepMode]);
 
   const handleSaveAndNavigate = () => {
     applyDraftSettings();
@@ -3195,6 +3214,10 @@ export default function App() {
                 onShowDesktop={handleShowDesktop}
                 onShutdownSystem={handleShutdownSystem}
                 onRestartSystem={handleRestartSystem}
+                onSleepSystem={() => {
+                  setIsStartMenuOpen(false);
+                  setIsSleepMode(true);
+                }}
                 onLockScreen={() => {
                   setIsStartMenuOpen(false);
                   setIsLockScreenOpen(true);
@@ -3648,6 +3671,28 @@ export default function App() {
               }}
             />
           )}
+
+          <AnimatePresence>
+            {isSleepMode && (
+              <motion.div
+                id="sodium-sleep-overlay"
+                role="button"
+                tabIndex={0}
+                aria-label="Sleep mode — click or press any key to wake"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => setIsSleepMode(false)}
+                onKeyDown={() => setIsSleepMode(false)}
+                className="fixed inset-0 z-[2147483647] bg-black/82 backdrop-brightness-[0.35] cursor-pointer flex items-end justify-center pb-10 select-none"
+              >
+                <span className="text-[12px] font-medium tracking-wide text-white/35">
+                  Click or press any key to wake
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {powerTransition && (
             <WindowsPowerTransitionScreen

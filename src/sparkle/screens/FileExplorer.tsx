@@ -712,7 +712,7 @@ const SEEDED_SYSTEM_ENTRIES: ExplorerEntry[] = [
     status: "local",
     linkedSource: "system",
     textContent:
-      "Sodium 27 (Milestone 1) Insider Preview\nBuild: 27001_sod27M1.rs_prerelease.2701c\nShell: Sodium Desktop Environment\nDesign System: WinUI 3 + Mica",
+      "Sodium 27 (Milestone 2) Insider Preview\nBuild: 27001_sod27M2.rs_prerelease.2701c\nShell: Sodium Desktop Environment\nDesign System: WinUI 3 + Mica",
   },
   // Data (D:) items
   {

@@ -216,8 +216,8 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
       if (!active) return;
       const dx = e.clientX - active.startClientX;
       const dy = e.clientY - active.startClientY;
-      const nextX = Math.max(12, Math.min(workspaceSize.width - 280, active.origX + dx));
-      const nextY = Math.max(12, Math.min(workspaceSize.height - 140, active.origY + dy));
+      const nextX = Math.max(12, Math.min(workspaceSize.width - 236, active.origX + dx));
+      const nextY = Math.max(12, Math.min(workspaceSize.height - 120, active.origY + dy));
       active.liveX = nextX;
       active.liveY = nextY;
       setWidgets((prev) =>
@@ -251,7 +251,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
   if (widgets.length === 0) return null;
 
   const surfaceClass =
-    "windows-mica-frame rounded-[30px] border-0 shadow-[0_16px_42px_rgba(0,0,0,0.34)] text-[#111827] dark:text-white select-none";
+    "windows-mica-frame rounded-[20px] overflow-hidden border-0 shadow-[0_14px_34px_rgba(0,0,0,0.32)] text-[#111827] dark:text-white select-none";
   const mutedStyle: React.CSSProperties = {
     color: isLightMode ? "rgba(17, 24, 39, 0.65)" : "rgba(255, 255, 255, 0.68)",
   };
@@ -270,40 +270,40 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
         const cond = liveWeather?.condition || cityEntry?.condition || "cloudy";
         const summary = liveWeather?.conditionLabel || cityEntry?.conditionLabel || "Partly cloudy";
         return (
-          <div className="p-3.5 space-y-3">
+          <div className="p-2.5 space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
-                <MapPin className="w-3.5 h-3.5 text-amber-500" />
+              <div className="flex items-center gap-1 text-[11.5px] font-semibold">
+                <MapPin className="w-3 h-3 text-amber-500" />
                 <span>{city}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onLaunchRoute("/weather")}
-                className="text-[11px] font-medium hover:underline border-none bg-transparent cursor-pointer"
+                className="text-[10.5px] font-medium hover:underline border-none bg-transparent cursor-pointer"
                 style={linkStyle}
               >
                 Forecast
               </button>
             </div>
-            <div className="flex items-center gap-3">
-              <FluentWeatherIcon type={cond} className="w-11 h-11" />
+            <div className="flex items-center gap-2.5">
+              <FluentWeatherIcon type={cond} className="w-9 h-9" />
               <div>
-                <div className="text-[30px] font-light leading-none tabular-nums">{temp}°C</div>
-                <div className="text-[11.5px] mt-1" style={mutedStyle}>
+                <div className="text-[24px] font-light leading-none tabular-nums">{temp}°C</div>
+                <div className="text-[10.5px] mt-0.5" style={mutedStyle}>
                   {summary}
                 </div>
               </div>
             </div>
             {liveWeather?.hourly && (
-              <div className="grid grid-cols-4 gap-1 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-center">
+              <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08] text-center">
                 {liveWeather.hourly.slice(0, 4).map((h) => (
                   <div key={h.time} className="flex flex-col items-center gap-0.5">
-                    <span className="text-[10px]" style={mutedStyle}>
+                    <span className="text-[9.5px]" style={mutedStyle}>
                       {h.time}
                     </span>
-                    <span className="text-[12px] font-semibold tabular-nums">{h.temp}°</span>
+                    <span className="text-[11px] font-semibold tabular-nums">{h.temp}°</span>
                     <span
-                      className="text-[10px] inline-flex items-center gap-0.5"
+                      className="text-[9.5px] inline-flex items-center gap-0.5"
                       style={mutedStyle}
                     >
                       <Droplets className="w-2.5 h-2.5 text-sky-500" />
@@ -324,7 +324,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
           currentPhoto?.url ||
           "/banners/chao_buoi_sang_vtv1_2026.webp";
         return (
-          <div className="relative h-[188px] rounded-[11px] overflow-hidden flex flex-col justify-between">
+          <div className="relative h-[152px] rounded-[20px] overflow-hidden flex flex-col justify-between">
             <img
               src={imgSrc}
               alt={currentPhoto?.title || "Gallery photo"}
@@ -332,16 +332,16 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
               draggable={false}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/75 pointer-events-none" />
-            <div className="relative z-10 p-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-white text-[12px] font-medium">
-                <Fluent3DGalleryIcon className="w-4 h-4" />
+            <div className="relative z-10 p-2.5 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-white text-[11px] font-medium">
+                <Fluent3DGalleryIcon className="w-3.5 h-3.5" />
                 <span>Photos</span>
               </div>
               {galleryPhotos.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setPhotoIdx((i) => (i + 1) % galleryPhotos.length)}
-                  className="px-2 py-0.5 rounded-[5px] bg-white/20 hover:bg-white/30 text-white text-[11px] border-none cursor-pointer"
+                  className="px-2 py-0.5 rounded-[5px] bg-white/20 hover:bg-white/30 text-white text-[10px] border-none cursor-pointer"
                 >
                   Next
                 </button>
@@ -350,12 +350,12 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
             <button
               type="button"
               onClick={() => onLaunchRoute("/photos")}
-              className="relative z-10 p-3 text-left border-none bg-transparent cursor-pointer w-full"
+              className="relative z-10 p-2.5 text-left border-none bg-transparent cursor-pointer w-full"
             >
-              <div className="text-[12.5px] font-medium text-white truncate">
+              <div className="text-[11.5px] font-medium text-white truncate">
                 {currentPhoto?.title || "Photos Highlights"}
               </div>
-              <div className="text-[11px] text-sky-300 underline">Open Photos</div>
+              <div className="text-[10.5px] text-sky-300 underline">Open Photos</div>
             </button>
           </div>
         );
@@ -363,18 +363,18 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "markets":
         return (
-          <div className="p-3.5 space-y-2.5">
-            <div className="text-[12.5px] font-semibold">Markets</div>
-            <div className="grid grid-cols-3 gap-2">
+          <div className="p-2.5 space-y-2">
+            <div className="text-[11.5px] font-semibold">Markets</div>
+            <div className="grid grid-cols-3 gap-1.5">
               {[
                 { name: "S&P 500", change: "+0.07%", price: "7,329.04", up: true },
                 { name: "DOW", change: "-1.11%", price: "50,198.17", up: false },
                 { name: "NASDAQ", change: "-0.18%", price: "24,385.99", up: false },
               ].map((m) => (
                 <div key={m.name} className="space-y-0.5">
-                  <div className="text-[11px] font-semibold truncate">{m.name}</div>
+                  <div className="text-[10px] font-semibold truncate">{m.name}</div>
                   <div
-                    className="text-[11px] font-semibold tabular-nums"
+                    className="text-[10px] font-semibold tabular-nums"
                     style={{
                       color: m.up
                         ? isLightMode
@@ -387,7 +387,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                   >
                     {m.change}
                   </div>
-                  <div className="text-[11px] tabular-nums">{m.price}</div>
+                  <div className="text-[10px] tabular-nums">{m.price}</div>
                 </div>
               ))}
             </div>
@@ -396,9 +396,9 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "watchlist":
         return (
-          <div className="p-3.5 space-y-2">
-            <div className="text-[12.5px] font-semibold">Watchlist</div>
-            <div className="space-y-1.5 text-[12px] tabular-nums">
+          <div className="p-2.5 space-y-1.5">
+            <div className="text-[11.5px] font-semibold">Watchlist</div>
+            <div className="space-y-1 text-[11px] tabular-nums">
               {[
                 { symbol: "MSFT", price: "428.15", pct: "+1.24%" },
                 { symbol: "NVDA", price: "142.80", pct: "+2.38%" },
@@ -406,7 +406,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
               ].map((s) => (
                 <div key={s.symbol} className="flex items-center justify-between">
                   <span className="font-semibold">{s.symbol}</span>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <span>{s.price}</span>
                     <span style={{ color: isLightMode ? "#15803d" : "#4ade80" }}>{s.pct}</span>
                   </div>
@@ -421,19 +421,19 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
           COUNTDOWN_MILESTONES[countdownIdx % COUNTDOWN_MILESTONES.length] ??
           COUNTDOWN_MILESTONES[0]!;
         return (
-          <div className="p-3.5 flex flex-col items-center gap-2">
-            <div className="w-full flex items-center gap-1.5 text-[12.5px] font-semibold">
-              <Calendar className="w-3.5 h-3.5 text-[#0078d4] dark:text-[#4cc2ff]" />
+          <div className="p-2.5 flex flex-col items-center gap-1.5">
+            <div className="w-full flex items-center gap-1.5 text-[11.5px] font-semibold">
+              <Calendar className="w-3 h-3 text-[#0078d4] dark:text-[#4cc2ff]" />
               <span>Countdown</span>
             </div>
-            <CountdownRing daysLeft={active.days} size={118} />
+            <CountdownRing daysLeft={active.days} size={94} />
             <div className="flex flex-wrap justify-center gap-1">
               {COUNTDOWN_MILESTONES.map((m, idx) => (
                 <button
                   key={m.label}
                   type="button"
                   onClick={() => setCountdownIdx(idx)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] border cursor-pointer ${
+                  className={`px-1.5 py-0.5 rounded-full text-[9.5px] border cursor-pointer ${
                     countdownIdx === idx
                       ? "bg-black/10 dark:bg-white/15 border-black/20 dark:border-white/25 font-semibold"
                       : "bg-black/[0.03] dark:bg-white/[0.05] border-black/10 dark:border-white/10"
@@ -449,16 +449,16 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "timer":
         return (
-          <div className="p-3.5 text-center space-y-2.5">
-            <div className="text-[12.5px] font-semibold text-left">Timer</div>
-            <div className="text-[32px] font-light tabular-nums leading-none">
+          <div className="p-2.5 text-center space-y-2">
+            <div className="text-[11.5px] font-semibold text-left">Timer</div>
+            <div className="text-[26px] font-light tabular-nums leading-none">
               {formatTimer(timerSeconds)}
             </div>
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className="fluent-btn-primary h-7 px-3 rounded-[6px] bg-[#0078d4] text-white text-[12px] font-medium flex items-center gap-1 cursor-pointer border-none"
+                className="fluent-btn-primary h-6 px-2.5 rounded-[6px] bg-[#0078d4] text-white text-[11px] font-medium flex items-center gap-1 cursor-pointer border-none"
               >
                 {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 <span>{timerRunning ? "Pause" : "Start"}</span>
@@ -469,7 +469,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                   setTimerRunning(false);
                   setTimerSeconds(300);
                 }}
-                className="h-7 px-2.5 rounded-[6px] bg-black/[0.07] dark:bg-white/[0.1] text-[12px] flex items-center gap-1 cursor-pointer border-none"
+                className="h-6 px-2 rounded-[6px] bg-black/[0.07] dark:bg-white/[0.1] text-[11px] flex items-center gap-1 cursor-pointer border-none"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>5m</span>
@@ -480,19 +480,19 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "focus-session":
         return (
-          <div className="p-3.5 text-center space-y-2">
-            <div className="text-[12.5px] font-semibold text-left">Focus session</div>
-            <div className="text-[30px] font-light tabular-nums leading-none">
+          <div className="p-2.5 text-center space-y-1.5">
+            <div className="text-[11.5px] font-semibold text-left">Focus session</div>
+            <div className="text-[25px] font-light tabular-nums leading-none">
               {formatTimer(focusSeconds)}
             </div>
-            <div className="text-[11px]" style={mutedStyle}>
+            <div className="text-[10px]" style={mutedStyle}>
               Deep work · 25 min block
             </div>
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setFocusRunning((r) => !r)}
-                className="fluent-btn-primary h-7 px-3 rounded-[6px] bg-[#0078d4] text-white text-[12px] font-medium cursor-pointer border-none"
+                className="fluent-btn-primary h-6 px-2.5 rounded-[6px] bg-[#0078d4] text-white text-[11px] font-medium cursor-pointer border-none"
               >
                 {focusRunning ? "Pause focus" : "Start focus"}
               </button>
@@ -502,7 +502,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                   setFocusRunning(false);
                   setFocusSeconds(1500);
                 }}
-                className="h-7 px-2.5 rounded-[6px] bg-black/[0.07] dark:bg-white/[0.1] text-[12px] cursor-pointer border-none"
+                className="h-6 px-2 rounded-[6px] bg-black/[0.07] dark:bg-white/[0.1] text-[11px] cursor-pointer border-none"
               >
                 Reset
               </button>
@@ -513,16 +513,16 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
       case "tips": {
         const tip = TIPS_LIST[tipIndex % TIPS_LIST.length] ?? TIPS_LIST[0]!;
         return (
-          <div className="p-3.5 space-y-2">
-            <div className="text-[12.5px] font-semibold">Tips</div>
-            <div className="text-[12.5px] font-semibold leading-snug">{tip.title}</div>
-            <p className="text-[11.5px] leading-relaxed" style={mutedStyle}>
+          <div className="p-2.5 space-y-1.5">
+            <div className="text-[11.5px] font-semibold">Tips</div>
+            <div className="text-[11.5px] font-semibold leading-snug">{tip.title}</div>
+            <p className="text-[10.5px] leading-relaxed" style={mutedStyle}>
               {tip.body}
             </p>
             <button
               type="button"
               onClick={() => setTipIndex((i) => (i + 1) % TIPS_LIST.length)}
-              className="text-[11.5px] font-medium hover:underline border-none bg-transparent cursor-pointer p-0"
+              className="text-[10.5px] font-medium hover:underline border-none bg-transparent cursor-pointer p-0"
               style={linkStyle}
             >
               Next tip
@@ -533,49 +533,49 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "games":
         return (
-          <div className="p-3.5 space-y-2.5">
-            <div className="text-[12.5px] font-semibold">Quick Apps & Games</div>
-            <div className="grid grid-cols-3 gap-2">
+          <div className="p-2.5 space-y-2">
+            <div className="text-[11.5px] font-semibold">Quick Apps & Games</div>
+            <div className="grid grid-cols-3 gap-1.5">
               {[
                 {
                   label: "Craftmine",
                   route: "/craftmine",
-                  icon: <Fluent3DCraftmineIcon className="w-7 h-7" />,
+                  icon: <Fluent3DCraftmineIcon className="w-6 h-6" />,
                 },
                 {
                   label: "Ink Canvas",
                   route: "/draws",
-                  icon: <Fluent3DDrawsIcon className="w-7 h-7" />,
+                  icon: <Fluent3DDrawsIcon className="w-6 h-6" />,
                 },
                 {
                   label: "Photopea",
                   route: "/photopea",
-                  icon: <Fluent3DPhotopeaIcon className="w-7 h-7" />,
+                  icon: <Fluent3DPhotopeaIcon className="w-6 h-6" />,
                 },
                 {
                   label: "HTML",
                   route: "/html-writer",
-                  icon: <Fluent3DHtmlWriterIcon className="w-7 h-7" />,
+                  icon: <Fluent3DHtmlWriterIcon className="w-6 h-6" />,
                 },
                 {
                   label: "Notes",
                   route: "/notes",
-                  icon: <Fluent3DNotesIcon className="w-7 h-7" />,
+                  icon: <Fluent3DNotesIcon className="w-6 h-6" />,
                 },
                 {
                   label: "Photos",
                   route: "/photos",
-                  icon: <Fluent3DGalleryIcon className="w-7 h-7" />,
+                  icon: <Fluent3DGalleryIcon className="w-6 h-6" />,
                 },
               ].map((t) => (
                 <button
                   key={t.label}
                   type="button"
                   onClick={() => onLaunchRoute(t.route)}
-                  className="p-2 rounded-[8px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.14] flex flex-col items-center gap-1 cursor-pointer border-none"
+                  className="p-1.5 rounded-[8px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.14] flex flex-col items-center gap-0.5 cursor-pointer border-none"
                 >
                   {t.icon}
-                  <span className="text-[10px] truncate w-full text-center">{t.label}</span>
+                  <span className="text-[9.5px] truncate w-full text-center">{t.label}</span>
                 </button>
               ))}
             </div>
@@ -584,18 +584,18 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "daily-discovery":
         return (
-          <div className="p-3.5 space-y-2">
-            <div className="text-[12.5px] font-semibold">Daily Discovery</div>
-            <p className="text-[12px] font-medium leading-snug">
+          <div className="p-2.5 space-y-1.5">
+            <div className="text-[11.5px] font-semibold">Daily Discovery</div>
+            <p className="text-[11px] font-medium leading-snug">
               Which channel broadcasts Thời sự 19h daily?
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-1">
               {["VTV1", "VTV3", "HTV7"].map((opt, idx) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setQuizChoice(idx)}
-                  className={`h-7 rounded-[5px] text-[11px] font-medium border cursor-pointer ${
+                  className={`h-6 rounded-[5px] text-[10.5px] font-medium border cursor-pointer ${
                     quizChoice === idx
                       ? idx === 0
                         ? "bg-emerald-500/20 border-emerald-500"
@@ -612,22 +612,22 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "daily-wonder":
         return (
-          <div className="p-3.5 space-y-2">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
-              <Tv className="w-3.5 h-3.5 text-indigo-500" />
+          <div className="p-2.5 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-semibold">
+              <Tv className="w-3 h-3 text-indigo-500" />
               <span>Daily Wonder</span>
             </div>
             <button
               type="button"
               onClick={() => onLaunchRoute("/live-tv")}
-              className="flex items-center gap-2.5 text-left border-none bg-transparent cursor-pointer w-full p-0"
+              className="flex items-center gap-2 text-left border-none bg-transparent cursor-pointer w-full p-0"
             >
               <img
                 src="/banners/vietnam_today.jpg"
                 alt="Daily Wonder"
-                className="w-16 h-11 rounded-[6px] object-cover shrink-0"
+                className="w-13 h-9 rounded-[6px] object-cover shrink-0"
               />
-              <span className="text-[12px] font-medium leading-snug line-clamp-2 hover:underline">
+              <span className="text-[11px] font-medium leading-snug line-clamp-2 hover:underline">
                 Vietnam scenic broadcasts & live channels
               </span>
             </button>
@@ -636,12 +636,12 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "todays-moment":
         return (
-          <div className="p-3.5 space-y-1.5">
-            <div className="text-[12.5px] font-semibold">Today&apos;s Moment</div>
-            <p className="text-[12px] leading-relaxed italic">
+          <div className="p-2.5 space-y-1">
+            <div className="text-[11.5px] font-semibold">Today&apos;s Moment</div>
+            <p className="text-[11px] leading-relaxed italic">
               &ldquo;Simplicity is about subtracting the obvious and adding the meaningful.&rdquo;
             </p>
-            <div className="text-[10.5px]" style={mutedStyle}>
+            <div className="text-[10px]" style={mutedStyle}>
               Build 27001 · Sodium Design Note
             </div>
           </div>
@@ -654,7 +654,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
             type="button"
             onClick={() => onLaunchRoute("/clock")}
             aria-label={`Open Clock (${mode})`}
-            className="w-full h-[196px] p-0 flex items-center justify-center border-none bg-transparent cursor-pointer"
+            className="w-full h-[156px] p-0 flex items-center justify-center border-none bg-transparent cursor-pointer"
           >
             <ClockWidgetFace mode={mode} now={clockNow} isLightMode={isLightMode} fullFace />
           </button>
@@ -663,11 +663,11 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
 
       case "calendar":
         return (
-          <div className="h-[196px]">
+          <div className="h-[156px]">
             <CalendarWidgetFace
               size="small"
               now={clockNow}
-              smallStyle={widgetsPrefs.calendarSmallStyle || "red-header"}
+              smallStyle={item.calendarStyle || widgetsPrefs.calendarSmallStyle || "month"}
               isLightMode={isLightMode}
               compactDesktop
               onOpenCalendar={() => onLaunchRoute("/clock", { appSection: "calendar" })}
@@ -681,9 +681,9 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
       default: {
         const meta = WIDGET_CATALOG.find((c) => c.id === item.widgetId);
         return (
-          <div className="p-3.5 space-y-1.5">
-            <div className="text-[12.5px] font-semibold">{meta?.title || item.widgetId}</div>
-            <p className="text-[11.5px]" style={mutedStyle}>
+          <div className="p-2.5 space-y-1">
+            <div className="text-[11.5px] font-semibold">{meta?.title || item.widgetId}</div>
+            <p className="text-[10.5px]" style={mutedStyle}>
               {meta?.description || "Pinned Sodium widget"}
             </p>
           </div>
@@ -707,7 +707,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
             <div
               key={w.id}
               data-desktop-widget="true"
-              style={{ left: w.x, top: w.y, width: isSquareDesktopWidget ? 196 : 272 }}
+              style={{ left: w.x, top: w.y, width: isSquareDesktopWidget ? 156 : 228 }}
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 const t = e.target as HTMLElement | null;
@@ -754,7 +754,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                   textShadow: "none",
                   filter: "none",
                 }}
-                className="mt-1.5 w-full text-[12px] leading-[1.2] font-medium text-center truncate px-1 pointer-events-none select-none"
+                className="mt-1 w-full text-[11px] leading-[1.2] font-medium text-center truncate px-1 pointer-events-none select-none"
               >
                 {shortLabel}
               </span>
@@ -791,7 +791,10 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                 ? CALENDAR_STYLE_OPTIONS.map((opt) => ({
                     id: `desk-cal-style-${opt.id}`,
                     label: opt.label,
-                    checked: (widgetsPrefs.calendarSmallStyle || "red-header") === opt.id,
+                    checked:
+                      (contextMenu.item.calendarStyle ||
+                        widgetsPrefs.calendarSmallStyle ||
+                        "month") === opt.id,
                     onSelect: () => {
                       const nextPrefs: WidgetsPreferences = {
                         ...widgetsPrefs,
@@ -799,6 +802,13 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                       };
                       setWidgetsPrefs(nextPrefs);
                       saveWidgetsPrefs(nextPrefs);
+                      const updatedWidgets = widgets.map((entry) =>
+                        entry.id === contextMenu.item.id
+                          ? { ...entry, calendarStyle: opt.id }
+                          : entry,
+                      );
+                      setWidgets(updatedWidgets);
+                      saveDesktopWidgets(updatedWidgets);
                     },
                   }))
                 : []),

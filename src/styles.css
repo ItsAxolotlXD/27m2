@@ -169,8 +169,8 @@ html.dark .home-icon-themed,
 html.dark .feed-icon-themed,
 .dark .home-icon-themed,
 .dark .feed-icon-themed,
-  html:not(.light-mode) .home-icon-themed,
-  html:not(.light-mode) .feed-icon-themed {
+html:not(.light-mode) .home-icon-themed,
+html:not(.light-mode) .feed-icon-themed {
   background-color: #ffffff !important;
 }
 
@@ -6089,55 +6089,55 @@ html.light-mode .spotlight-input-container svg {
   color: #6b7280 !important;
 }
 
-/* Spotlight popup card items (White 30% spatial glass modal styling) */
-#spotlight-popup-card .bg-\[\#22222A\] {
+/* Spotlight popup card items (Light mode styling) */
+html.light-mode #spotlight-popup-card .bg-\[\#22222A\] {
   background-color: rgba(0, 0, 0, 0.05) !important;
 }
-#spotlight-popup-card .bg-\[\#22222A\]:hover {
+html.light-mode #spotlight-popup-card .bg-\[\#22222A\]:hover {
   background-color: rgba(0, 0, 0, 0.09) !important;
 }
-#spotlight-popup-card .bg-\[\#28272E\] {
+html.light-mode #spotlight-popup-card .bg-\[\#28272E\] {
   background-color: rgba(0, 0, 0, 0.05) !important;
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
 }
-#spotlight-popup-card .bg-\[\#28272E\]:hover {
+html.light-mode #spotlight-popup-card .bg-\[\#28272E\]:hover {
   background-color: rgba(0, 0, 0, 0.08) !important;
 }
-#spotlight-popup-card .border-\[\#383742\] {
+html.light-mode #spotlight-popup-card .border-\[\#383742\] {
   border-color: rgba(0, 0, 0, 0.1) !important;
 }
-#spotlight-popup-card .border-white\/10 {
+html.light-mode #spotlight-popup-card .border-white\/10 {
   border-color: rgba(0, 0, 0, 0.1) !important;
 }
-#spotlight-popup-card .text-\[\#9CA3AF\] {
+html.light-mode #spotlight-popup-card .text-\[\#9CA3AF\] {
   color: #52525b !important;
 }
-#spotlight-popup-card .text-\[\#8E8E93\] {
+html.light-mode #spotlight-popup-card .text-\[\#8E8E93\] {
   color: #71717a !important;
 }
-#spotlight-popup-card .bg-\[\#141418\] {
+html.light-mode #spotlight-popup-card .bg-\[\#141418\] {
   background-color: rgba(255, 255, 255, 0.8) !important;
   border-color: rgba(0, 0, 0, 0.1) !important;
 }
-#spotlight-popup-card .bg-\[\#2E2E38\],
-#spotlight-popup-card .bg-\[\#2F2F3A\] {
+html.light-mode #spotlight-popup-card .bg-\[\#2E2E38\],
+html.light-mode #spotlight-popup-card .bg-\[\#2F2F3A\] {
   background-color: rgba(0, 0, 0, 0.08) !important;
   color: #18181b !important;
 }
-#spotlight-popup-card .text-white {
+html.light-mode #spotlight-popup-card .text-white {
   color: #000000 !important;
 }
-#spotlight-popup-card .spotlight-bubble-box {
+html.light-mode #spotlight-popup-card .spotlight-bubble-box {
   background-color: rgba(255, 255, 255, 0.6) !important;
   border: 1px solid rgba(0, 0, 0, 0.12) !important;
 }
-#spotlight-popup-card .spotlight-bubble-box input {
+html.light-mode #spotlight-popup-card .spotlight-bubble-box input {
   color: #000000 !important;
 }
-#spotlight-popup-card .spotlight-bubble-box input::placeholder {
+html.light-mode #spotlight-popup-card .spotlight-bubble-box input::placeholder {
   color: #71717a !important;
 }
-#spotlight-popup-card .spotlight-bubble-box img {
+html.light-mode #spotlight-popup-card .spotlight-bubble-box img {
   filter: brightness(0) !important;
   opacity: 0.8 !important;
 }
@@ -7215,7 +7215,6 @@ html.no-spatial-glass #developer-mode-modal-dialog,
 html.no-spatial-glass #custom-stream-dialog,
 html.no-spatial-glass #help-modal-dialog,
 html.no-spatial-glass #news-summary-dialog,
-html.no-spatial-glass #spotlight-popup-card,
 html.no-spatial-glass #add-stream-dialog,
 html.no-spatial-glass .spatial-glass-modal {
   background-color: #ffffff !important;
@@ -7223,6 +7222,14 @@ html.no-spatial-glass .spatial-glass-modal {
   backdrop-filter: none !important;
   border: 1px solid rgba(0, 0, 0, 0.12) !important;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2) !important;
+}
+
+html:not(.light-mode).no-spatial-glass #spotlight-popup-card {
+  background-color: #202020 !important;
+  color: #ffffff !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65) !important;
 }
 
 html.light-mode.no-spatial-glass #discord-welcome-dialog,
@@ -12406,7 +12413,6 @@ html.winui-dropdown-menus .winui-radix-select-item[data-state="checked"] {
 html.light-mode.winui-dropdown-menus .winui-radix-select-item[data-state="checked"] {
   background-color: rgba(0, 0, 0, 0.04) !important;
 }
-
 
 html.winui-dropdown-menus .winui-radix-select-item .winui-radix-check-indicator {
   display: none !important;

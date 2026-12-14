@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { SearchSparkle24Regular } from "@fluentui/react-icons";
 import {
@@ -116,6 +117,7 @@ export interface ReimaginedTopBarProps {
   onCloseAllWindows: () => void;
   onShowDesktop: () => void;
   onLockScreen?: () => void;
+  onSleepSystem?: () => void;
   onRestartSystem?: () => void;
   onShutdownSystem?: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
@@ -205,13 +207,21 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
   onCloseAllWindows,
   onShowDesktop,
   onLockScreen,
+  onSleepSystem,
   onRestartSystem,
   onShutdownSystem,
   onContextMenu,
 }) => {
   const [isCenterMenuOpen, setIsCenterMenuOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [activeMenuCategory, setActiveMenuCategory] = useState<TopMenuKey>("file");
   const centerMenuRef = useRef<HTMLDivElement | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const userMenuPortalRef = useRef<HTMLDivElement | null>(null);
+  const [userMenuAnchor, setUserMenuAnchor] = useState<{ top: number; right: number }>({
+    top: REIMAGINED_TOP_BAR_HEIGHT_PX + 4,
+    right: 8,
+  });
   const authSession = useAuthSession();
   const [odionProfile, setOdionProfile] = useState<OdionSettingsState>(() => loadOdionSettings());
 
@@ -296,6 +306,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
     !isAutoHideMenuBar ||
     isAutoHideRevealed ||
     isCenterMenuOpen ||
+    isUserMenuOpen ||
     isSearchOpen ||
     isQuickSettingsOpen ||
     isNotificationCenterOpen ||
@@ -340,9 +351,67 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
     };
   }, [isCenterMenuOpen]);
 
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const syncUserMenuAnchor = () => {
+      const rect = userMenuRef.current?.getBoundingClientRect();
+      if (rect && typeof window !== "undefined") {
+        setUserMenuAnchor({
+          top: Math.max(REIMAGINED_TOP_BAR_HEIGHT_PX + 2, Math.round(rect.bottom + 4)),
+          right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+        });
+      }
+    };
+    syncUserMenuAnchor();
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !userMenuRef.current?.contains(target) &&
+        !userMenuPortalRef.current?.contains(target)
+      ) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKey);
+    window.addEventListener("resize", syncUserMenuAnchor);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("resize", syncUserMenuAnchor);
+    };
+  }, [isUserMenuOpen]);
+
   const runMenuAction = (fn?: () => void) => {
     setIsCenterMenuOpen(false);
+    setIsUserMenuOpen(false);
     fn?.();
+  };
+
+  const triggerPowerAction = (action: "shutdown" | "restart" | "sleep" | "lock") => {
+    setIsUserMenuOpen(false);
+    setIsCenterMenuOpen(false);
+    if (action === "shutdown" && onShutdownSystem) {
+      onShutdownSystem();
+      return;
+    }
+    if (action === "restart" && onRestartSystem) {
+      onRestartSystem();
+      return;
+    }
+    if (action === "sleep" && onSleepSystem) {
+      onSleepSystem();
+      return;
+    }
+    if (action === "lock" && onLockScreen) {
+      onLockScreen();
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("vplay:power-action", { detail: { action } }));
   };
 
   const menuDefs = useMemo<Record<TopMenuKey, TopMenuItem[]>>(
@@ -739,6 +808,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
               type="button"
               onClick={() => {
                 setIsCenterMenuOpen(false);
+                setIsUserMenuOpen(false);
                 onToggleWidgets();
               }}
               onMouseEnter={onWeatherMouseEnter}
@@ -790,6 +860,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
                   type="button"
                   onClick={() => {
                     setIsCenterMenuOpen(false);
+                    setIsUserMenuOpen(false);
                     onToggleSearch();
                   }}
                   aria-label="Search here"
@@ -822,7 +893,10 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
                   aria-haspopup="menu"
                   aria-expanded={isCenterMenuOpen}
                   aria-label={activeAppTitle}
-                  onClick={() => setIsCenterMenuOpen((prev) => !prev)}
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    setIsCenterMenuOpen((prev) => !prev);
+                  }}
                   className={`h-full pl-2.5 pr-3 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-all cursor-pointer border-0 outline-none focus:outline-none shadow-[0_1px_4px_rgba(0,0,0,0.14)] shrink-0 ${
                     isLightMode
                       ? isCenterMenuOpen
@@ -973,6 +1047,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
                 type="button"
                 onClick={() => {
                   setIsCenterMenuOpen(false);
+                  setIsUserMenuOpen(false);
                   onToggleQuickSettings();
                 }}
                 aria-label="Quick settings"
@@ -1005,38 +1080,180 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
               ariaExpanded={isNotificationCenterOpen}
               onClick={() => {
                 setIsCenterMenuOpen(false);
+                setIsUserMenuOpen(false);
                 onToggleNotificationCenter();
               }}
             />
           )}
 
           {showMenuUserProfile && (
-            <button
-              id="btn-topbar-user-profile"
-              type="button"
-              onClick={() => {
-                setIsCenterMenuOpen(false);
-                onLaunchRoute("/auth");
-              }}
-              aria-label={userProfile.displayName}
-              title={userProfile.displayName}
-              className={`w-[28px] h-[28px] rounded-full text-[10.5px] font-semibold flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 active:scale-95 transition-all shrink-0 ${
-                isLightMode
-                  ? "bg-black/[0.08] hover:bg-black/[0.13] text-[#111827] border border-black/[0.12]"
-                  : "bg-white/20 text-white border border-white/[0.16]"
-              }`}
-            >
-              {userProfile.avatarUrl ? (
-                <img
-                  src={userProfile.avatarUrl}
-                  alt={userProfile.displayName}
-                  draggable={false}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{userInitials || <User className="w-3.5 h-3.5" />}</span>
-              )}
-            </button>
+            <div ref={userMenuRef} className="relative flex items-center shrink-0">
+              <button
+                id="btn-topbar-user-profile"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={isUserMenuOpen}
+                onClick={() => {
+                  setIsCenterMenuOpen(false);
+                  setIsUserMenuOpen((prev) => !prev);
+                }}
+                aria-label={userProfile.displayName}
+                title={userProfile.displayName}
+                className={`w-[28px] h-[28px] rounded-full text-[10.5px] font-semibold flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 active:scale-95 transition-all shrink-0 ${
+                  isLightMode
+                    ? "bg-black/[0.08] hover:bg-black/[0.13] text-[#111827] border border-black/[0.12]"
+                    : "bg-white/20 text-white border border-white/[0.16]"
+                }`}
+              >
+                {userProfile.avatarUrl ? (
+                  <img
+                    src={userProfile.avatarUrl}
+                    alt={userProfile.displayName}
+                    draggable={false}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{userInitials || <User className="w-3.5 h-3.5" />}</span>
+                )}
+              </button>
+
+              {typeof document !== "undefined" &&
+                createPortal(
+                  <AnimatePresence>
+                    {isUserMenuOpen && (
+                      <div
+                        ref={userMenuPortalRef}
+                        data-windows-context-menu="true"
+                        style={{
+                          position: "fixed",
+                          top: userMenuAnchor.top,
+                          right: userMenuAnchor.right,
+                          zIndex: 2147483647,
+                        }}
+                        className="fluent-context-menu-wrapper pointer-events-auto"
+                      >
+                        <motion.div
+                          id="topbar-user-dropdown-menu"
+                          role="menu"
+                          aria-label="User menu"
+                          data-winui-dropdown-popup="true"
+                          {...getContextMenuMotionProps(
+                            animateDockFlyouts && animateContextualMenus,
+                            "down",
+                          )}
+                          style={flyoutPanelStyle}
+                          className={`w-[232px] p-1.5 ${flyoutPanelClassName} fluent-context-menu shadow-none text-[#1a1a1a] dark:text-[#f3f3f3] space-y-0.5`}
+                        >
+                          {/* User Avatar + Username Header */}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => runMenuAction(() => onLaunchRoute("/auth"))}
+                            className="w-full px-2.5 py-2 rounded-[6px] flex items-center gap-2.5 text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] transition-colors cursor-pointer"
+                          >
+                            <span
+                              className={`w-7 h-7 rounded-full text-[11px] font-semibold flex items-center justify-center overflow-hidden shrink-0 ${
+                                isLightMode
+                                  ? "bg-black/[0.08] text-[#111827] border border-black/[0.1]"
+                                  : "bg-white/20 text-white border border-white/[0.16]"
+                              }`}
+                            >
+                              {userProfile.avatarUrl ? (
+                                <img
+                                  src={userProfile.avatarUrl}
+                                  alt={userProfile.displayName}
+                                  draggable={false}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span>{userInitials || <User className="w-3.5 h-3.5" />}</span>
+                              )}
+                            </span>
+                            <span className="text-[13px] font-semibold truncate leading-tight text-[#1a1a1a] dark:text-white">
+                              {userProfile.displayName}
+                            </span>
+                          </button>
+
+                          <div className="h-[1px] my-1 mx-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => runMenuAction(() => onLaunchRoute("/sodver"))}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Info className="w-4 h-4 shrink-0" />
+                            <span className="truncate">About Sodium</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => runMenuAction(() => onLaunchRoute("/project-odion"))}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Settings className="w-4 h-4 shrink-0" />
+                            <span className="truncate">System Preferences</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => runMenuAction(() => onLaunchRoute("/task-manager"))}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Activity className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Activity Monitor</span>
+                          </button>
+
+                          <div className="h-[1px] my-1 mx-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => triggerPowerAction("shutdown")}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Power className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Shut down</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => triggerPowerAction("restart")}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <RefreshCw className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Restart</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => triggerPowerAction("sleep")}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Moon className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Sleep</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => triggerPowerAction("lock")}
+                            className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
+                          >
+                            <Lock className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Lock</span>
+                          </button>
+                        </motion.div>
+                      </div>
+                    )}
+                  </AnimatePresence>,
+                  document.body,
+                )}
+            </div>
           )}
         </div>
       </motion.header>

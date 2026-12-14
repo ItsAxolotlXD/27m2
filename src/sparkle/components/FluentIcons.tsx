@@ -18,8 +18,7 @@ import {
 } from "@fluentui/react-icons";
 
 export const SEARCH_SPARKLE_ICON_URL = "/icons/search_sparkle.png";
-export const SEARCH_SPARKLE_REMOTE_URL =
-  "https://static.wikia.nocookie.net/ep-deo/images/6/6c/Search_sparkle.png/revision/latest/scale-to-width-down/1000?cb=20261015133722";
+export const SEARCH_SPARKLE_REMOTE_URL = SEARCH_SPARKLE_ICON_URL;
 
 export const INK_CANVAS_ICON_URL =
   "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-fEvkjm5oELvCI8unT4JL0LhTiPYN3Q.png";
@@ -59,7 +58,7 @@ export const FLUENT_ICON_URLS = {
     "https://github.com/microsoft/fluentui-system-icons/raw/main/assets/Folder%20Arrow%20Left/SVG/ic_fluent_folder_arrow_left_48_regular.svg?raw=true",
   arrowUpload:
     "https://github.com/microsoft/fluentui-system-icons/raw/main/assets/Arrow%20Upload/SVG/ic_fluent_arrow_upload_32_regular.svg?raw=true",
-  search: SEARCH_SPARKLE_REMOTE_URL,
+  search: SEARCH_SPARKLE_ICON_URL,
   gallery:
     "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/refs/heads/main/assets/Image%20Multiple/SVG/ic_fluent_image_multiple_24_regular.svg",
   draws:

@@ -77,7 +77,7 @@ const CITY_LABELS: Record<"hanoi" | "hcmc" | "danang", string> = {
 const SPOTLIGHT_CAPTIONS = [
   {
     location: "Sodium Desktop",
-    title: "With Sodium 27M1, enjoy live TV, notes, and Fluent apps in one place.",
+    title: "With Sodium 27M2, enjoy live TV, notes, and Fluent apps in one place.",
   },
   {
     location: "Fluent Spotlight",
@@ -1230,7 +1230,7 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
                       >
                         {settings.lockScreenWidgetsEnabled !== false &&
                           settings.lockScreenWeatherEnabled !== false && (
-                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[30px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
+                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[20px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
                               <div className="flex items-center justify-between text-[11.5px] text-white/90">
                                 <div className="flex items-center gap-1.5 font-medium truncate">
                                   <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" />
@@ -1266,7 +1266,7 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
 
                         {settings.lockScreenWidgetsEnabled !== false &&
                           settings.lockScreenTrendingEnabled !== false && (
-                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[30px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
+                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[20px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
                               <div className="flex items-center justify-between text-[11.5px] text-white/90">
                                 <div className="flex items-center gap-1.5 font-medium truncate">
                                   <Tv className="w-3 h-3 text-sky-300 shrink-0" />

@@ -599,7 +599,7 @@ export function getDefaultReminders(now: Date = new Date()): ClockReminderItem[]
   return [
     {
       id: "rem-release-notes",
-      title: "Review Sodium 27M1 release checklist",
+      title: "Review Sodium 27M2 release checklist",
       notes: "Double-check Dockbar & Preferences shortcuts before Insider flight.",
       dueDate: today,
       dueTime: "16:00",

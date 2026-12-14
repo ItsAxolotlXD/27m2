@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Minus, Square, X, ArrowLeft, Menu } from "@/sparkle/components/FluentRegularIcons";
+import { ArrowLeft, Menu } from "@/sparkle/components/FluentRegularIcons";
 import { type AppTab } from "./SparkleTabBar";
 import { StartMenuRouteIcon } from "./StartAppIcons";
 import {
@@ -1307,8 +1307,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
             )}
           </div>
 
-          {/* Right: Windows 11 Caption Controls (Mobile mode hides Minimize & Maximize/Restore) */}
-          <div className="flex items-stretch justify-end h-full shrink-0">
+          {/* Right: macOS-style Traffic Light Window Controls */}
+          <div className="group/traffic flex items-center justify-end gap-2 px-3 h-full shrink-0">
             {!isMobileMode && (
               <button
                 type="button"
@@ -1317,9 +1317,21 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   onMinimize();
                 }}
                 aria-label={`Minimize ${tab.title}`}
-                className="w-[42px] h-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:bg-black/10 dark:active:bg-white/15 transition-colors cursor-pointer border-none"
+                title="Minimize"
+                className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                  isActive
+                    ? "bg-[#FEBC2E] border border-[#D89E24]/80"
+                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FEBC2E] group-hover/traffic:border-[#D89E24]/80"
+                }`}
               >
-                <Minus className="w-3.5 h-3.5 stroke-[1.75]" />
+                <svg
+                  className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                  viewBox="0 0 8 8"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M1.5 4h5" stroke="#995700" strokeWidth="1.25" strokeLinecap="round" />
+                </svg>
               </button>
             )}
 
@@ -1331,21 +1343,31 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   onToggleMaximize();
                 }}
                 aria-label={effectiveIsMaximized ? `Restore ${tab.title}` : `Maximize ${tab.title}`}
-                className="w-[42px] h-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:bg-black/10 dark:active:bg-white/15 transition-colors cursor-pointer border-none"
+                title={effectiveIsMaximized ? "Restore" : "Maximize"}
+                className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                  isActive
+                    ? "bg-[#28C840] border border-[#1AAB29]/80"
+                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#28C840] group-hover/traffic:border-[#1AAB29]/80"
+                }`}
               >
                 {effectiveIsMaximized ? (
                   <svg
-                    className="w-3 h-3"
-                    viewBox="0 0 12 12"
+                    className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                    viewBox="0 0 8 8"
                     fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
+                    aria-hidden="true"
                   >
-                    <rect x="1.5" y="3.5" width="7" height="7" rx="1" />
-                    <path d="M3.5 3.5V2.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H8.5" />
+                    <path d="M4.2 3.8H6.5V1.5L4.2 3.8ZM3.8 4.2H1.5V6.5L3.8 4.2Z" fill="#006500" />
                   </svg>
                 ) : (
-                  <Square className="w-3 h-3 stroke-[1.75]" />
+                  <svg
+                    className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                    viewBox="0 0 8 8"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M1.8 1.8H4.6L1.8 4.6V1.8ZM6.2 6.2H3.4L6.2 3.4V6.2Z" fill="#006500" />
+                  </svg>
                 )}
               </button>
             )}
@@ -1357,9 +1379,28 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 onClose();
               }}
               aria-label={`Close ${tab.title}`}
-              className={`${isMobileMode ? "w-[48px]" : "w-[44px]"} h-full flex items-center justify-center hover:bg-[#c42b1c] hover:text-white active:bg-[#b32619] active:text-white transition-colors cursor-pointer border-none`}
+              title="Close"
+              className={`${
+                isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
+              } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                isActive
+                  ? "bg-[#FF5F57] border border-[#E0443E]/80"
+                  : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
+              }`}
             >
-              <X className="w-3.5 h-3.5 stroke-[1.8]" />
+              <svg
+                className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                viewBox="0 0 8 8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 2l4 4M6 2L2 6"
+                  stroke="#4D0000"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
           </div>
         </div>

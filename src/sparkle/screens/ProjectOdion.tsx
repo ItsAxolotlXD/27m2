@@ -1033,6 +1033,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                     <img
                       src={previewSrc}
                       alt={theme.label}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     {theme.isSpotlight && (
@@ -2241,8 +2242,10 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
               <button
                 key={id}
                 type="button"
+                data-odion-block="true"
+                style={borderlessBlockStyle}
                 onClick={() => selectPage(id)}
-                className="flex items-center gap-4 rounded-[8px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] pl-4 pr-3 py-2.5 text-left transition-colors hover:bg-black/[0.07] dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4cc2ff]"
+                className="flex items-center gap-4 rounded-[8px] border-0 outline-none focus:outline-none focus-visible:outline-none pl-4 pr-3 py-2.5 text-left transition-all hover:brightness-[0.97] dark:hover:brightness-[1.08] cursor-pointer"
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
@@ -2335,6 +2338,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                                 src={previewSrc}
                                 alt=""
                                 aria-hidden="true"
+                                referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             </div>
@@ -2672,6 +2676,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                               src={photo.thumbnailUrl || photo.imageUrl}
                               alt=""
                               aria-hidden="true"
+                              referrerPolicy="no-referrer"
                               className="w-full h-full object-cover"
                             />
                             {isSelectedPhoto && (
@@ -4605,10 +4610,10 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
     ];
 
     const sodiumSpecs = [
-      { label: "Edition", value: "Sodium 27 (Milestone 1)" },
-      { label: "Version", value: "27M1" },
-      { label: "OS build", value: "27001.Milestone 1" },
-      { label: "Build branch", value: "27001_sod27M1.rs_prerelease.2701c" },
+      { label: "Edition", value: "Sodium 27 (Milestone 2)" },
+      { label: "Version", value: "27M2" },
+      { label: "OS build", value: "27001.Milestone 2" },
+      { label: "Build branch", value: "27001_sod27M2.rs_prerelease.2701c" },
       { label: "Experience", value: "WinUI 3 Desktop Experience Pack 27.27001.0" },
       { label: "Installed on", value: "2026-11-25" },
     ];
@@ -4666,7 +4671,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                 {odionState.deviceName}
               </div>
               <div style={{ color: palette.textMuted }} className="text-[12px] mt-0.5 truncate">
-                {odionState.deviceModel} · OS Build 27001.Milestone 1
+                {odionState.deviceModel} · OS Build 27001.Milestone 2
               </div>
               <div style={{ color: palette.textMuted }} className="text-[11.5px] mt-0.5 truncate">
                 {resolvedProfile.displayName} ({resolvedProfile.email})

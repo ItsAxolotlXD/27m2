@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // @ts-nocheck -- ported as-is from the original Sparkle project, which was not written for this strict TypeScript setup.
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -8,10 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Power,
-  RotateCcw,
   Settings as SettingsIcon,
-  User,
   Sparkles,
   Sun,
   Moon,
@@ -21,7 +18,6 @@ import {
   Pin,
   PinOff,
   ExternalLink,
-  Lock,
   DoorOpen,
   FileCode2,
   FileText,
@@ -33,12 +29,6 @@ import {
   Accessibility,
 } from "@/sparkle/components/FluentRegularIcons";
 import { WindowsContextMenu } from "./WindowsContextMenu";
-import {
-  contextMenuMotionProps,
-  contextMenuUpMotionProps,
-  flyoutPanelClassName,
-  flyoutPanelStyle,
-} from "./FlyoutDropdown";
 import { Fluent3DWatchPreviewIcon, Fluent3DNotesIcon } from "./Fluent3DIcons";
 import { FluentHomeIcon, FluentSearchIcon } from "./FluentIcons";
 import { START_APP_ICONS } from "./StartAppIcons";
@@ -59,8 +49,6 @@ import {
   REIMAGINED_TOP_BAR_HEIGHT_PX,
 } from "../hooks/useSettings";
 import { useNotes } from "../context/NotesContext";
-import { useAuthSession } from "../services/authSession";
-import { resolveAccountProfile } from "../services/odionStorage";
 import { isAppUninstalled, useUninstalledAppIds } from "../services/appInstallStore";
 import { START_APPS, START_APP_CATEGORIES, type StartAppCategory } from "../data/startApps";
 import { usePinState, pinActions, isRoutePinnedToTaskbar } from "../services/pinStore";
@@ -346,63 +334,17 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
   channels,
   onSelectChannel,
   onRestartOobe,
-  onShutdownSystem,
-  onRestartSystem,
-  onLockScreen,
+  onShutdownSystem: _onShutdownSystem,
+  onRestartSystem: _onRestartSystem,
+  onLockScreen: _onLockScreen,
   onOpenDirectCommand: _onOpenDirectCommand,
   onOpenSearch,
   isTaskbarFloating = false,
 }) => {
-  const session = useAuthSession();
   const uninstalledAppIds = useUninstalledAppIds();
   const { settings, updateSetting } = useSettings();
   const animateDockFlyouts = !settings.reduceAllMotion && settings.animateDockFlyouts !== false;
-  const animateContextualMenus =
-    !settings.reduceAllMotion && settings.animateContextualMenus !== false;
   const { notes, setActiveNoteId } = useNotes();
-  const [pcProfile, setPcProfile] = useState<{
-    userName?: string;
-    userNameCustomized?: boolean;
-    userEmail?: string;
-    userAvatar?: string;
-  }>({});
-
-  useEffect(() => {
-    const syncProfile = () => {
-      try {
-        const raw = localStorage.getItem("sparkle_pc_settings_v1");
-        if (raw) {
-          const parsed = JSON.parse(raw) as {
-            userName?: string;
-            userNameCustomized?: boolean;
-            userEmail?: string;
-            userAvatar?: string;
-          };
-          setPcProfile({
-            userName: typeof parsed.userName === "string" ? parsed.userName : undefined,
-            userNameCustomized:
-              typeof parsed.userNameCustomized === "boolean"
-                ? parsed.userNameCustomized
-                : undefined,
-            userEmail: typeof parsed.userEmail === "string" ? parsed.userEmail : undefined,
-            userAvatar: typeof parsed.userAvatar === "string" ? parsed.userAvatar : undefined,
-          });
-        }
-      } catch {}
-    };
-    syncProfile();
-    window.addEventListener("storage", syncProfile);
-    window.addEventListener("sparkle:pc-settings-updated", syncProfile);
-    return () => {
-      window.removeEventListener("storage", syncProfile);
-      window.removeEventListener("sparkle:pc-settings-updated", syncProfile);
-    };
-  }, [isOpen]);
-
-  const resolvedProfile = resolveAccountProfile(session, pcProfile);
-  const displayAvatar = resolvedProfile.avatarUrl;
-  const displayAccountName = resolvedProfile.displayName;
-  const displayAccountSubtitle = resolvedProfile.email;
   const isLightMode = settings.theme === "light";
   const isMobileMode = Boolean(settings.mobileMode);
   const isReimaginedDockbar = !isMobileMode && Boolean(settings.reimaginedDockbar);
@@ -420,8 +362,6 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
     : taskbarThickness + (isTaskbarFloating ? FLOAT_BAR_BOTTOM_GAP_PX : 0) + 8;
   const menuRef = useRef<HTMLDivElement>(null);
   const searchBoxFormRef = useRef<HTMLFormElement>(null);
-  const powerMenuRef = useRef<HTMLDivElement>(null);
-  const powerMenuPanelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showAllApps, setShowAllApps] = useState(false);
@@ -435,13 +375,6 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
   const galleryItemsRef = useRef<GalleryMediaItem[]>(DEFAULT_GALLERY_ITEMS);
   const galleryFoldersRef = useRef<GalleryFolder[]>([]);
   const wasOpenRef = useRef(false);
-  const [isPowerMenuOpen, setIsPowerMenuOpen] = useState(false);
-  const [powerMenuPos, setPowerMenuPos] = useState<{
-    top?: number;
-    bottom?: number;
-    right: number;
-    opensUpward: boolean;
-  } | null>(null);
   const [startContextMenu, setStartContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const [appContextMenu, setAppContextMenu] = useState<{
@@ -861,7 +794,6 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
       setShowAllApps(false);
       setAllAppsViewMode("az");
       setIsForYouExpanded(false);
-      setIsPowerMenuOpen(false);
       setStartContextMenu(null);
       setAppContextMenu(null);
       setOpenFolderId(null);
@@ -877,24 +809,11 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
         return;
       if (menuRef.current && !menuRef.current.contains(target)) {
         onClose();
-        return;
-      }
-      if (
-        isPowerMenuOpen &&
-        powerMenuRef.current &&
-        !powerMenuRef.current.contains(target) &&
-        !powerMenuPanelRef.current?.contains(target)
-      ) {
-        setIsPowerMenuOpen(false);
       }
     };
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (isPowerMenuOpen) {
-          setIsPowerMenuOpen(false);
-          return;
-        }
         if (openFolderId) {
           setOpenFolderId(null);
           return;
@@ -909,19 +828,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("keydown", handleKey);
     };
-  }, [isOpen, onClose, openFolderId, isPowerMenuOpen]);
-
-  useLayoutEffect(() => {
-    if (!isPowerMenuOpen || !powerMenuRef.current) return;
-    const rect = powerMenuRef.current.getBoundingClientRect();
-    const opensUpward = true;
-    setPowerMenuPos({
-      top: undefined,
-      bottom: Math.max(8, window.innerHeight - rect.top + 8),
-      right: Math.max(8, window.innerWidth - rect.right),
-      opensUpward,
-    });
-  }, [isPowerMenuOpen]);
+  }, [isOpen, onClose, openFolderId]);
 
   const handleLaunchApp = (app: StartMenuAppItem) => {
     if (appById.has(app.id)) {
@@ -1698,95 +1605,27 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                   )}
                 </div>
 
-                {/* Bottom Footer Bar */}
-                <footer
-                  aria-label="Begin menu footer"
-                  className={`relative h-[46px] ${isMobileMode ? "px-4" : "px-5"} shrink-0 bg-black/[0.03] dark:bg-black/20 border-0 outline-none flex items-center justify-between`}
-                >
-                  {/* User Avatar & Name */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onLaunchRoute("/auth");
-                      onClose();
-                    }}
-                    aria-label={displayAccountName}
-                    title={`${displayAccountName} · ${displayAccountSubtitle}`}
-                    className="h-8 pl-1 pr-2.5 rounded-full flex items-center gap-2 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer border-none bg-transparent shrink-0"
+                {/* Bottom Footer Bar (only rendered in Mobile mode for Exit Mobile Mode button) */}
+                {isMobileMode && (
+                  <footer
+                    aria-label="Begin menu footer"
+                    className="relative h-[46px] px-4 shrink-0 bg-black/[0.03] dark:bg-black/20 border-0 outline-none flex items-center justify-end"
                   >
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#0078d4] to-[#4cc2ff] flex items-center justify-center text-white overflow-hidden shrink-0">
-                      {displayAvatar ? (
-                        <img
-                          src={displayAvatar}
-                          alt={displayAccountName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <User className="w-3.5 h-3.5 text-white" />
-                      )}
-                    </div>
-                    <span className="text-[12px] font-medium text-[#111827] dark:text-white truncate max-w-[160px]">
-                      {displayAccountName}
-                    </span>
-                  </button>
-
-                  {/* Right Actions: Settings, Exit Mobile Mode & Power */}
-                  <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      id="btn-start-exit-mobile-mode"
                       onClick={() => {
-                        onLaunchRoute("/project-odion");
+                        updateSetting("mobileMode", false);
                         onClose();
                       }}
-                      aria-label="Preferences"
-                      title="Preferences"
-                      className={`${
-                        isMobileMode ? "w-9 h-9 rounded-[8px]" : "w-8 h-8 rounded-[6px]"
-                      } flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer border-none bg-transparent text-[#111827] dark:text-white`}
+                      aria-label="Exit Mobile mode"
+                      title="Exit Mobile mode"
+                      className="w-9 h-9 rounded-[8px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:bg-black/[0.1] dark:active:bg-white/[0.14] transition-colors cursor-pointer border-none bg-transparent text-[#111827] dark:text-white"
                     >
-                      <SettingsIcon
-                        className={
-                          isMobileMode
-                            ? "w-[20px] h-[20px] text-[#111827] dark:text-white"
-                            : "w-[17px] h-[17px] text-[#111827] dark:text-white"
-                        }
-                      />
+                      <DoorOpen className="w-[20px] h-[20px] text-[#111827] dark:text-white" />
                     </button>
-
-                    {isMobileMode && (
-                      <button
-                        type="button"
-                        id="btn-start-exit-mobile-mode"
-                        onClick={() => {
-                          updateSetting("mobileMode", false);
-                          onClose();
-                        }}
-                        aria-label="Exit Mobile mode"
-                        title="Exit Mobile mode"
-                        className="w-9 h-9 rounded-[8px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:bg-black/[0.1] dark:active:bg-white/[0.14] transition-colors cursor-pointer border-none bg-transparent text-[#111827] dark:text-white"
-                      >
-                        <DoorOpen className="w-[20px] h-[20px] text-[#111827] dark:text-white" />
-                      </button>
-                    )}
-
-                    <div ref={powerMenuRef} className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setIsPowerMenuOpen((prev) => !prev)}
-                        aria-label="Power"
-                        aria-haspopup="menu"
-                        aria-expanded={isPowerMenuOpen}
-                        className={`w-8 h-8 rounded-[6px] flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent text-[#111827] dark:text-white ${
-                          isPowerMenuOpen
-                            ? "bg-black/10 dark:bg-white/15"
-                            : "hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
-                        }`}
-                      >
-                        <Power className="w-[17px] h-[17px] text-[#111827] dark:text-white" />
-                      </button>
-                    </div>
-                  </div>
-                </footer>
+                  </footer>
+                )}
 
                 {/* Open Start Folder Modal Overlay */}
                 <AnimatePresence>
@@ -2090,103 +1929,6 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
           />
         )}
       </AnimatePresence>
-
-      {typeof document !== "undefined" &&
-        createPortal(
-          <AnimatePresence>
-            {isPowerMenuOpen && powerMenuPos && (
-              <div
-                ref={powerMenuPanelRef}
-                data-windows-context-menu="true"
-                style={{
-                  position: "fixed",
-                  top: powerMenuPos.top,
-                  bottom: powerMenuPos.bottom,
-                  right: powerMenuPos.right,
-                  zIndex: 2147483647,
-                }}
-                className="fluent-context-menu-wrapper pointer-events-auto"
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <motion.div
-                  {...(!animateContextualMenus
-                    ? {
-                        initial: { opacity: 1 },
-                        animate: { opacity: 1 },
-                        exit: { opacity: 0, transition: { duration: 0 } },
-                      }
-                    : powerMenuPos.opensUpward
-                      ? contextMenuUpMotionProps
-                      : contextMenuMotionProps)}
-                  role="menu"
-                  aria-label="Power"
-                  style={flyoutPanelStyle}
-                  className={`w-[228px] p-1.5 ${flyoutPanelClassName} fluent-context-menu shadow-none`}
-                >
-                  <div className="w-full flex flex-col space-y-0.5">
-                    {onLockScreen && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsPowerMenuOpen(false);
-                          onClose();
-                          onLockScreen();
-                        }}
-                        className="w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium text-left outline-none transition-colors cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] focus-visible:bg-black/[0.05] dark:focus-visible:bg-white/[0.08] active:bg-black/[0.08] dark:active:bg-white/[0.12] border-none"
-                      >
-                        <span className="w-5 h-5 shrink-0 flex items-center justify-center text-black dark:text-white [&_svg]:w-5 [&_svg]:h-5">
-                          <Lock className="w-5 h-5" />
-                        </span>
-                        <span className="truncate flex-1">Lock session</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        onClose();
-                        if (onRestartSystem) {
-                          onRestartSystem();
-                        } else {
-                          window.location.reload();
-                        }
-                      }}
-                      className="w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium text-left outline-none transition-colors cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] focus-visible:bg-black/[0.05] dark:focus-visible:bg-white/[0.08] active:bg-black/[0.08] dark:active:bg-white/[0.12] border-none"
-                    >
-                      <span className="w-5 h-5 shrink-0 flex items-center justify-center text-black dark:text-white [&_svg]:w-5 [&_svg]:h-5">
-                        <RotateCcw className="w-5 h-5" />
-                      </span>
-                      <span className="truncate flex-1">Restart session</span>
-                    </button>
-
-                    {onShutdownSystem && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setIsPowerMenuOpen(false);
-                          onClose();
-                          onShutdownSystem();
-                        }}
-                        className="w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium text-left outline-none transition-colors cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] focus-visible:bg-black/[0.05] dark:focus-visible:bg-white/[0.08] active:bg-black/[0.08] dark:active:bg-white/[0.12] border-none"
-                      >
-                        <span className="w-5 h-5 shrink-0 flex items-center justify-center text-black dark:text-white [&_svg]:w-5 [&_svg]:h-5">
-                          <Power className="w-5 h-5" />
-                        </span>
-                        <span className="truncate flex-1">Shut down</span>
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
     </>
   );
 };

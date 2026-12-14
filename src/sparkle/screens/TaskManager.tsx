@@ -1803,7 +1803,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                             <div className="min-w-0">
                               <div className="text-[13.5px] font-medium">Task Manager</div>
                               <div className="text-[11.5px] opacity-65 tabular-nums">
-                                Version: 27M1 · WinUI 3 System Telemetry
+                                Version: 27M2 · WinUI 3 System Telemetry
                               </div>
                             </div>
                           </div>

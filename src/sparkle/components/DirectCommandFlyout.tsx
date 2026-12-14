@@ -147,7 +147,7 @@ export const resolveLegacyLaunchTarget = (rawTarget: string): LegacyLaunchTarget
 const WELCOME_ENTRY: ConsoleEntry = {
   id: "welcome",
   lines: [
-    { text: "Sodium Direct Command [Version 27001.Milestone 1]", tone: "accent" },
+    { text: "Sodium Direct Command [Version 27001.Milestone 2]", tone: "accent" },
     { text: "Type /help for a list of commands. Press Tab to autocomplete.", tone: "muted" },
   ],
 };
@@ -357,7 +357,7 @@ export const DirectCommandFlyout: React.FC<DirectCommandFlyoutProps> = ({
     // sodver / /sodver / winver
     if (cmd === "sodver" || cmd === "/sodver" || cmd === "winver" || cmd === "/winver") {
       window.dispatchEvent(new CustomEvent("vplay:open-sodver"));
-      appendEntry(trimmed, [{ text: "Opened About Sodium (Version 27M1).", tone: "success" }]);
+      appendEntry(trimmed, [{ text: "Opened About Sodium (Version 27M2).", tone: "success" }]);
       onClose();
       return;
     }

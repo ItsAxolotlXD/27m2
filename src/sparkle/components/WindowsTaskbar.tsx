@@ -498,6 +498,7 @@ interface WindowsTaskbarProps {
   onShowDesktop: () => void;
   onShutdownSystem?: () => void;
   onRestartSystem?: () => void;
+  onSleepSystem?: () => void;
   onLockScreen?: () => void;
   virtualDesktops?: VirtualDesktop[];
   activeDesktopId?: string;
@@ -703,6 +704,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
   onShowDesktop,
   onShutdownSystem,
   onRestartSystem,
+  onSleepSystem,
   onLockScreen,
   virtualDesktops = [{ id: "desktop-1", name: "Desktop 1" }],
   activeDesktopId = "desktop-1",
@@ -1368,9 +1370,11 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
     x: number;
     y: number;
   } | null>(null);
-  const [taskbarContextMenu, setTaskbarContextMenu] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  const [taskbarContextMenu, setTaskbarContextMenu] = useState<{
+    x: number;
+    y: number;
+    source: "dockbar" | "menubar";
+  } | null>(null);
   const [controlContextMenu, setControlContextMenu] = useState<{
     id: ControlCenterItemId;
     source: "control-center" | "tray";
@@ -4294,6 +4298,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           onCloseAllWindows={onCloseAllWindows}
           onShowDesktop={onShowDesktop}
           onLockScreen={onLockScreen}
+          onSleepSystem={onSleepSystem}
           onRestartSystem={onRestartSystem}
           onShutdownSystem={onShutdownSystem}
           onContextMenu={(e) => {
@@ -4301,7 +4306,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
             e.stopPropagation();
             setHoverTooltip(null);
             setTaskMenu(null);
-            setTaskbarContextMenu({ x: e.clientX, y: e.clientY });
+            setTaskbarContextMenu({ x: e.clientX, y: e.clientY, source: "menubar" });
           }}
         />
       )}
@@ -4379,7 +4384,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           e.stopPropagation();
           setHoverTooltip(null);
           setTaskMenu(null);
-          setTaskbarContextMenu({ x: e.clientX, y: e.clientY });
+          setTaskbarContextMenu({ x: e.clientX, y: e.clientY, source: "dockbar" });
         }}
         style={{
           height: isVertical
@@ -5382,6 +5387,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                                   <img
                                                     src={matchedChannelLogo}
                                                     alt=""
+                                                    referrerPolicy="no-referrer"
+                                                    onError={(e) => {
+                                                      (
+                                                        e.currentTarget as HTMLImageElement
+                                                      ).style.display = "none";
+                                                    }}
                                                     className="w-5 h-5 object-cover rounded-[4px]"
                                                   />
                                                 ) : (
@@ -5421,6 +5432,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                                 <img
                                                   src={matchedChannelLogo}
                                                   alt=""
+                                                  referrerPolicy="no-referrer"
+                                                  onError={(e) => {
+                                                    (
+                                                      e.currentTarget as HTMLImageElement
+                                                    ).style.display = "none";
+                                                  }}
                                                   className="w-5 h-5 object-contain rounded-[3px]"
                                                 />
                                               ) : item.suggestionCategory === "channel" ? (
@@ -8231,69 +8248,58 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       <AnimatePresence>
         {taskbarContextMenu && (
           <WindowsContextMenu
-            key={`tb-ctx-${taskbarContextMenu.x}-${taskbarContextMenu.y}`}
+            key={`tb-ctx-${taskbarContextMenu.source}-${taskbarContextMenu.x}-${taskbarContextMenu.y}`}
             x={taskbarContextMenu.x}
             y={taskbarContextMenu.y}
-            ariaLabel="Dockbar actions"
+            ariaLabel={
+              taskbarContextMenu.source === "menubar" ? "Menubar actions" : "Dockbar actions"
+            }
             onClose={() => setTaskbarContextMenu(null)}
-            items={[
-              {
-                id: "tb-theme-mode",
-                label: "Theme mode",
-                icon: isLightMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />,
-                submenu: [
-                  {
-                    id: "tb-theme-light",
-                    label: "Day",
-                    icon: <Sun className="w-4 h-4" />,
-                    checked: isLightMode,
-                    onSelect: () => updateSetting("theme", "light"),
-                  },
-                  {
-                    id: "tb-theme-dark",
-                    label: "Night",
-                    icon: <Moon className="w-4 h-4" />,
-                    checked: !isLightMode,
-                    onSelect: () => updateSetting("theme", "dark"),
-                  },
-                ],
-              },
-              {
-                id: "tb-mobile-mode",
-                label: isMobileMode ? "Exit Mobile mode" : "Mobile mode",
-                icon: <Smartphone className="w-4 h-4" />,
-                checked: isMobileMode,
-                onSelect: () => updateSetting("mobileMode", !isMobileMode),
-              },
-              { id: "tb-div-1", divider: true },
-              ...(!isMobileMode
+            items={
+              taskbarContextMenu.source === "menubar"
                 ? [
                     {
-                      id: "tb-auto-hide",
-                      label: "Auto-hide Dockbar",
-                      icon: <EyeOff className="w-4 h-4" />,
-                      checked: Boolean(settings.autoHideTaskDock),
-                      onSelect: () => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock),
+                      id: "mb-theme-mode",
+                      label: "Theme mode",
+                      icon: isLightMode ? (
+                        <Sun className="w-4 h-4" />
+                      ) : (
+                        <Moon className="w-4 h-4" />
+                      ),
+                      submenu: [
+                        {
+                          id: "mb-theme-light",
+                          label: "Day",
+                          icon: <Sun className="w-4 h-4" />,
+                          checked: isLightMode,
+                          onSelect: () => updateSetting("theme", "light"),
+                        },
+                        {
+                          id: "mb-theme-dark",
+                          label: "Night",
+                          icon: <Moon className="w-4 h-4" />,
+                          checked: !isLightMode,
+                          onSelect: () => updateSetting("theme", "dark"),
+                        },
+                      ],
                     },
-                    ...(isReimaginedDockbar
-                      ? [
-                          {
-                            id: "tb-auto-hide-menubar",
-                            label: "Auto-hide Menubar",
-                            icon: <EyeOff className="w-4 h-4" />,
-                            checked: Boolean(settings.autoHideMenuBar),
-                            onSelect: () =>
-                              updateSetting("autoHideMenuBar", !settings.autoHideMenuBar),
-                          },
-                          {
-                            id: "tb-reimagined-dockbar",
-                            label: "Reimagined Dockbar",
-                            icon: <PanelTop className="w-4 h-4" />,
-                            checked: true,
-                            onSelect: () => updateSetting("reimaginedDockbar", false),
-                          },
-                        ]
-                      : []),
+                    {
+                      id: "mb-auto-hide-menubar",
+                      label: "Auto-hide Menubar",
+                      icon: <EyeOff className="w-4 h-4" />,
+                      checked: Boolean(settings.autoHideMenuBar),
+                      onSelect: () => updateSetting("autoHideMenuBar", !settings.autoHideMenuBar),
+                    },
+                    {
+                      id: "mb-settings",
+                      label: "Menubar settings",
+                      icon: <SettingsIcon className="w-4 h-4" />,
+                      onSelect: () => {
+                        onLaunchRoute("/project-odion", { appSection: "personalization-menubar" });
+                      },
+                    },
+                  ]
+                : [
                     {
                       id: "tb-location",
                       label: "Location",
@@ -8338,25 +8344,23 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                         },
                       ],
                     },
+                    {
+                      id: "tb-auto-hide",
+                      label: "Auto-hide Dockbar",
+                      icon: <EyeOff className="w-4 h-4" />,
+                      checked: Boolean(settings.autoHideTaskDock),
+                      onSelect: () => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock),
+                    },
+                    {
+                      id: "tb-settings",
+                      label: "Dockbar settings",
+                      icon: <SettingsIcon className="w-4 h-4" />,
+                      onSelect: () => {
+                        onLaunchRoute("/project-odion", { appSection: "personalization-dockbar" });
+                      },
+                    },
                   ]
-                : []),
-              {
-                id: "tb-task-manager",
-                label: "Task Manager",
-                icon: <Activity className="w-4 h-4" />,
-                onSelect: () => {
-                  onLaunchRoute("/task-manager");
-                },
-              },
-              {
-                id: "tb-settings",
-                label: "Dockbar settings",
-                icon: <SettingsIcon className="w-4 h-4" />,
-                onSelect: () => {
-                  onLaunchRoute("/project-odion", { appSection: "personalization" });
-                },
-              },
-            ]}
+            }
           />
         )}
       </AnimatePresence>

@@ -103,7 +103,7 @@ export const DEFAULT_ODION_SETTINGS: OdionSettingsState = {
   meteredConnection: false,
   bluetoothEnabled: true,
   deviceName: "vm-w11-ssd",
-  deviceModel: "Sodium 27 (Milestone 1)",
+  deviceModel: "Sodium 27 (Milestone 2)",
   userName: "Sodium User",
   userNameCustomized: false,
   userEmail: "Unregistered Account",
@@ -210,7 +210,9 @@ export function loadOdionSettings(): OdionSettingsState {
             : merged.deviceName,
         deviceModel:
           typeof parsedPc.deviceModel === "string" && parsedPc.deviceModel.trim()
-            ? parsedPc.deviceModel.trim()
+            ? parsedPc.deviceModel.trim() === "Sodium 27 (Milestone 1)"
+              ? "Sodium 27 (Milestone 2)"
+              : parsedPc.deviceModel.trim()
             : merged.deviceModel,
         userName: parsedUserName,
         userNameCustomized:

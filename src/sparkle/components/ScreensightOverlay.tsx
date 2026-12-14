@@ -12,7 +12,13 @@ import {
   Search,
   X,
 } from "@/sparkle/components/FluentRegularIcons";
-import { useSettings } from "../hooks/useSettings";
+import {
+  FLOAT_BAR_BOTTOM_GAP_PX,
+  getTaskbarThicknessPx,
+  MOBILE_TOP_BAR_HEIGHT_PX,
+  REIMAGINED_TOP_BAR_HEIGHT_PX,
+  useSettings,
+} from "../hooks/useSettings";
 import { showAppToast } from "../utils/toast";
 import { Fluent3DScreensightIcon } from "./Fluent3DIcons";
 import { contextMenuMotionProps, flyoutPanelClassName, flyoutPanelStyle } from "./FlyoutDropdown";
@@ -496,6 +502,24 @@ export const ScreensightOverlay: React.FC<ScreensightOverlayProps> = ({ isOpen, 
   const { settings } = useSettings();
   const isLight = settings.theme === "light";
   const reduceMotion = Boolean(settings.reduceAllMotion);
+  const isMobileMode = Boolean(settings.windowsMode && settings.mobileMode);
+  const isReimaginedDockbar = Boolean(
+    settings.windowsMode && !isMobileMode && settings.reimaginedDockbar !== false,
+  );
+  const taskbarLocation = isMobileMode ? "bottom" : settings.taskbarLocation || "bottom";
+  const isTaskbarFloating = Boolean(settings.floatBar);
+  const menuBarHeight = isMobileMode
+    ? MOBILE_TOP_BAR_HEIGHT_PX
+    : isReimaginedDockbar && !settings.autoHideMenuBar
+      ? REIMAGINED_TOP_BAR_HEIGHT_PX
+      : 0;
+  const topDockHeight =
+    !isMobileMode && settings.windowsMode && taskbarLocation === "top" && !settings.autoHideTaskDock
+      ? getTaskbarThicknessPx(settings.taskbarScale, isTaskbarFloating, "top") +
+        (isTaskbarFloating ? FLOAT_BAR_BOTTOM_GAP_PX : 0)
+      : 0;
+  const toolbarTopOffset =
+    menuBarHeight + topDockHeight > 0 ? menuBarHeight + topDockHeight + 10 : 14;
 
   const [mode, setMode] = useState<ScreensightMode>("fullscreen");
   const [blocks, setBlocks] = useState<DetectedTextBlock[]>([]);
@@ -975,7 +999,8 @@ export const ScreensightOverlay: React.FC<ScreensightOverlayProps> = ({ isOpen, 
             animate={{ y: 0, opacity: 1 }}
             exit={reduceMotion ? undefined : { y: -88, opacity: 0 }}
             transition={toolbarTransition}
-            className="fixed top-3.5 left-1/2 -translate-x-1/2 z-[2147483610] pointer-events-auto flex flex-col items-center gap-2"
+            style={{ top: `${toolbarTopOffset}px` }}
+            className="fixed left-1/2 -translate-x-1/2 z-[2147483610] pointer-events-auto flex flex-col items-center gap-2"
           >
             <div
               id="screensight-toolbar"

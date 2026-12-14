@@ -753,7 +753,7 @@ export const ClockWidgetFace: React.FC<{
         >
           {Array.from({ length: 60 }).map((_, idx) => {
             const angleRad = ((idx * 6 - 90) * Math.PI) / 180;
-            const rOuter = getSquircleEdgeRadius(angleRad, 95.5, 36);
+            const rOuter = getSquircleEdgeRadius(angleRad, 95.5, 24);
             const rInner = rOuter - 8.5;
             const isElapsed = idx <= seconds;
             const remainSpan = Math.max(1, 59 - seconds);
@@ -785,7 +785,7 @@ export const ClockWidgetFace: React.FC<{
             textAnchor="middle"
             dominantBaseline="central"
             fill={isLightMode ? "#09090b" : "#ffffff"}
-            fontSize={displayTime.length >= 5 ? "86" : "92"}
+            fontSize={displayTime.length >= 5 ? "78" : "84"}
             fontWeight="700"
             letterSpacing="-1.5"
             style={{
@@ -799,11 +799,11 @@ export const ClockWidgetFace: React.FC<{
           {!clockPrefs.use24HourClock && (
             <text
               x="100"
-              y="150"
+              y="148"
               textAnchor="middle"
               dominantBaseline="central"
               fill={isLightMode ? "#71717a" : "rgba(255,255,255,0.65)"}
-              fontSize="15"
+              fontSize="14"
               fontWeight="700"
               letterSpacing="1.6"
             >
@@ -824,7 +824,7 @@ export const ClockWidgetFace: React.FC<{
         {Array.from({ length: 60 }).map((_, idx) => {
           const angleRad = ((idx * 6 - 90) * Math.PI) / 180;
           const isHourTick = idx % 5 === 0;
-          const rOuter = getSquircleEdgeRadius(angleRad, 95.5, 36);
+          const rOuter = getSquircleEdgeRadius(angleRad, 95.5, 24);
           const rInner = rOuter - (isHourTick ? 19 : 9.5);
           return (
             <line
@@ -900,7 +900,7 @@ export const ClockWidgetFace: React.FC<{
 
   if (fullFace) {
     return (
-      <div className="w-full h-full flex items-center justify-center">
+      <div className="w-full h-full p-2.5 flex items-center justify-center">
         {renderDialSvg("w-full h-full")}
       </div>
     );
@@ -909,7 +909,7 @@ export const ClockWidgetFace: React.FC<{
   return (
     <div className={`flex items-center ${compact ? "gap-3 py-0" : "gap-3.5 py-0.5"}`}>
       <div
-        className={`${compact ? "w-[104px] h-[104px]" : "w-[126px] h-[126px]"} rounded-[22px] p-1 shrink-0 flex items-center justify-center`}
+        className={`${compact ? "w-[104px] h-[104px]" : "w-[126px] h-[126px]"} rounded-[16px] p-1 shrink-0 flex items-center justify-center`}
         style={{
           backgroundColor: isLightMode ? "rgba(255,255,255,0.94)" : "rgba(255,255,255,0.06)",
           boxShadow: isLightMode
@@ -1025,8 +1025,8 @@ export const CalendarWidgetFace: React.FC<{
   const todayLow = activeWeather?.daily[0]?.low ?? Math.max(10, (activeWeather?.temp ?? 25) - 5);
 
   const surfaceBaseCls = compactDesktop
-    ? "h-full flex rounded-[12px] border-0 bg-white/95 dark:bg-[#1e222b]/90 relative transition-all"
-    : "rounded-[30px] border-0 bg-white/88 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
+    ? "h-full flex rounded-[20px] overflow-hidden border-0 bg-white/95 dark:bg-[#1e222b]/90 relative transition-all"
+    : "rounded-[20px] overflow-hidden border-0 bg-white/88 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
 
   if (size === "small") {
     if (smallStyle === "month") {
@@ -1034,19 +1034,23 @@ export const CalendarWidgetFace: React.FC<{
         <div
           data-widget-size={size}
           data-calendar-widget="month"
-          className={`${surfaceBaseCls} flex-col p-3.5`}
+          className={`${surfaceBaseCls} flex-col ${compactDesktop ? "p-2.5" : "p-3.5"}`}
         >
-          <div className="flex items-center justify-between gap-1 mb-1.5">
+          <div
+            className={`flex items-center justify-between gap-1 ${compactDesktop ? "mb-1" : "mb-1.5"}`}
+          >
             <button
               type="button"
               onClick={() => !isPreview && onOpenCalendar?.()}
               className="flex items-baseline gap-1.5 text-left cursor-pointer border-none bg-transparent p-0 min-w-0"
             >
-              <span className="text-[12px] font-bold tracking-[0.04em] uppercase truncate">
+              <span
+                className={`${compactDesktop ? "text-[10.5px]" : "text-[12px]"} font-bold tracking-[0.04em] uppercase truncate`}
+              >
                 {monthUpper}
               </span>
               <span
-                className="text-[12px] font-bold tabular-nums"
+                className={`${compactDesktop ? "text-[10.5px]" : "text-[12px]"} font-bold tabular-nums`}
                 style={{ color: weekdayRedColor }}
               >
                 {yearNumber}
@@ -1058,7 +1062,9 @@ export const CalendarWidgetFace: React.FC<{
             onClick={() => !isPreview && onOpenCalendar?.()}
             className="flex-1 min-h-0 flex flex-col justify-center cursor-pointer"
           >
-            <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold mb-1">
+            <div
+              className={`grid grid-cols-7 gap-0.5 text-center ${compactDesktop ? "text-[8.5px] mb-0.5" : "text-[10px] mb-1"} font-bold`}
+            >
               {["S", "M", "T", "W", "T", "F", "S"].map((d, idx) => (
                 <span
                   key={`${d}-${idx}`}
@@ -1068,11 +1074,13 @@ export const CalendarWidgetFace: React.FC<{
                 </span>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-y-0.5 gap-x-0.5 text-center text-[11px] font-medium tabular-nums">
+            <div
+              className={`grid grid-cols-7 gap-y-0.5 gap-x-0.5 text-center ${compactDesktop ? "text-[9.5px]" : "text-[11px]"} font-medium tabular-nums`}
+            >
               {cells.map((cell) => (
                 <span
                   key={cell.key}
-                  className={`h-[19px] w-[19px] mx-auto flex items-center justify-center rounded-[5px] ${
+                  className={`${compactDesktop ? "h-[15px] w-[15px]" : "h-[19px] w-[19px]"} mx-auto flex items-center justify-center rounded-[5px] ${
                     cell.isToday
                       ? "bg-[#2563eb] dark:bg-[#0a84ff] text-white font-bold shadow-xs"
                       : cell.inMonth
@@ -1094,7 +1102,7 @@ export const CalendarWidgetFace: React.FC<{
         <div
           data-widget-size={size}
           data-calendar-widget="minimal"
-          className={`${surfaceBaseCls} flex-col p-3.5`}
+          className={`${surfaceBaseCls} flex-col ${compactDesktop ? "p-2.5" : "p-3.5"}`}
         >
           {headerMenu && <div className="absolute top-2.5 right-2.5 z-20">{headerMenu}</div>}
           <button
@@ -1103,18 +1111,20 @@ export const CalendarWidgetFace: React.FC<{
             className="flex-1 flex flex-col items-center justify-center text-center cursor-pointer border-none bg-transparent p-0"
           >
             <span
-              className="text-[13px] font-bold tracking-[0.06em] uppercase"
+              className={`${compactDesktop ? "text-[11px]" : "text-[13px]"} font-bold tracking-[0.06em] uppercase`}
               style={{ color: mutedTextColor }}
             >
               {monthUpper}
             </span>
             <span
-              className="text-[18px] font-semibold leading-tight mt-0.5"
+              className={`${compactDesktop ? "text-[14.5px]" : "text-[18px]"} font-semibold leading-tight mt-0.5`}
               style={{ color: weekdayRedColor }}
             >
               {weekdayName}
             </span>
-            <span className="text-[74px] font-normal leading-[0.9] tracking-tight tabular-nums mt-1.5">
+            <span
+              className={`${compactDesktop ? "text-[58px] mt-1" : "text-[74px] mt-1.5"} font-normal leading-[0.9] tracking-tight tabular-nums`}
+            >
               {dayNumber}
             </span>
           </button>
@@ -1130,13 +1140,13 @@ export const CalendarWidgetFace: React.FC<{
         className={`${surfaceBaseCls} flex-col`}
       >
         <div
-          className={`${compactDesktop ? "rounded-t-[12px] h-[34px] px-3" : "rounded-t-[18px] h-[36px] px-3.5"} flex items-center justify-between gap-2 shrink-0`}
+          className={`${compactDesktop ? "rounded-t-[20px] h-[28px] px-2.5" : "rounded-t-[20px] h-[36px] px-3.5"} flex items-center justify-between gap-2 shrink-0`}
           style={{
             background: "linear-gradient(180deg, #E34234 0%, #CD2B1F 100%)",
           }}
         >
           <span
-            className="text-[13.5px] font-bold tracking-[0.06em] uppercase truncate"
+            className={`${compactDesktop ? "text-[11.5px]" : "text-[13.5px]"} font-bold tracking-[0.06em] uppercase truncate`}
             style={{
               color: "#ffffff",
               textShadow: "0 1px 1px rgba(0,0,0,0.16)",
@@ -1152,12 +1162,12 @@ export const CalendarWidgetFace: React.FC<{
           className="flex-1 min-h-0 flex flex-col items-center justify-center px-2 pt-0.5 pb-1.5 text-center cursor-pointer border-none bg-transparent"
         >
           <span
-            className={`${compactDesktop ? "text-[82px]" : "text-[88px]"} font-semibold leading-[0.86] tracking-[-0.04em] tabular-nums`}
+            className={`${compactDesktop ? "text-[64px]" : "text-[88px]"} font-semibold leading-[0.86] tracking-[-0.04em] tabular-nums`}
           >
             {dayNumber}
           </span>
           <span
-            className={`${compactDesktop ? "text-[18.5px]" : "text-[20px]"} font-semibold leading-tight mt-1.5 opacity-90`}
+            className={`${compactDesktop ? "text-[15px] mt-1" : "text-[20px] mt-1.5"} font-semibold leading-tight opacity-90`}
           >
             {weekdayName}
           </span>
@@ -1469,7 +1479,7 @@ const renderWidgetCardSurface = ({
 
   // Translucent macOS-inspired floating widget card surface (no outer outline)
   const cardSurfaceClass =
-    "rounded-[30px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "rounded-[20px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const linkTextStyle: React.CSSProperties = {
     color: isLightMode ? "#0067c0" : "#4cc2ff",
@@ -1687,7 +1697,7 @@ const renderWidgetCardSurface = ({
           className={`${cardSurfaceClass} h-full relative flex flex-col justify-between group`}
         >
           {/* Separate clipped backdrop wrapper so the '...' context menu is never clipped */}
-          <div className="absolute inset-0 overflow-hidden rounded-[30px] pointer-events-none">
+          <div className="absolute inset-0 overflow-hidden rounded-[20px] pointer-events-none">
             <img
               src={imgSrc}
               alt={currentPhoto?.title || "Gallery photo highlight"}
@@ -2567,7 +2577,7 @@ const renderWidgetCardSurface = ({
             key="clock"
             data-widget-size={size}
             data-clock-widget={mode}
-            className="rounded-[30px] border-0 bg-white/95 dark:bg-[#1c1f26]/95 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
+            className="rounded-[20px] border-0 bg-white/95 dark:bg-[#1c1f26]/95 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
           >
             <button
               type="button"
@@ -3023,7 +3033,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
   };
 
   const cardSurfaceClass =
-    "rounded-[30px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "rounded-[20px] border-0 bg-white/80 dark:bg-[#1e222b]/80 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const boardZoom = isMobileMode ? 0.92 : 0.86;
 
@@ -3108,6 +3118,9 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
     return items;
   };
 
+  const isRightAlignedPane =
+    !isMobileMode && (taskbarLocation === "right" || taskbarLocation === "left");
+
   return createPortal(
     <>
       <AnimatePresence>
@@ -3118,7 +3131,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
             initial={
               settings.reduceAllMotion || settings.animateDockFlyouts === false
                 ? false
-                : taskbarLocation === "right"
+                : isRightAlignedPane
                   ? { x: "calc(100% + 96px)" }
                   : { x: "calc(-100% - 96px)" }
             }
@@ -3133,7 +3146,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
             exit={
               settings.reduceAllMotion || settings.animateDockFlyouts === false
                 ? undefined
-                : taskbarLocation === "right"
+                : isRightAlignedPane
                   ? {
                       x: "calc(100% + 96px)",
                       transition: { duration: 0.22, ease: [0.4, 0, 1, 1] },
@@ -3145,17 +3158,14 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
             }
             style={{
               position: "fixed",
-              left: isMobileMode
-                ? "0px"
+              left: isMobileMode ? "0px" : isRightAlignedPane ? undefined : "0px",
+              right: isMobileMode
+                ? undefined
                 : taskbarLocation === "right"
-                  ? undefined
-                  : taskbarLocation === "left"
-                    ? `${taskbarThickness + taskbarBottomGap}px`
-                    : "0px",
-              right:
-                taskbarLocation === "right"
                   ? `${taskbarThickness + taskbarBottomGap}px`
-                  : undefined,
+                  : taskbarLocation === "left"
+                    ? "0px"
+                    : undefined,
               bottom: "0px",
               top: isMobileMode
                 ? `${MOBILE_TOP_BAR_HEIGHT_PX}px`
@@ -3307,7 +3317,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
                           } ${isDragging ? "opacity-45 scale-[0.98]" : ""}`}
                         >
                           <div
-                            className={`flex-1 min-h-0 rounded-[30px] ${
+                            className={`flex-1 min-h-0 rounded-[20px] ${
                               isDragTarget
                                 ? "ring-2 ring-[#0078d4] dark:ring-[#4cc2ff] scale-[1.01]"
                                 : ""

@@ -167,14 +167,14 @@ export const NotesQuickWidget: React.FC<NotesQuickWidgetProps> = ({
   const isLarge = size === "large";
 
   const containerSurfaceClass = compactDesktop
-    ? "h-full flex flex-col rounded-[12px] border-0 bg-white/95 dark:bg-[#1e222b]/90"
-    : "rounded-[18px] border-0 bg-white/92 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex flex-col relative transition-all";
+    ? "h-full flex flex-col rounded-[20px] overflow-hidden border-0 bg-white/95 dark:bg-[#1e222b]/90"
+    : "rounded-[20px] overflow-hidden border-0 bg-white/92 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex flex-col relative transition-all";
 
   return (
     <div data-widget-size={size} data-notes-widget="true" className={containerSurfaceClass}>
       {/* Apple Notes Warm Yellow Top Band */}
       <div
-        className={`${compactDesktop ? "rounded-t-[12px] h-[32px] px-3" : isSmall ? "rounded-t-[18px] h-[34px] px-3" : "rounded-t-[18px] h-[36px] px-3.5"} flex items-center justify-between gap-2 shrink-0`}
+        className={`${compactDesktop ? "rounded-t-[20px] h-[28px] px-2.5" : isSmall ? "rounded-t-[20px] h-[34px] px-3" : "rounded-t-[20px] h-[36px] px-3.5"} flex items-center justify-between gap-2 shrink-0`}
         style={{
           background: "linear-gradient(180deg, #FFD300 0%, #FFB800 100%)",
         }}
@@ -222,7 +222,7 @@ export const NotesQuickWidget: React.FC<NotesQuickWidgetProps> = ({
 
       {/* Basic plain-text editor body */}
       <div
-        className={`${compactDesktop ? "px-3 pt-2 pb-2.5 h-[142px]" : isLarge ? "px-3.5 pt-2.5 pb-3" : "px-3.5 pt-2 pb-3"} flex-1 min-h-0 flex flex-col`}
+        className={`${compactDesktop ? "px-2.5 pt-1.5 pb-2 h-[112px]" : isLarge ? "px-3.5 pt-2.5 pb-3" : "px-3.5 pt-2 pb-3"} flex-1 min-h-0 flex flex-col`}
       >
         <textarea
           ref={bodyTextareaRef}
@@ -240,7 +240,7 @@ export const NotesQuickWidget: React.FC<NotesQuickWidgetProps> = ({
           onChange={(e) => handleBodyChange(e.target.value)}
           className={`flex-1 min-h-0 w-full resize-none bg-transparent border-none outline-none ${
             compactDesktop
-              ? "text-[13px] leading-relaxed"
+              ? "text-[12px] leading-relaxed"
               : isLarge
                 ? "text-[15px] leading-relaxed"
                 : "text-[14px] leading-relaxed"

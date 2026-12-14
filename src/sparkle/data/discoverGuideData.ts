@@ -50,7 +50,7 @@ export const DISCOVER_TOPICS: readonly DiscoverGuideTopic[] = [
     id: "what-is-sodium",
     group: "Core",
     title: "What is Sodium?",
-    subtitle: "Sodium 27 (Milestone 1) · Build 27001.Milestone 1",
+    subtitle: "Sodium 27 (Milestone 2) · Build 27001.Milestone 2",
     summary:
       "Sodium is a web-native desktop workspace modeled after Windows 11 and WinUI 3 principles. It brings multi-window multitasking, Virtual Desktops, live broadcast channels, and built-in productivity tools together inside a fast, cohesive browser environment.",
     highlights: [
@@ -402,7 +402,7 @@ export const DISCOVER_TOPICS: readonly DiscoverGuideTopic[] = [
       "The Sodium Insider Program gives early adopters access to Sodium 27 Milestone builds, experimental feature flags, release notes, and direct collaboration through Feedback Hub.",
     highlights: [
       {
-        title: "Current Channel: 27M1 (Build 27001)",
+        title: "Current Channel: 27M2 (Build 27001)",
         description:
           "Includes rebuilt WinUI 3 Discover Guide, real-thumbnail Task View with Virtual Desktops, Aero Snapping, HTML Writer Studio, and Mobile mode.",
       },
@@ -460,7 +460,7 @@ export const DISCOVER_APPS_AZ: readonly DiscoverAppGuideItem[] = [
       {
         title: "Build & Edition Inspector",
         description:
-          "Displays Sodium 27 (Milestone 1), Version 27M1 (OS Build 27001.Milestone 1), and current Insider Preview edition status.",
+          "Displays Sodium 27 (Milestone 2), Version 27M2 (OS Build 27001.Milestone 2), and current Insider Preview edition status.",
       },
       {
         title: "One-Click Version Copy",

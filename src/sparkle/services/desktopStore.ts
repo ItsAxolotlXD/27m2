@@ -103,7 +103,24 @@ export interface DesktopPinnedWidget {
   widgetId: string;
   x: number;
   y: number;
+  calendarStyle?: "red-header" | "month" | "agenda";
 }
+
+export const DEFAULT_DESKTOP_WIDGETS: DesktopPinnedWidget[] = [
+  {
+    id: "desk-widget-default-clock",
+    widgetId: "clock",
+    x: 18,
+    y: 54,
+  },
+  {
+    id: "desk-widget-default-calendar",
+    widgetId: "calendar",
+    x: 186,
+    y: 54,
+    calendarStyle: "month",
+  },
+];
 
 export interface CustomExplorerRecord {
   id: string;
@@ -925,14 +942,14 @@ export function emptyRecycleTrash(): RecycleTrashItem[] {
 }
 
 export function loadDesktopWidgets(): DesktopPinnedWidget[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") return DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w }));
   try {
     const raw = localStorage.getItem(DESKTOP_WIDGETS_KEY);
-    if (!raw) return [];
+    if (raw === null) return DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w }));
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as DesktopPinnedWidget[]) : [];
   } catch {
-    return [];
+    return DEFAULT_DESKTOP_WIDGETS.map((w) => ({ ...w }));
   }
 }
 
@@ -953,10 +970,10 @@ export function pinWidgetToDesktop(
   workspaceHeight = 720,
 ): DesktopPinnedWidget[] {
   const items = loadDesktopWidgets();
-  const maxX = Math.max(16, workspaceWidth - 292);
-  const maxY = Math.max(16, workspaceHeight - 240);
-  const clampedX = Math.max(16, Math.min(maxX, Math.round(dropX - 135)));
-  const clampedY = Math.max(16, Math.min(maxY, Math.round(dropY - 36)));
+  const maxX = Math.max(16, workspaceWidth - 244);
+  const maxY = Math.max(16, workspaceHeight - 200);
+  const clampedX = Math.max(16, Math.min(maxX, Math.round(dropX - 114)));
+  const clampedY = Math.max(16, Math.min(maxY, Math.round(dropY - 32)));
 
   const existing = items.find((w) => w.widgetId === widgetId);
   const next = existing
@@ -982,8 +999,8 @@ export function moveDesktopWidget(
   workspaceHeight = 720,
 ): DesktopPinnedWidget[] {
   const items = loadDesktopWidgets();
-  const maxX = Math.max(12, workspaceWidth - 280);
-  const maxY = Math.max(12, workspaceHeight - 160);
+  const maxX = Math.max(12, workspaceWidth - 236);
+  const maxY = Math.max(12, workspaceHeight - 130);
   const clampedX = Math.max(12, Math.min(maxX, Math.round(x)));
   const clampedY = Math.max(12, Math.min(maxY, Math.round(y)));
   const next = items.map((w) => (w.id === id ? { ...w, x: clampedX, y: clampedY } : w));

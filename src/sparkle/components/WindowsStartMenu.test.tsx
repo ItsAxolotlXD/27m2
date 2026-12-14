@@ -114,9 +114,9 @@ describe("WindowsStartMenu", () => {
     expect(forYouGrid).not.toBeNull();
     expect(forYouGrid!.querySelectorAll(":scope > button").length).toBe(3);
 
-    const footer = screen.getByLabelText("Begin menu footer");
-    expect(within(footer).getByRole("button", { name: "Preferences" })).toBeInTheDocument();
-    expect(within(footer).getByRole("button", { name: "Power" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Begin menu footer")).not.toBeInTheDocument();
+    expect(document.querySelector('button[title="Preferences"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: "Power" })).not.toBeInTheDocument();
   }, 15000);
 
   it("opens All apps from Show all big folder, switches between A-Z and Categories, and launches Craftmine", () => {
@@ -141,27 +141,15 @@ describe("WindowsStartMenu", () => {
     expect(onClose).toHaveBeenCalled();
   }, 15000);
 
-  it("closes Start Menu and opens Search Menu when clicking Type here to search, and opens Power menu", () => {
+  it("closes Start Menu and opens Search Menu when clicking Type here to search", () => {
     const onOpenSearch = vi.fn();
-    const dispatchSpy = vi.spyOn(window, "dispatchEvent");
-    const { onLaunchRoute, onClose, onRestartSystem } = renderStartMenu({ onOpenSearch });
+    const { onLaunchRoute, onClose } = renderStartMenu({ onOpenSearch });
 
     const searchInput = screen.getByPlaceholderText("Type here to search");
     fireEvent.click(searchInput);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole("button", { name: "Power" }));
-    const powerMenu = screen.getByRole("menu", { name: "Power" });
-    expect(within(powerMenu).getByRole("menuitem", { name: "Lock session" })).toBeInTheDocument();
-    expect(within(powerMenu).getByRole("menuitem", { name: "Shut down" })).toBeInTheDocument();
-
-    fireEvent.click(within(powerMenu).getByRole("menuitem", { name: "Restart session" }));
-    expect(onClose).toHaveBeenCalledTimes(2);
-    expect(onRestartSystem).toHaveBeenCalled();
     expect(onLaunchRoute).not.toHaveBeenCalled();
-
-    dispatchSpy.mockRestore();
   });
 
   it("dispatches focus-topbar-search event when no onOpenSearch callback is passed", () => {

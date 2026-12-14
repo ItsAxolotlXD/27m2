@@ -541,7 +541,7 @@ export const AddWidgets: React.FC<AddWidgetsProps> = ({ navigate, onClose }) => 
                       >
                         <div
                           onClick={() => setSelectedId(item.id)}
-                          className="h-[188px] rounded-[18px] transition-transform duration-150 group-hover:scale-[1.01] cursor-pointer"
+                          className="h-[188px] rounded-[20px] transition-transform duration-150 group-hover:scale-[1.01] cursor-pointer"
                         >
                           <WidgetPreviewCard widgetId={item.id} size={previewSize} prefs={prefs} />
                         </div>

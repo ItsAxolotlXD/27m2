@@ -9,7 +9,7 @@ interface SodverProps {
   onClose?: () => void;
 }
 
-const SODIUM_VERSION_TEXT = "Sodium 27 (Milestone 1) — Version 27M1 (OS Build 27001.Milestone 1)";
+const SODIUM_VERSION_TEXT = "Sodium 27 (Milestone 2) — Version 27M2 (OS Build 27001.Milestone 2)";
 
 export const Sodver: React.FC<SodverProps> = ({ navigate, onClose }) => {
   const session = useAuthSession();
@@ -101,7 +101,7 @@ export const Sodver: React.FC<SodverProps> = ({ navigate, onClose }) => {
       showAppToast("Copied Sodium version info", { appName: "About Sodium" });
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      showAppToast("Sodium 27 · Version 27M1 (Build 27001.Milestone 1)", {
+      showAppToast("Sodium 27 · Version 27M2 (Build 27001.Milestone 2)", {
         appName: "About Sodium",
       });
     }
@@ -136,10 +136,10 @@ export const Sodver: React.FC<SodverProps> = ({ navigate, onClose }) => {
       <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5 text-[13px] leading-[1.52] sidebar-scroller">
         <div className="space-y-0.5 select-text">
           <div className="text-[14px] font-semibold text-[#111827] dark:text-white">
-            Sodium 27 (Milestone 1)
+            Sodium 27 (Milestone 2)
           </div>
           <div className="text-[13px] text-black/80 dark:text-white/85">
-            Version 27M1 (OS Build 27001.Milestone 1)
+            Version 27M2 (OS Build 27001.Milestone 2)
           </div>
           <div className="text-[12px] text-black/60 dark:text-white/60 pt-0.5">
             © 2026–2027 Sodium Project. All rights reserved.

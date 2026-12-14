@@ -199,7 +199,7 @@ const ICON_CATALOG: IconEntry[] = [
     componentName: "Fluent3DHomeIcon",
     component: Fluent3DHomeIcon,
     is3D: true,
-    description: "Icon 3D Colore Trang chủ Sodium 27 (Milestone 1)",
+    description: "Icon 3D Colore Trang chủ Sodium 27 (Milestone 2)",
   },
   {
     name: "3D Notes",
@@ -1151,7 +1151,7 @@ export const FullscreenDialog: React.FC<DialogProps> = ({
                   </div>
                   <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5 leading-normal">
                     Các kiểu nút bấm Primary, Outline, Subtle và Disabled theo quy chuẩn Sodium 27
-                    (Milestone 1) Fluent Design.
+                    (Milestone 2) Fluent Design.
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1745,7 +1745,7 @@ export const FullscreenDialog: React.FC<DialogProps> = ({
                 </h2>
                 <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">
                   Thư viện biểu tượng chuẩn Fluent MDL2 Icons, Fluent System Icons và Fluent 3D
-                  Colore dành cho giao diện WinUI 3 & Sodium 27 (Milestone 1).
+                  Colore dành cho giao diện WinUI 3 & Sodium 27 (Milestone 2).
                 </p>
               </div>
             </div>

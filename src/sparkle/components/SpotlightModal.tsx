@@ -576,6 +576,9 @@ export const SpotlightModal: React.FC<SpotlightModalProps> = ({
                                   src={ch.logo}
                                   alt={ch.name}
                                   referrerPolicy="no-referrer"
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                                  }}
                                   className="max-w-full max-h-full object-contain"
                                 />
                               </div>
