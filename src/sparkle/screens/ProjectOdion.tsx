@@ -2243,15 +2243,15 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                 key={id}
                 type="button"
                 onClick={() => selectPage(id)}
-                className="flex items-center gap-4 rounded-[8px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-3 py-2.5 text-left transition-colors hover:bg-black/[0.07] dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4cc2ff]"
+                className="flex items-center gap-4 rounded-[8px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] pl-4 pr-3 py-2.5 text-left transition-colors hover:bg-black/[0.07] dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4cc2ff]"
               >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13.5px] font-medium">{label}</span>
                   <span style={{ color: palette.textMuted }} className="mt-0.5 block text-[12px]">
                     {description}
                   </span>
                 </span>
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
               </button>
             ))}
