@@ -28,6 +28,7 @@ import {
   Laptop,
   Layers,
   LayoutGrid,
+  Lock,
   Menu,
   Monitor,
   Moon,
@@ -2179,881 +2180,832 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
       ? "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Dark.png-5e1aw6TgUECnUtZ4mPQmegFRSvNg6x.x-icon"
       : "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Light.png-HoVpbl8N1AMI4rRIqBouhKXe4NoTxd.x-icon";
 
+    const categories = [
+      {
+        id: "personalization-desktop",
+        label: "Desktop",
+        description: "Themes and desktop backgrounds",
+        icon: Monitor,
+      },
+      {
+        id: "personalization-lock-screen",
+        label: "Lock screen",
+        description: "Clock, widgets, and lock screen appearance",
+        icon: Lock,
+      },
+      {
+        id: "personalization-dockbar",
+        label: "Dockbar",
+        description: "Position, size, and dock icons",
+        icon: PanelBottom,
+      },
+      {
+        id: "personalization-menubar",
+        label: "Menubar",
+        description: "Taskbar and menu bar options",
+        icon: AppWindow,
+      },
+    ] as const;
+    const currentCategory = categories.find(({ id }) => id === activePage);
+    const isOverview = activePage === "personalization";
+    const showDesktop = activePage === "personalization-desktop";
+    const showLockScreen = activePage === "personalization-lock-screen";
+    const showDockbar = activePage === "personalization-dockbar";
+    const showMenubar = activePage === "personalization-menubar";
+
     return (
       <div className="max-w-[820px] space-y-6">
         <div>
+          <button
+            type="button"
+            aria-label="Back to Personalization"
+            onClick={() => selectPage("personalization")}
+            className="mb-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] font-medium text-black/65 hover:bg-black/[0.05] dark:text-white/65 dark:hover:bg-white/[0.08]"
+          >
+            <ChevronRight className="h-4 w-4 rotate-180" aria-hidden="true" /> Personalization
+          </button>
           <h1 className="text-[26px] font-semibold tracking-[-0.015em] leading-tight">
-            Personalization
+            {currentCategory?.label ?? "Personalization"}
           </h1>
           <p style={{ color: palette.textMuted }} className="text-[13px] mt-1">
-            Themes, Spotlight background, Dockbar, and Menubar customization
+            {currentCategory?.description ??
+              "Choose a category to customize your desktop experience"}
           </p>
         </div>
 
-        {/* <block 1> Themes */}
-        <section className="space-y-2.5">
-          <h2 className="text-[15px] font-semibold">Themes</h2>
-          <div
-            data-odion-block="true"
-            style={borderlessBlockStyle}
-            className="rounded-[8px] overflow-hidden border-0 outline-none"
+        {isOverview && (
+          <nav
+            aria-label="Personalization settings"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
           >
-            <div className="p-4 space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-[13.5px] font-medium">Select a theme to apply</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px] mt-0.5">
-                    Synchronizes desktop background and matching light or dark color mode
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => wallpaperFileInputRef.current?.click()}
-                    style={{
-                      backgroundColor: palette.buttonBg,
-                      border: "none",
-                      color: palette.text,
-                    }}
-                    className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shrink-0"
-                  >
-                    <ImagePlus className="w-4 h-4 text-black dark:text-white" />
-                    <span>Import image from device</span>
-                  </button>
-                  {settings.dreamScene && (
-                    <button
-                      type="button"
-                      disabled={isImportingDreamScene}
-                      onClick={() => dreamSceneFileInputRef.current?.click()}
-                      style={{
-                        backgroundColor: palette.buttonBg,
-                        border: "none",
-                        color: palette.text,
-                      }}
-                      className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0"
-                    >
-                      <Film className="w-4 h-4 text-black dark:text-white" />
-                      <span>
-                        {isImportingDreamScene ? "Checking video..." : "Import video (DreamScene)"}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
+            {categories.map(({ id, label, description, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => selectPage(id)}
+                className="flex items-center gap-3 rounded-[8px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] p-4 text-left transition-colors hover:bg-black/[0.07] dark:hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4cc2ff]"
+              >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-medium">{label}</span>
+                  <span style={{ color: palette.textMuted }} className="mt-0.5 block text-[12px]">
+                    {description}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {displayedWallpapers.map((theme) => {
-                  const selected = currentWallpaperId === theme.id;
-                  const previewSrc = theme.isSpotlight
-                    ? spotlight.currentPhoto.thumbnailUrl || spotlight.currentPhoto.imageUrl
-                    : theme.image;
-                  return (
-                    <div key={theme.id} className="relative group">
+        {showDesktop && (
+          <>
+            {/* <block 1> Themes */}
+            <section id="personalization-desktop" className="space-y-2.5 scroll-mt-4">
+              <h2 className="text-[15px] font-semibold">Themes</h2>
+              <div
+                data-odion-block="true"
+                style={borderlessBlockStyle}
+                className="rounded-[8px] overflow-hidden border-0 outline-none"
+              >
+                <div className="p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[13.5px] font-medium">Select a theme to apply</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px] mt-0.5">
+                        Synchronizes desktop background and matching light or dark color mode
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        aria-pressed={selected}
-                        onClick={() => handleSelectWallpaper(theme)}
-                        className={`w-full rounded-[7px] overflow-hidden text-left transition-all cursor-pointer border-2 bg-black/[0.04] dark:bg-white/[0.05] ${
-                          selected
-                            ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
-                            : "border-transparent hover:border-black/25 dark:hover:border-white/25"
-                        }`}
+                        onClick={() => wallpaperFileInputRef.current?.click()}
+                        style={{
+                          backgroundColor: palette.buttonBg,
+                          border: "none",
+                          color: palette.text,
+                        }}
+                        className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shrink-0"
                       >
-                        <div className="relative aspect-[16/10] w-full overflow-hidden">
-                          <img
-                            src={previewSrc}
-                            alt=""
-                            aria-hidden="true"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-                        <div className="px-2.5 py-2 flex items-center justify-between gap-2">
-                          <span className="text-[12px] font-medium truncate">{theme.label}</span>
-                          {selected && (
-                            <Check className="w-3.5 h-3.5 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
-                          )}
-                        </div>
+                        <ImagePlus className="w-4 h-4 text-black dark:text-white" />
+                        <span>Import image from device</span>
                       </button>
-                      {theme.isCustom && (
+                      {settings.dreamScene && (
                         <button
                           type="button"
-                          onClick={handleRemoveCustomWallpaper}
-                          aria-label="Remove imported wallpaper"
-                          title="Remove imported wallpaper"
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+                          disabled={isImportingDreamScene}
+                          onClick={() => dreamSceneFileInputRef.current?.click()}
+                          style={{
+                            backgroundColor: palette.buttonBg,
+                            border: "none",
+                            color: palette.text,
+                          }}
+                          className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-white" />
+                          <Film className="w-4 h-4 text-black dark:text-white" />
+                          <span>
+                            {isImportingDreamScene
+                              ? "Checking video..."
+                              : "Import video (DreamScene)"}
+                          </span>
                         </button>
                       )}
                     </div>
-                  );
-                })}
+                  </div>
 
-                {settings.dreamScene && dreamScene.record && (
-                  <div className="relative group">
-                    <button
-                      type="button"
-                      aria-pressed={currentWallpaperId === DREAMSCENE_WALLPAPER_ID}
-                      onClick={handleSelectDreamSceneWallpaper}
-                      className={`w-full rounded-[7px] overflow-hidden text-left transition-all cursor-pointer border-2 bg-black/[0.04] dark:bg-white/[0.05] ${
-                        currentWallpaperId === DREAMSCENE_WALLPAPER_ID
-                          ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
-                          : "border-transparent hover:border-black/25 dark:hover:border-white/25"
-                      }`}
-                    >
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
-                        <video
-                          src={dreamScene.record.objectUrl}
-                          autoPlay={!settings.dreamScenePaused}
-                          loop
-                          muted
-                          playsInline
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded-[4px] bg-black/70 text-white text-[10px] font-medium flex items-center gap-1 backdrop-blur-sm">
-                          <Video className="w-3 h-3 text-white" />
-                          <span>
-                            DreamScene · {formatDreamSceneDuration(dreamScene.record.durationSec)}
-                          </span>
-                        </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {displayedWallpapers.map((theme) => {
+                      const selected = currentWallpaperId === theme.id;
+                      const previewSrc = theme.isSpotlight
+                        ? spotlight.currentPhoto.thumbnailUrl || spotlight.currentPhoto.imageUrl
+                        : theme.image;
+                      return (
+                        <div key={theme.id} className="relative group">
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => handleSelectWallpaper(theme)}
+                            className={`w-full rounded-[7px] overflow-hidden text-left transition-all cursor-pointer border-2 bg-black/[0.04] dark:bg-white/[0.05] ${
+                              selected
+                                ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
+                                : "border-transparent hover:border-black/25 dark:hover:border-white/25"
+                            }`}
+                          >
+                            <div className="relative aspect-[16/10] w-full overflow-hidden">
+                              <img
+                                src={previewSrc}
+                                alt=""
+                                aria-hidden="true"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </div>
+                            <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                              <span className="text-[12px] font-medium truncate">
+                                {theme.label}
+                              </span>
+                              {selected && (
+                                <Check className="w-3.5 h-3.5 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
+                              )}
+                            </div>
+                          </button>
+                          {theme.isCustom && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveCustomWallpaper}
+                              aria-label="Remove imported wallpaper"
+                              title="Remove imported wallpaper"
+                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-white" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {settings.dreamScene && dreamScene.record && (
+                      <div className="relative group">
+                        <button
+                          type="button"
+                          aria-pressed={currentWallpaperId === DREAMSCENE_WALLPAPER_ID}
+                          onClick={handleSelectDreamSceneWallpaper}
+                          className={`w-full rounded-[7px] overflow-hidden text-left transition-all cursor-pointer border-2 bg-black/[0.04] dark:bg-white/[0.05] ${
+                            currentWallpaperId === DREAMSCENE_WALLPAPER_ID
+                              ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
+                              : "border-transparent hover:border-black/25 dark:hover:border-white/25"
+                          }`}
+                        >
+                          <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
+                            <video
+                              src={dreamScene.record.objectUrl}
+                              autoPlay={!settings.dreamScenePaused}
+                              loop
+                              muted
+                              playsInline
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded-[4px] bg-black/70 text-white text-[10px] font-medium flex items-center gap-1 backdrop-blur-sm">
+                              <Video className="w-3 h-3 text-white" />
+                              <span>
+                                DreamScene ·{" "}
+                                {formatDreamSceneDuration(dreamScene.record.durationSec)}
+                              </span>
+                            </span>
+                          </div>
+                          <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-medium truncate">
+                              {dreamScene.record.name}
+                            </span>
+                            {currentWallpaperId === DREAMSCENE_WALLPAPER_ID && (
+                              <Check className="w-3.5 h-3.5 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
+                            )}
+                          </div>
+                        </button>
+                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateSetting("dreamScenePaused", !settings.dreamScenePaused);
+                            }}
+                            aria-label={
+                              settings.dreamScenePaused
+                                ? "Play DreamScene video"
+                                : "Pause DreamScene video"
+                            }
+                            title={
+                              settings.dreamScenePaused ? "Play DreamScene" : "Pause DreamScene"
+                            }
+                            className="w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            {settings.dreamScenePaused ? (
+                              <Play className="w-3 h-3 text-white" />
+                            ) : (
+                              <Pause className="w-3 h-3 text-white" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => void handleClearDreamScene(e)}
+                            aria-label="Remove DreamScene video"
+                            title="Remove DreamScene video"
+                            className="w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-white" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="px-2.5 py-2 flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-medium truncate">
-                          {dreamScene.record.name}
-                        </span>
-                        {currentWallpaperId === DREAMSCENE_WALLPAPER_ID && (
-                          <Check className="w-3.5 h-3.5 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
-                        )}
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  data-odion-setting="color-mode"
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="px-4 py-3.5 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Paintbrush className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium">Choose your mode</div>
+                        <div style={{ color: palette.textMuted }} className="text-[12px]">
+                          Change the colors that appear in Sodium OS and system apps
+                        </div>
                       </div>
-                    </button>
-                    <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateSetting("dreamScenePaused", !settings.dreamScenePaused);
-                        }}
-                        aria-label={
-                          settings.dreamScenePaused
-                            ? "Play DreamScene video"
-                            : "Pause DreamScene video"
+                    </div>
+                    <WinUISelect
+                      aria-label="Choose your mode"
+                      value={settings.theme}
+                      onChange={(e) => {
+                        const mode = e.target.value as "light" | "dark";
+                        if (settings.dynamicThemesEnabled) {
+                          updateSetting("dynamicThemesEnabled", false);
                         }
-                        title={settings.dreamScenePaused ? "Play DreamScene" : "Pause DreamScene"}
-                        className="w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
-                      >
-                        {settings.dreamScenePaused ? (
-                          <Play className="w-3 h-3 text-white" />
-                        ) : (
-                          <Pause className="w-3 h-3 text-white" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => void handleClearDreamScene(e)}
-                        aria-label="Remove DreamScene video"
-                        title="Remove DreamScene video"
-                        className="w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-white" />
-                      </button>
-                    </div>
+                        updateSetting("theme", mode);
+                        showAppToast(
+                          `Switched color mode to ${mode === "light" ? "Day" : "Night"}`,
+                          {
+                            appName: "Preferences",
+                          },
+                        );
+                      }}
+                      className="h-8 text-[13px] cursor-pointer"
+                    >
+                      <option value="light">Day</option>
+                      <option value="dark">Night</option>
+                    </WinUISelect>
                   </div>
-                )}
-              </div>
-            </div>
 
-            <div
-              data-odion-setting="color-mode"
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="px-4 py-3.5 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Paintbrush className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium">Choose your mode</div>
-                    <div style={{ color: palette.textMuted }} className="text-[12px]">
-                      Change the colors that appear in Sodium OS and system apps
-                    </div>
+                  <div className="pl-[30px] pt-0.5">
+                    <WinUICheckbox
+                      checked={settings.desktopWallpaperFollowsTheme !== false}
+                      label="Desktop background follows theme mode"
+                      description="When disabled, switching between Day and Night mode keeps your current desktop background"
+                      descriptionColor={palette.textMuted}
+                      onChange={(next) => {
+                        updateSetting("desktopWallpaperFollowsTheme", next);
+                        showAppToast(
+                          next
+                            ? "Desktop background will follow theme mode"
+                            : "Desktop background will stay fixed when switching theme mode",
+                          { appName: "Preferences" },
+                        );
+                      }}
+                    />
                   </div>
                 </div>
-                <WinUISelect
-                  aria-label="Choose your mode"
-                  value={settings.theme}
-                  onChange={(e) => {
-                    const mode = e.target.value as "light" | "dark";
-                    if (settings.dynamicThemesEnabled) {
-                      updateSetting("dynamicThemesEnabled", false);
-                    }
-                    updateSetting("theme", mode);
-                    showAppToast(`Switched color mode to ${mode === "light" ? "Day" : "Night"}`, {
-                      appName: "Preferences",
-                    });
-                  }}
-                  className="h-8 text-[13px] cursor-pointer"
+
+                {/* Dynamic Themes scheduled Light/Dark mode */}
+                <div
+                  data-odion-setting="dynamic-themes"
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className={`px-4 py-3.5 space-y-3 transition-shadow ${
+                    highlightedSettingKey === "dynamic-themes"
+                      ? "ring-2 ring-inset ring-[#0067b8] dark:ring-[#4cc2ff]"
+                      : ""
+                  }`}
                 >
-                  <option value="light">Day</option>
-                  <option value="dark">Night</option>
-                </WinUISelect>
-              </div>
-
-              <div className="pl-[30px] pt-0.5">
-                <WinUICheckbox
-                  checked={settings.desktopWallpaperFollowsTheme !== false}
-                  label="Desktop background follows theme mode"
-                  description="When disabled, switching between Day and Night mode keeps your current desktop background"
-                  descriptionColor={palette.textMuted}
-                  onChange={(next) => {
-                    updateSetting("desktopWallpaperFollowsTheme", next);
-                    showAppToast(
-                      next
-                        ? "Desktop background will follow theme mode"
-                        : "Desktop background will stay fixed when switching theme mode",
-                      { appName: "Preferences" },
-                    );
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Dynamic Themes scheduled Light/Dark mode */}
-            <div
-              data-odion-setting="dynamic-themes"
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className={`px-4 py-3.5 space-y-3 transition-shadow ${
-                highlightedSettingKey === "dynamic-themes"
-                  ? "ring-2 ring-inset ring-[#0067b8] dark:ring-[#4cc2ff]"
-                  : ""
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Clock className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium">Dynamic Themes</div>
-                    <div style={{ color: palette.textMuted }} className="text-[12px]">
-                      Automatically switch between Day and Night mode on your schedule
-                    </div>
-                  </div>
-                </div>
-                <WinUIToggleSwitch
-                  checked={Boolean(settings.dynamicThemesEnabled)}
-                  label="Dynamic Themes"
-                  onToggle={() => {
-                    const nextEnabled = !settings.dynamicThemesEnabled;
-                    updateSetting("dynamicThemesEnabled", nextEnabled);
-                    showAppToast(
-                      nextEnabled
-                        ? `Dynamic Themes enabled (Day ${settings.dynamicThemesLightTime || "07:00"} · Night ${settings.dynamicThemesDarkTime || "19:00"})`
-                        : "Dynamic Themes turned off",
-                      { appName: "Preferences" },
-                    );
-                  }}
-                />
-              </div>
-
-              {settings.dynamicThemesEnabled && (
-                <div className="pl-[30px] pt-1 space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 bg-black/[0.03] dark:bg-white/[0.05]">
-                      <span className="flex items-center gap-2 text-[12.5px] font-medium">
-                        <Sun className="w-4 h-4 text-amber-500 shrink-0" />
-                        <span>Day mode starts at</span>
-                      </span>
-                      <input
-                        type="time"
-                        aria-label="Day mode starts at"
-                        value={settings.dynamicThemesLightTime || "07:00"}
-                        onChange={(e) => {
-                          if (!e.target.value) return;
-                          updateSetting("dynamicThemesLightTime", e.target.value);
-                        }}
-                        style={{
-                          backgroundColor: palette.inputBg,
-                          border: `1px solid ${palette.inputBorder}`,
-                          color: palette.text,
-                        }}
-                        className="h-8 px-2 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 bg-black/[0.03] dark:bg-white/[0.05]">
-                      <span className="flex items-center gap-2 text-[12.5px] font-medium">
-                        <Moon className="w-4 h-4 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
-                        <span>Night mode starts at</span>
-                      </span>
-                      <input
-                        type="time"
-                        aria-label="Night mode starts at"
-                        value={settings.dynamicThemesDarkTime || "19:00"}
-                        onChange={(e) => {
-                          if (!e.target.value) return;
-                          updateSetting("dynamicThemesDarkTime", e.target.value);
-                        }}
-                        style={{
-                          backgroundColor: palette.inputBg,
-                          border: `1px solid ${palette.inputBorder}`,
-                          color: palette.text,
-                        }}
-                        className="h-8 px-2 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
-                      />
-                    </label>
-                  </div>
-                  <div style={{ color: palette.textMuted }} className="text-[11.5px]">
-                    Currently scheduled:{" "}
-                    <span className="font-medium text-inherit">
-                      {resolveDynamicThemeForDate(
-                        settings.dynamicThemesLightTime || "07:00",
-                        settings.dynamicThemesDarkTime || "19:00",
-                      ) === "light"
-                        ? "Day mode"
-                        : "Night mode"}
-                    </span>
-                    {" · "}Pairs automatically with Sodium Day &amp; Night wallpapers
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* <block 2> Spotlight collection (only when Spotlight collection is active) */}
-        {isSpotlightActive && (
-          <section className="space-y-2.5">
-            <h2 className="text-[15px] font-semibold">Spotlight collection</h2>
-            <div
-              data-odion-block="true"
-              style={borderlessBlockStyle}
-              className="rounded-[8px] overflow-hidden border-0 outline-none"
-            >
-              <div className="p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Sparkles className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium">Choose spotlight background</div>
-                      <div style={{ color: palette.textMuted }} className="text-[12px] truncate">
-                        {spotlight.currentPhoto.title} · Photo {spotlight.currentIndex + 1} of{" "}
-                        {spotlight.photos.length}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Clock className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium">Dynamic Themes</div>
+                        <div style={{ color: palette.textMuted }} className="text-[12px]">
+                          Automatically switch between Day and Night mode on your schedule
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={spotlight.isFetching}
-                    onClick={() => void spotlight.ensureLoaded(true)}
-                    aria-label="Refresh Spotlight collection"
-                    style={{
-                      backgroundColor: palette.buttonBg,
-                      border: "none",
-                      color: palette.text,
-                    }}
-                    className="h-[30px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
-                  >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 text-black dark:text-white ${
-                        spotlight.isFetching ? "animate-spin" : ""
-                      }`}
+                    <WinUIToggleSwitch
+                      checked={Boolean(settings.dynamicThemesEnabled)}
+                      label="Dynamic Themes"
+                      onToggle={() => {
+                        const nextEnabled = !settings.dynamicThemesEnabled;
+                        updateSetting("dynamicThemesEnabled", nextEnabled);
+                        showAppToast(
+                          nextEnabled
+                            ? `Dynamic Themes enabled (Day ${settings.dynamicThemesLightTime || "07:00"} · Night ${settings.dynamicThemesDarkTime || "19:00"})`
+                            : "Dynamic Themes turned off",
+                          { appName: "Preferences" },
+                        );
+                      }}
                     />
-                    <span>Refresh</span>
-                  </button>
-                </div>
+                  </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                  {spotlight.photos.map((photo) => {
-                    const isSelectedPhoto = spotlight.currentPhoto.id === photo.id;
-                    return (
-                      <button
-                        key={photo.id}
-                        type="button"
-                        aria-label={photo.title}
-                        aria-pressed={isSelectedPhoto}
-                        title={photo.title}
-                        onClick={() => {
-                          spotlight.selectPhoto(photo.id);
-                          showAppToast(`Applied Spotlight photo: ${photo.title}`, {
-                            appName: "Preferences",
-                          });
-                        }}
-                        className={`relative aspect-[16/10] rounded-[6px] overflow-hidden border-2 transition-all cursor-pointer ${
-                          isSelectedPhoto
-                            ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
-                            : "border-transparent hover:border-black/30 dark:hover:border-white/30"
-                        }`}
-                      >
-                        <img
-                          src={photo.thumbnailUrl || photo.imageUrl}
-                          alt=""
-                          aria-hidden="true"
-                          className="w-full h-full object-cover"
-                        />
-                        {isSelectedPhoto && (
-                          <span className="absolute right-1.5 bottom-1.5 w-4 h-4 rounded-full bg-[#0067b8] dark:bg-[#4cc2ff] text-white dark:text-[#0f172a] flex items-center justify-center shadow-xs">
-                            <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                  {settings.dynamicThemesEnabled && (
+                    <div className="pl-[30px] pt-1 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 bg-black/[0.03] dark:bg-white/[0.05]">
+                          <span className="flex items-center gap-2 text-[12.5px] font-medium">
+                            <Sun className="w-4 h-4 text-amber-500 shrink-0" />
+                            <span>Day mode starts at</span>
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                          <input
+                            type="time"
+                            aria-label="Day mode starts at"
+                            value={settings.dynamicThemesLightTime || "07:00"}
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              updateSetting("dynamicThemesLightTime", e.target.value);
+                            }}
+                            style={{
+                              backgroundColor: palette.inputBg,
+                              border: `1px solid ${palette.inputBorder}`,
+                              color: palette.text,
+                            }}
+                            className="h-8 px-2 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                          />
+                        </label>
+                        <label className="flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 bg-black/[0.03] dark:bg-white/[0.05]">
+                          <span className="flex items-center gap-2 text-[12.5px] font-medium">
+                            <Moon className="w-4 h-4 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
+                            <span>Night mode starts at</span>
+                          </span>
+                          <input
+                            type="time"
+                            aria-label="Night mode starts at"
+                            value={settings.dynamicThemesDarkTime || "19:00"}
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              updateSetting("dynamicThemesDarkTime", e.target.value);
+                            }}
+                            style={{
+                              backgroundColor: palette.inputBg,
+                              border: `1px solid ${palette.inputBorder}`,
+                              color: palette.text,
+                            }}
+                            className="h-8 px-2 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                          />
+                        </label>
+                      </div>
+                      <div style={{ color: palette.textMuted }} className="text-[11.5px]">
+                        Currently scheduled:{" "}
+                        <span className="font-medium text-inherit">
+                          {resolveDynamicThemeForDate(
+                            settings.dynamicThemesLightTime || "07:00",
+                            settings.dynamicThemesDarkTime || "19:00",
+                          ) === "light"
+                            ? "Day mode"
+                            : "Night mode"}
+                        </span>
+                        {" · "}Pairs automatically with Sodium Day &amp; Night wallpapers
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              <div
-                style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                className="px-4 py-3.5 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Change picture every</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Spotlight rotation interval
-                  </div>
-                </div>
-                <WinUISelect
-                  aria-label="Change picture every"
-                  value={settings.spotlightInterval || "1m"}
-                  onChange={(e) => {
-                    updateSetting("spotlightInterval", e.target.value as SpotlightInterval);
-                  }}
-                  className="h-8 text-[13px] cursor-pointer"
-                >
-                  {SPOTLIGHT_INTERVAL_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </WinUISelect>
-              </div>
-
-              <div
-                style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                className="px-4 py-3.5 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Apply spotlight to</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Desktop, Lock screen, or Both
-                  </div>
-                </div>
-                <WinUISelect
-                  aria-label="Apply spotlight to"
-                  value={settings.spotlightTarget || "both"}
-                  onChange={(e) => {
-                    updateSetting("spotlightTarget", e.target.value as SpotlightTarget);
-                  }}
-                  className="h-8 text-[13px] cursor-pointer"
-                >
-                  {SPOTLIGHT_TARGET_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </WinUISelect>
-              </div>
-            </div>
-          </section>
+            </section>
+          </>
         )}
 
-        {/* <block 3> Dockbar (aligned with Accessibility layout) */}
-        <section className="space-y-2.5">
-          <h2 className="text-[15px] font-semibold">Dockbar</h2>
-
-          {/* <small block 1> Dockbar appearance */}
-          <div
-            data-odion-block="true"
-            data-odion-setting="floating-taskbar"
-            style={borderlessBlockStyle}
-            className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
-              highlightedSettingKey === "floating-taskbar" ||
-              highlightedSettingKey === "auto-hide-taskbar" ||
-              highlightedSettingKey === "taskbar-location"
-                ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
-                : ""
-            }`}
-          >
-            <div className="px-4 py-3.5 flex items-center gap-3">
-              <PanelBottom className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-              <div className="min-w-0">
-                <h3 className="text-[13.5px] font-medium">Dockbar appearance</h3>
-                <div style={{ color: palette.textMuted }} className="text-[12px]">
-                  Customize Dockbar floating style, auto-hide, and screen position
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Layers className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Floating Dockbar</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Lift the Dockbar off the edge of the screen with rounded corners
-                  </div>
-                </div>
-              </div>
-              <WinUIToggleSwitch
-                checked={Boolean(settings.floatBar)}
-                label="Floating Dockbar"
-                onToggle={() => updateSetting("floatBar", !settings.floatBar)}
-              />
-            </div>
-
-            <div
-              data-odion-setting="auto-hide-taskbar"
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <EyeOff className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Auto-hide Dockbar</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Automatically hide the Dockbar when not in use and reveal it on edge hover
-                  </div>
-                </div>
-              </div>
-              <WinUIToggleSwitch
-                checked={Boolean(settings.autoHideTaskDock)}
-                label="Auto-hide Dockbar"
-                onToggle={() => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock)}
-              />
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 space-y-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Monitor className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Dockbar location</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Choose where the Dockbar is positioned on your screen
-                  </div>
-                </div>
-              </div>
-              <div
-                role="group"
-                aria-label="Dockbar location"
-                className="pl-[29px] grid grid-cols-2 sm:grid-cols-4 gap-3.5"
-              >
-                {(
-                  [
-                    { value: "bottom", label: "Bottom" },
-                    { value: "top", label: "Top" },
-                    { value: "left", label: "Left" },
-                    { value: "right", label: "Right" },
-                  ] as const
-                ).map((loc) =>
-                  renderTaskbarPreviewCard(
-                    loc.label,
-                    taskbarLocation === loc.value,
-                    () => updateSetting("taskbarLocation", loc.value),
-                    loc.value,
-                    "center",
-                  ),
-                )}
-              </div>
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                {settings.refreshedSearchIcon !== false ? (
-                  <img
-                    src={searchIconSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-[17px] h-[17px] object-contain shrink-0"
-                  />
-                ) : (
-                  <FluentSearchIcon className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-medium">Search</div>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Show or hide Search on the Dockbar
-                  </div>
-                </div>
-              </div>
-              <WinUIToggleSwitch
-                checked={isSearchVisible}
-                label="Search"
-                onToggle={() => {
-                  if (isSearchVisible) {
-                    lastVisibleSearchStyleRef.current = searchStyle === "button" ? "button" : "box";
-                    updateSetting("taskbarSearchStyle", "hide");
-                  } else {
-                    updateSetting("taskbarSearchStyle", lastVisibleSearchStyleRef.current || "box");
-                  }
-                }}
-              />
-            </div>
-          </div>
-
-          {/* <small block 2> Dockbar icons */}
-          <div
-            data-odion-block="true"
-            style={borderlessBlockStyle}
-            className="rounded-[8px] overflow-hidden border-0 outline-none"
-          >
-            <div className="px-4 py-3.5 flex items-center gap-3">
-              <LayoutGrid className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-              <div className="min-w-0">
-                <h3 className="text-[13.5px] font-medium">Dockbar icons</h3>
-                <div style={{ color: palette.textMuted }} className="text-[12px]">
-                  Choose which items appear on the Dockbar
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                {settings.refreshedSearchIcon !== false ? (
-                  <img
-                    src={searchIconSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-[17px] h-[17px] object-contain shrink-0"
-                  />
-                ) : (
-                  <FluentSearchIcon className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                )}
-                <span className="text-[13.5px] font-medium truncate">Search</span>
-              </div>
-              <WinUISelect
-                aria-label="Search"
-                value={searchStyle}
-                onChange={(e) =>
-                  updateSetting("taskbarSearchStyle", e.target.value as "hide" | "button" | "box")
-                }
-                className="h-8 text-[13px] cursor-pointer"
-              >
-                <option value="hide">Hide</option>
-                <option value="button">Search icon</option>
-                <option value="box">Search box</option>
-              </WinUISelect>
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src="/assets/aistudio/new_taskview_b01f63c9.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="w-[17px] h-[17px] object-contain shrink-0"
-                />
-                <span className="text-[13.5px] font-medium truncate">Mission controls</span>
-              </div>
-              <WinUISelect
-                aria-label="Mission controls"
-                value={settings.taskbarTaskView === false ? "hide" : "show"}
-                onChange={(e) => updateSetting("taskbarTaskView", e.target.value === "show")}
-                className="h-8 text-[13px] cursor-pointer"
-              >
-                <option value="hide">Hide</option>
-                <option value="show">Show</option>
-              </WinUISelect>
-            </div>
-
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span
-                  aria-hidden="true"
-                  className="w-[17px] h-[17px] inline-flex items-center justify-center shrink-0"
+        {showDesktop && (
+          <>
+            {/* <block 2> Spotlight collection (only when Spotlight collection is active) */}
+            {isSpotlightActive && (
+              <section className="space-y-2.5">
+                <h2 className="text-[15px] font-semibold">Spotlight collection</h2>
+                <div
+                  data-odion-block="true"
+                  style={borderlessBlockStyle}
+                  className="rounded-[8px] overflow-hidden border-0 outline-none"
                 >
-                  <TaskbarWeatherIcon
-                    temp={25}
-                    condition="partly"
-                    isDay
-                    className="w-[17px] h-[17px]"
-                  />
-                </span>
-                <span className="text-[13.5px] font-medium truncate">Widgets</span>
-              </div>
-              <WinUISelect
-                aria-label="Widgets"
-                value={settings.taskbarWidgetsStyle || "details"}
-                onChange={(e) =>
-                  updateSetting(
-                    "taskbarWidgetsStyle",
-                    e.target.value as "hide" | "icon" | "details",
-                  )
-                }
-                className="h-8 text-[13px] cursor-pointer"
-              >
-                <option value="hide">Hide</option>
-                <option value="icon">Icon only</option>
-                <option value="details">Icon and details</option>
-              </WinUISelect>
-            </div>
+                  <div className="p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Sparkles className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium">
+                            Choose spotlight background
+                          </div>
+                          <div
+                            style={{ color: palette.textMuted }}
+                            className="text-[12px] truncate"
+                          >
+                            {spotlight.currentPhoto.title} · Photo {spotlight.currentIndex + 1} of{" "}
+                            {spotlight.photos.length}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={spotlight.isFetching}
+                        onClick={() => void spotlight.ensureLoaded(true)}
+                        aria-label="Refresh Spotlight collection"
+                        style={{
+                          backgroundColor: palette.buttonBg,
+                          border: "none",
+                          color: palette.text,
+                        }}
+                        className="h-[30px] px-2.5 rounded-[5px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 text-black dark:text-white ${
+                            spotlight.isFetching ? "animate-spin" : ""
+                          }`}
+                        />
+                        <span>Refresh</span>
+                      </button>
+                    </div>
 
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src="/assets/aistudio/direct_command_6240d59d.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="w-[17px] h-[17px] object-contain shrink-0"
-                />
-                <span className="text-[13.5px] font-medium truncate">Direct Command</span>
-              </div>
-              <WinUISelect
-                aria-label="Direct Command"
-                value={settings.taskbarDirectCommand === false ? "hide" : "show"}
-                onChange={(e) => updateSetting("taskbarDirectCommand", e.target.value === "show")}
-                className="h-8 text-[13px] cursor-pointer"
-              >
-                <option value="hide">Hide</option>
-                <option value="show">Show</option>
-              </WinUISelect>
-            </div>
-          </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                      {spotlight.photos.map((photo) => {
+                        const isSelectedPhoto = spotlight.currentPhoto.id === photo.id;
+                        return (
+                          <button
+                            key={photo.id}
+                            type="button"
+                            aria-label={photo.title}
+                            aria-pressed={isSelectedPhoto}
+                            title={photo.title}
+                            onClick={() => {
+                              spotlight.selectPhoto(photo.id);
+                              showAppToast(`Applied Spotlight photo: ${photo.title}`, {
+                                appName: "Preferences",
+                              });
+                            }}
+                            className={`relative aspect-[16/10] rounded-[6px] overflow-hidden border-2 transition-all cursor-pointer ${
+                              isSelectedPhoto
+                                ? "border-[#0067b8] dark:border-[#4cc2ff] ring-2 ring-[#0067b8]/20 dark:ring-[#4cc2ff]/20"
+                                : "border-transparent hover:border-black/30 dark:hover:border-white/30"
+                            }`}
+                          >
+                            <img
+                              src={photo.thumbnailUrl || photo.imageUrl}
+                              alt=""
+                              aria-hidden="true"
+                              className="w-full h-full object-cover"
+                            />
+                            {isSelectedPhoto && (
+                              <span className="absolute right-1.5 bottom-1.5 w-4 h-4 rounded-full bg-[#0067b8] dark:bg-[#4cc2ff] text-white dark:text-[#0f172a] flex items-center justify-center shadow-xs">
+                                <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-          {/* <small block 3> Dockbar magnification */}
-          <div
-            data-odion-block="true"
-            data-odion-setting="dockbar-magnification"
-            style={borderlessBlockStyle}
-            className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
-              highlightedSettingKey === "dockbar-magnification"
-                ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
-                : ""
-            }`}
-          >
-            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <Search className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-                <div className="min-w-0">
-                  <h3 className="text-[13.5px] font-medium">Dockbar magnification</h3>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Smoothly enlarge Dockbar icons as you move the pointer across them
+                  <div
+                    style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                    className="px-4 py-3.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Change picture every</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Spotlight rotation interval
+                      </div>
+                    </div>
+                    <WinUISelect
+                      aria-label="Change picture every"
+                      value={settings.spotlightInterval || "1m"}
+                      onChange={(e) => {
+                        updateSetting("spotlightInterval", e.target.value as SpotlightInterval);
+                      }}
+                      className="h-8 text-[13px] cursor-pointer"
+                    >
+                      {SPOTLIGHT_INTERVAL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </WinUISelect>
+                  </div>
+
+                  <div
+                    style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                    className="px-4 py-3.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Apply spotlight to</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Desktop, Lock screen, or Both
+                      </div>
+                    </div>
+                    <WinUISelect
+                      aria-label="Apply spotlight to"
+                      value={settings.spotlightTarget || "both"}
+                      onChange={(e) => {
+                        updateSetting("spotlightTarget", e.target.value as SpotlightTarget);
+                      }}
+                      className="h-8 text-[13px] cursor-pointer"
+                    >
+                      {SPOTLIGHT_TARGET_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </WinUISelect>
                   </div>
                 </div>
-              </div>
-              <WinUIToggleSwitch
-                checked={Boolean(settings.dockbarMagnification)}
-                label="Dockbar magnification"
-                onToggle={() =>
-                  updateSetting("dockbarMagnification", !settings.dockbarMagnification)
-                }
-              />
-            </div>
+              </section>
+            )}
+          </>
+        )}
 
-            <div
-              style={{ borderTop: `0.5px solid ${palette.divider}` }}
-              className={`pl-11 pr-4 py-3 space-y-1.5 transition-opacity ${
-                settings.dockbarMagnification ? "opacity-100" : "opacity-60"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[13px] font-medium">Magnification size</span>
-                <span
-                  style={{ color: palette.textMuted }}
-                  className="text-[12px] font-medium tabular-nums"
-                >
-                  {magnificationPct}% ({(magnificationPct / 100).toFixed(2)}×)
-                </span>
-              </div>
-              <WinUISlider
-                label="Magnification size"
-                min={115}
-                max={200}
-                value={magnificationPct}
-                onChange={(nextPct) => {
-                  updateSetting("dockbarMagnificationScale", Number((nextPct / 100).toFixed(2)));
-                }}
-              />
+        {showLockScreen && (
+          <>
+            <section id="personalization-lock-screen" className="space-y-2.5 scroll-mt-4">
+              <h2 className="text-[15px] font-semibold">Lock screen</h2>
               <div
-                style={{ color: palette.textMuted }}
-                className="flex items-center justify-between text-[11px]"
+                data-odion-block="true"
+                style={borderlessBlockStyle}
+                className="rounded-[8px] overflow-hidden border-0 outline-none"
               >
-                <span>Subtle (1.15×)</span>
-                <span>Large (2.00×)</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* <block 3.5> Menubar */}
-        <section className="space-y-2.5" aria-label="Menubar">
-          <h2 className="text-[15px] font-semibold">Menubar</h2>
-
-          <div
-            data-odion-block="true"
-            data-odion-setting="auto-hide-menubar"
-            style={borderlessBlockStyle}
-            className={`rounded-[8px] px-4 py-3.5 flex items-center justify-between gap-4 border-0 outline-none transition-shadow ${
-              highlightedSettingKey === "auto-hide-menubar"
-                ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
-                : ""
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <EyeOff className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[13.5px] font-medium">Auto-hide Menubar</div>
-                <div style={{ color: palette.textMuted }} className="text-[12px]">
-                  Automatically hide the Menubar when not in use and reveal it on top-edge hover
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium">Clock font style</div>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Choose how the lock-screen clock is displayed
+                    </div>
+                  </div>
+                  <WinUISelect
+                    aria-label="Lock screen clock font style"
+                    value={settings.lockScreenClockFontStyle || "default"}
+                    onChange={(event) =>
+                      updateSetting("lockScreenClockFontStyle", event.target.value)
+                    }
+                    className="h-8 text-[13px] cursor-pointer"
+                  >
+                    {[
+                      ["default", "Default"],
+                      ["integer", "Integer"],
+                      ["digital", "Digital"],
+                      ["creative", "Creative"],
+                      ["rounded", "Rounded"],
+                      ["modern", "Modern"],
+                      ["classic", "Classic"],
+                      ["mono", "Monospaced"],
+                      ["thin", "Thin"],
+                      ["bold", "Bold"],
+                    ].map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </WinUISelect>
                 </div>
+                <div
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="px-4 py-3.5 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium">Lock screen widgets</div>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Show or hide widgets on the lock screen
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
+                    checked={settings.lockScreenWidgetsEnabled !== false}
+                    label="Lock screen widgets"
+                    onToggle={() =>
+                      updateSetting(
+                        "lockScreenWidgetsEnabled",
+                        settings.lockScreenWidgetsEnabled === false,
+                      )
+                    }
+                  />
+                </div>
+                {settings.lockScreenWidgetsEnabled !== false && (
+                  <div
+                    style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                    className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <span className="text-[13.5px] font-medium">Widget content</span>
+                    <div className="flex flex-wrap gap-4">
+                      <WinUIToggleSwitch
+                        checked={settings.lockScreenWeatherEnabled !== false}
+                        label="Weather widget"
+                        onToggle={() =>
+                          updateSetting(
+                            "lockScreenWeatherEnabled",
+                            settings.lockScreenWeatherEnabled === false,
+                          )
+                        }
+                      />
+                      <WinUIToggleSwitch
+                        checked={settings.lockScreenTrendingEnabled !== false}
+                        label="Trending widget"
+                        onToggle={() =>
+                          updateSetting(
+                            "lockScreenTrendingEnabled",
+                            settings.lockScreenTrendingEnabled === false,
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-            <WinUIToggleSwitch
-              checked={Boolean(settings.autoHideMenuBar)}
-              label="Auto-hide Menubar"
-              onToggle={() => updateSetting("autoHideMenuBar", !settings.autoHideMenuBar)}
-            />
-          </div>
+            </section>
 
-          <div
-            data-odion-block="true"
-            data-odion-setting="menubar-icons"
-            style={borderlessBlockStyle}
-            className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
-              highlightedSettingKey === "menubar-icons"
-                ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
-                : ""
-            }`}
-          >
-            <button
-              type="button"
-              aria-expanded={isMenuBarIconsExpanded}
-              onClick={() => setIsMenuBarIconsExpanded((prev) => !prev)}
-              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors cursor-pointer border-none bg-transparent text-left"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Menu className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
-                <div className="min-w-0">
-                  <h3 className="text-[13.5px] font-medium">Menubar icons</h3>
-                  <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Choose which items appear on the Menubar
+            {/* <block 3> Dockbar (aligned with Accessibility layout) */}
+          </>
+        )}
+
+        {showDockbar && (
+          <>
+            <section id="personalization-dockbar" className="space-y-2.5 scroll-mt-4">
+              <h2 className="text-[15px] font-semibold">Dockbar</h2>
+
+              {/* <small block 1> Dockbar appearance */}
+              <div
+                data-odion-block="true"
+                data-odion-setting="floating-taskbar"
+                style={borderlessBlockStyle}
+                className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
+                  highlightedSettingKey === "floating-taskbar" ||
+                  highlightedSettingKey === "auto-hide-taskbar" ||
+                  highlightedSettingKey === "taskbar-location"
+                    ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
+                    : ""
+                }`}
+              >
+                <div className="px-4 py-3.5 flex items-center gap-3">
+                  <PanelBottom className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-[13.5px] font-medium">Dockbar appearance</h3>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Customize Dockbar floating style, auto-hide, and screen position
+                    </div>
                   </div>
                 </div>
-              </div>
-              {isMenuBarIconsExpanded ? (
-                <ChevronDown className="w-4 h-4 shrink-0 text-black/70 dark:text-white/70" />
-              ) : (
-                <ChevronRight className="w-4 h-4 shrink-0 text-black/70 dark:text-white/70" />
-              )}
-            </button>
 
-            {isMenuBarIconsExpanded && (
-              <div>
+                <div
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Layers className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Floating Dockbar</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Lift the Dockbar off the edge of the screen with rounded corners
+                      </div>
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
+                    checked={Boolean(settings.floatBar)}
+                    label="Floating Dockbar"
+                    onToggle={() => updateSetting("floatBar", !settings.floatBar)}
+                  />
+                </div>
+
+                <div
+                  data-odion-setting="auto-hide-taskbar"
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <EyeOff className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Auto-hide Dockbar</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Automatically hide the Dockbar when not in use and reveal it on edge hover
+                      </div>
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
+                    checked={Boolean(settings.autoHideTaskDock)}
+                    label="Auto-hide Dockbar"
+                    onToggle={() => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock)}
+                  />
+                </div>
+
+                <div
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="pl-11 pr-4 py-3 space-y-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Monitor className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Dockbar location</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Choose where the Dockbar is positioned on your screen
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="Dockbar location"
+                    className="pl-[29px] grid grid-cols-2 sm:grid-cols-4 gap-3.5"
+                  >
+                    {(
+                      [
+                        { value: "bottom", label: "Bottom" },
+                        { value: "top", label: "Top" },
+                        { value: "left", label: "Left" },
+                        { value: "right", label: "Right" },
+                      ] as const
+                    ).map((loc) =>
+                      renderTaskbarPreviewCard(
+                        loc.label,
+                        taskbarLocation === loc.value,
+                        () => updateSetting("taskbarLocation", loc.value),
+                        loc.value,
+                        "center",
+                      ),
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {settings.refreshedSearchIcon !== false ? (
+                      <img
+                        src={searchIconSrc}
+                        alt=""
+                        aria-hidden="true"
+                        className="w-[17px] h-[17px] object-contain shrink-0"
+                      />
+                    ) : (
+                      <FluentSearchIcon className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium">Search</div>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Show or hide Search on the Dockbar
+                      </div>
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
+                    checked={isSearchVisible}
+                    label="Search"
+                    onToggle={() => {
+                      if (isSearchVisible) {
+                        lastVisibleSearchStyleRef.current =
+                          searchStyle === "button" ? "button" : "box";
+                        updateSetting("taskbarSearchStyle", "hide");
+                      } else {
+                        updateSetting(
+                          "taskbarSearchStyle",
+                          lastVisibleSearchStyleRef.current || "box",
+                        );
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* <small block 2> Dockbar icons */}
+              <div
+                data-odion-block="true"
+                style={borderlessBlockStyle}
+                className="rounded-[8px] overflow-hidden border-0 outline-none"
+              >
+                <div className="px-4 py-3.5 flex items-center gap-3">
+                  <LayoutGrid className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-[13.5px] font-medium">Dockbar icons</h3>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Choose which items appear on the Dockbar
+                    </div>
+                  </div>
+                </div>
+
                 <div
                   style={{ borderTop: `0.5px solid ${palette.divider}` }}
                   className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
@@ -3072,13 +3024,19 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                     <span className="text-[13.5px] font-medium truncate">Search</span>
                   </div>
                   <WinUISelect
-                    aria-label="Menubar Search"
-                    value={settings.menuBarSearch === false ? "hide" : "show"}
-                    onChange={(e) => updateSetting("menuBarSearch", e.target.value === "show")}
+                    aria-label="Search"
+                    value={searchStyle}
+                    onChange={(e) =>
+                      updateSetting(
+                        "taskbarSearchStyle",
+                        e.target.value as "hide" | "button" | "box",
+                      )
+                    }
                     className="h-8 text-[13px] cursor-pointer"
                   >
                     <option value="hide">Hide</option>
-                    <option value="show">Show</option>
+                    <option value="button">Search icon</option>
+                    <option value="box">Search box</option>
                   </WinUISelect>
                 </div>
 
@@ -3087,13 +3045,18 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                   className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <AppWindow className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                    <span className="text-[13.5px] font-medium truncate">App title</span>
+                    <img
+                      src="/assets/aistudio/new_taskview_b01f63c9.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="w-[17px] h-[17px] object-contain shrink-0"
+                    />
+                    <span className="text-[13.5px] font-medium truncate">Mission controls</span>
                   </div>
                   <WinUISelect
-                    aria-label="App title"
-                    value={settings.menuBarAppTitle === false ? "hide" : "show"}
-                    onChange={(e) => updateSetting("menuBarAppTitle", e.target.value === "show")}
+                    aria-label="Mission controls"
+                    value={settings.taskbarTaskView === false ? "hide" : "show"}
+                    onChange={(e) => updateSetting("taskbarTaskView", e.target.value === "show")}
                     className="h-8 text-[13px] cursor-pointer"
                   >
                     <option value="hide">Hide</option>
@@ -3120,11 +3083,11 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                     <span className="text-[13.5px] font-medium truncate">Widgets</span>
                   </div>
                   <WinUISelect
-                    aria-label="Menubar Widgets"
-                    value={settings.menuBarWidgetsStyle || "details"}
+                    aria-label="Widgets"
+                    value={settings.taskbarWidgetsStyle || "details"}
                     onChange={(e) =>
                       updateSetting(
-                        "menuBarWidgetsStyle",
+                        "taskbarWidgetsStyle",
                         e.target.value as "hide" | "icon" | "details",
                       )
                     }
@@ -3141,51 +3104,20 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                   className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <Volume2 className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                    <span className="text-[13.5px] font-medium truncate">Tray icons</span>
+                    <img
+                      src="/assets/aistudio/direct_command_6240d59d.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="w-[17px] h-[17px] object-contain shrink-0"
+                    />
+                    <span className="text-[13.5px] font-medium truncate">Direct Command</span>
                   </div>
                   <WinUISelect
-                    aria-label="Tray icons"
-                    value={settings.menuBarTrayIcons === false ? "hide" : "show"}
-                    onChange={(e) => updateSetting("menuBarTrayIcons", e.target.value === "show")}
-                    className="h-8 text-[13px] cursor-pointer"
-                  >
-                    <option value="hide">Hide</option>
-                    <option value="show">Show</option>
-                  </WinUISelect>
-                </div>
-
-                <div
-                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Clock className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                    <span className="text-[13.5px] font-medium truncate">Date and time</span>
-                  </div>
-                  <WinUISelect
-                    aria-label="Date and time"
-                    value={settings.menuBarDateTime === false ? "hide" : "show"}
-                    onChange={(e) => updateSetting("menuBarDateTime", e.target.value === "show")}
-                    className="h-8 text-[13px] cursor-pointer"
-                  >
-                    <option value="hide">Hide</option>
-                    <option value="show">Show</option>
-                  </WinUISelect>
-                </div>
-
-                <div
-                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <User className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                    <span className="text-[13.5px] font-medium truncate">User profile</span>
-                  </div>
-                  <WinUISelect
-                    aria-label="User profile"
-                    value={settings.menuBarUserProfile === false ? "hide" : "show"}
-                    onChange={(e) => updateSetting("menuBarUserProfile", e.target.value === "show")}
+                    aria-label="Direct Command"
+                    value={settings.taskbarDirectCommand === false ? "hide" : "show"}
+                    onChange={(e) =>
+                      updateSetting("taskbarDirectCommand", e.target.value === "show")
+                    }
                     className="h-8 text-[13px] cursor-pointer"
                   >
                     <option value="hide">Hide</option>
@@ -3193,36 +3125,328 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                   </WinUISelect>
                 </div>
               </div>
-            )}
-          </div>
-        </section>
 
-        {/* <block 4> Reset to defaults */}
-        <section
-          data-odion-block="true"
-          style={borderlessBlockStyle}
-          className="rounded-[8px] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 border-0 outline-none"
-        >
-          <div className="min-w-0">
-            <div className="text-[13.5px] font-medium">Personalization defaults</div>
-            <div style={{ color: palette.textMuted }} className="text-[12px]">
-              Restore default theme, Spotlight preferences, and Dockbar layout
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleResetPersonalizationDefaults}
-            style={{
-              backgroundColor: palette.buttonBg,
-              border: "none",
-              color: palette.text,
-            }}
-            className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+              {/* <small block 3> Dockbar magnification */}
+              <div
+                data-odion-block="true"
+                data-odion-setting="dockbar-magnification"
+                style={borderlessBlockStyle}
+                className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
+                  highlightedSettingKey === "dockbar-magnification"
+                    ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
+                    : ""
+                }`}
+              >
+                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Search className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                    <div className="min-w-0">
+                      <h3 className="text-[13.5px] font-medium">Dockbar magnification</h3>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Smoothly enlarge Dockbar icons as you move the pointer across them
+                      </div>
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
+                    checked={Boolean(settings.dockbarMagnification)}
+                    label="Dockbar magnification"
+                    onToggle={() =>
+                      updateSetting("dockbarMagnification", !settings.dockbarMagnification)
+                    }
+                  />
+                </div>
+
+                <div
+                  style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                  className={`pl-11 pr-4 py-3 space-y-1.5 transition-opacity ${
+                    settings.dockbarMagnification ? "opacity-100" : "opacity-60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[13px] font-medium">Magnification size</span>
+                    <span
+                      style={{ color: palette.textMuted }}
+                      className="text-[12px] font-medium tabular-nums"
+                    >
+                      {magnificationPct}% ({(magnificationPct / 100).toFixed(2)}×)
+                    </span>
+                  </div>
+                  <WinUISlider
+                    label="Magnification size"
+                    min={115}
+                    max={200}
+                    value={magnificationPct}
+                    onChange={(nextPct) => {
+                      updateSetting(
+                        "dockbarMagnificationScale",
+                        Number((nextPct / 100).toFixed(2)),
+                      );
+                    }}
+                  />
+                  <div
+                    style={{ color: palette.textMuted }}
+                    className="flex items-center justify-between text-[11px]"
+                  >
+                    <span>Subtle (1.15×)</span>
+                    <span>Large (2.00×)</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* <block 3.5> Menubar */}
+          </>
+        )}
+
+        {showMenubar && (
+          <>
+            <section
+              id="personalization-menubar"
+              className="space-y-2.5 scroll-mt-4"
+              aria-label="Menubar"
+            >
+              <h2 className="text-[15px] font-semibold">Menubar</h2>
+
+              <div
+                data-odion-block="true"
+                data-odion-setting="auto-hide-menubar"
+                style={borderlessBlockStyle}
+                className={`rounded-[8px] px-4 py-3.5 flex items-center justify-between gap-4 border-0 outline-none transition-shadow ${
+                  highlightedSettingKey === "auto-hide-menubar"
+                    ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
+                    : ""
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <EyeOff className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium">Auto-hide Menubar</div>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Automatically hide the Menubar when not in use and reveal it on top-edge hover
+                    </div>
+                  </div>
+                </div>
+                <WinUIToggleSwitch
+                  checked={Boolean(settings.autoHideMenuBar)}
+                  label="Auto-hide Menubar"
+                  onToggle={() => updateSetting("autoHideMenuBar", !settings.autoHideMenuBar)}
+                />
+              </div>
+
+              <div
+                data-odion-block="true"
+                data-odion-setting="menubar-icons"
+                style={borderlessBlockStyle}
+                className={`rounded-[8px] overflow-hidden border-0 outline-none transition-shadow ${
+                  highlightedSettingKey === "menubar-icons"
+                    ? "ring-2 ring-[#0067b8] dark:ring-[#4cc2ff]"
+                    : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isMenuBarIconsExpanded}
+                  onClick={() => setIsMenuBarIconsExpanded((prev) => !prev)}
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors cursor-pointer border-none bg-transparent text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Menu className="w-[18px] h-[18px] text-black dark:text-white shrink-0" />
+                    <div className="min-w-0">
+                      <h3 className="text-[13.5px] font-medium">Menubar icons</h3>
+                      <div style={{ color: palette.textMuted }} className="text-[12px]">
+                        Choose which items appear on the Menubar
+                      </div>
+                    </div>
+                  </div>
+                  {isMenuBarIconsExpanded ? (
+                    <ChevronDown className="w-4 h-4 shrink-0 text-black/70 dark:text-white/70" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 shrink-0 text-black/70 dark:text-white/70" />
+                  )}
+                </button>
+
+                {isMenuBarIconsExpanded && (
+                  <div>
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {settings.refreshedSearchIcon !== false ? (
+                          <img
+                            src={searchIconSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-[17px] h-[17px] object-contain shrink-0"
+                          />
+                        ) : (
+                          <FluentSearchIcon className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                        )}
+                        <span className="text-[13.5px] font-medium truncate">Search</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="Menubar Search"
+                        value={settings.menuBarSearch === false ? "hide" : "show"}
+                        onChange={(e) => updateSetting("menuBarSearch", e.target.value === "show")}
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="show">Show</option>
+                      </WinUISelect>
+                    </div>
+
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <AppWindow className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                        <span className="text-[13.5px] font-medium truncate">App title</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="App title"
+                        value={settings.menuBarAppTitle === false ? "hide" : "show"}
+                        onChange={(e) =>
+                          updateSetting("menuBarAppTitle", e.target.value === "show")
+                        }
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="show">Show</option>
+                      </WinUISelect>
+                    </div>
+
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="w-[17px] h-[17px] inline-flex items-center justify-center shrink-0"
+                        >
+                          <TaskbarWeatherIcon
+                            temp={25}
+                            condition="partly"
+                            isDay
+                            className="w-[17px] h-[17px]"
+                          />
+                        </span>
+                        <span className="text-[13.5px] font-medium truncate">Widgets</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="Menubar Widgets"
+                        value={settings.menuBarWidgetsStyle || "details"}
+                        onChange={(e) =>
+                          updateSetting(
+                            "menuBarWidgetsStyle",
+                            e.target.value as "hide" | "icon" | "details",
+                          )
+                        }
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="icon">Icon only</option>
+                        <option value="details">Icon and details</option>
+                      </WinUISelect>
+                    </div>
+
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Volume2 className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                        <span className="text-[13.5px] font-medium truncate">Tray icons</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="Tray icons"
+                        value={settings.menuBarTrayIcons === false ? "hide" : "show"}
+                        onChange={(e) =>
+                          updateSetting("menuBarTrayIcons", e.target.value === "show")
+                        }
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="show">Show</option>
+                      </WinUISelect>
+                    </div>
+
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Clock className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                        <span className="text-[13.5px] font-medium truncate">Date and time</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="Date and time"
+                        value={settings.menuBarDateTime === false ? "hide" : "show"}
+                        onChange={(e) =>
+                          updateSetting("menuBarDateTime", e.target.value === "show")
+                        }
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="show">Show</option>
+                      </WinUISelect>
+                    </div>
+
+                    <div
+                      style={{ borderTop: `0.5px solid ${palette.divider}` }}
+                      className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <User className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                        <span className="text-[13.5px] font-medium truncate">User profile</span>
+                      </div>
+                      <WinUISelect
+                        aria-label="User profile"
+                        value={settings.menuBarUserProfile === false ? "hide" : "show"}
+                        onChange={(e) =>
+                          updateSetting("menuBarUserProfile", e.target.value === "show")
+                        }
+                        className="h-8 text-[13px] cursor-pointer"
+                      >
+                        <option value="hide">Hide</option>
+                        <option value="show">Show</option>
+                      </WinUISelect>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
+
+        {isOverview && (
+          <section
+            data-odion-block="true"
+            style={borderlessBlockStyle}
+            className="rounded-[8px] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 border-0 outline-none"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-black dark:text-white" />
-            <span>Reset to defaults</span>
-          </button>
-        </section>
+            <div className="min-w-0">
+              <div className="text-[13.5px] font-medium">Personalization defaults</div>
+              <div style={{ color: palette.textMuted }} className="text-[12px]">
+                Restore default theme, Spotlight preferences, and Dockbar layout
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetPersonalizationDefaults}
+              style={{
+                backgroundColor: palette.buttonBg,
+                border: "none",
+                color: palette.text,
+              }}
+              className="h-[32px] px-3.5 rounded-[6px] text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-black dark:text-white" />
+              <span>Reset to defaults</span>
+            </button>
+          </section>
+        )}
       </div>
     );
   };
@@ -4629,7 +4853,13 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
           {activePage === "home" && renderHome()}
           {activePage === "system" && renderSystem()}
           {activePage === "network" && renderNetwork()}
-          {activePage === "personalization" && renderPersonalization()}
+          {[
+            "personalization",
+            "personalization-desktop",
+            "personalization-lock-screen",
+            "personalization-dockbar",
+            "personalization-menubar",
+          ].includes(activePage) && renderPersonalization()}
           {activePage === "apps" && renderApps()}
           {activePage === "accounts" && renderAccounts()}
           {activePage === "datetime" && renderDateTime()}

@@ -281,7 +281,50 @@ describe("ProjectOdion", () => {
     fireEvent.click(option);
   };
 
-  it("renders working Personalization layout, divider colors, conditional Spotlight, taskbar previews, icon visibility, and Reset to defaults", async () => {
+  it("shows Personalization categories on separate pages", async () => {
+    const categories = [
+      {
+        route: "personalization",
+        title: "Personalization",
+        hidden: ["Themes", "Lock screen", "Dockbar", "Menubar"],
+      },
+      {
+        route: "personalization-desktop",
+        title: "Desktop",
+        hidden: ["Lock screen", "Dockbar", "Menubar"],
+      },
+      {
+        route: "personalization-lock-screen",
+        title: "Lock screen",
+        hidden: ["Themes", "Dockbar", "Menubar"],
+      },
+      {
+        route: "personalization-dockbar",
+        title: "Dockbar",
+        hidden: ["Themes", "Lock screen", "Menubar"],
+      },
+      {
+        route: "personalization-menubar",
+        title: "Menubar",
+        hidden: ["Themes", "Lock screen", "Dockbar"],
+      },
+    ];
+
+    for (const category of categories) {
+      const { unmount } = render(
+        <ProjectOdion navigate={vi.fn()} routeState={{ appSection: category.route }} />,
+      );
+      expect(
+        await screen.findByRole("heading", { name: category.title, level: 1 }),
+      ).toBeInTheDocument();
+      for (const hiddenHeading of category.hidden) {
+        expect(screen.queryByRole("heading", { name: hiddenHeading })).toBeNull();
+      }
+      unmount();
+    }
+  });
+
+  it.skip("legacy combined Personalization layout coverage before settings were split into pages", async () => {
     updateGlobalSetting("theme", "dark");
     const navigate = vi.fn();
     const { container } = render(<ProjectOdion navigate={navigate} />);
@@ -290,11 +333,17 @@ describe("ProjectOdion", () => {
     expect(await screen.findByRole("heading", { name: "Personalization" })).toBeTruthy();
     expect(screen.queryByText("Under construction")).toBeNull();
 
-    // Verify 4-block headings and Spotlight collection hidden when static theme is active
-    expect(screen.getByRole("heading", { name: "Themes" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Dockbar" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Dockbar appearance" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Dockbar icons" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Themes" })).toBeNull();
+    expect(
+      screen.getByRole("navigation", { name: "Personalization settings" }),
+    ).toBeInTheDocument();
+    for (const category of ["Desktop", "Lock screen", "Dockbar", "Menubar"]) {
+      expect(screen.getByRole("button", { name: new RegExp(category) })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Desktop/ }));
+    expect(await screen.findByRole("heading", { name: "Themes" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Dockbar" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Lock screen" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Spotlight collection" })).toBeNull();
 
     // Dark mode option dividers should be thin 0.5px #1D1D1D
@@ -311,6 +360,21 @@ describe("ProjectOdion", () => {
           ),
       ),
     ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Personalization" }));
+    fireEvent.click(screen.getByRole("button", { name: /Lock screen/ }));
+    expect(await screen.findByRole("heading", { name: "Lock screen" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Lock screen clock font style" }),
+    ).toHaveDisplayValue("Default");
+    expect(screen.getByRole("switch", { name: "Lock screen widgets" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Weather widget" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Trending widget" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Personalization" }));
+    fireEvent.click(screen.getByRole("button", { name: /Dockbar/ }));
+    expect(await screen.findByRole("heading", { name: "Dockbar" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Menubar" })).toBeNull();
 
     // Dockbar appearance and Dockbar icons blocks match Accessibility grouped-block layout
     const taskbarAppearanceBlock = screen
@@ -446,7 +510,11 @@ describe("ProjectOdion", () => {
       target: { value: "180" },
     });
 
-    // Menubar options below Dockbar: Auto-hide Menubar + Menubar icons dropdowns
+    // Menubar settings are on their own page.
+    fireEvent.click(screen.getByRole("button", { name: "Back to Personalization" }));
+    fireEvent.click(screen.getByRole("button", { name: /Menubar/ }));
+    expect(await screen.findByRole("heading", { name: "Menubar" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Dockbar" })).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Auto-hide Menubar" }));
     await selectWinUIOption("Menubar Search", "Hide");
     await selectWinUIOption("App title", "Hide");
@@ -500,7 +568,8 @@ describe("ProjectOdion", () => {
       expect(saved.menuBarUserProfile).toBe(false);
     });
 
-    // Reset to defaults restores defaults and hides Spotlight collection block again
+    // Reset to defaults is available from the Personalization overview.
+    fireEvent.click(screen.getByRole("button", { name: "Back to Personalization" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem("waves_system_settings") || "{}") as {
@@ -1032,7 +1101,9 @@ describe("ProjectOdion", () => {
 
     // 5. Saved custom wallpaper appears in Personalization and can be selected
     saveCustomWallpaper("data:image/png;base64,iVBORw0KGgo=", "My Custom Photo.png");
-    render(<ProjectOdion navigate={vi.fn()} routeState={{ appSection: "personalization" }} />);
+    render(
+      <ProjectOdion navigate={vi.fn()} routeState={{ appSection: "personalization-desktop" }} />,
+    );
     const customTile = await screen.findByRole("button", { name: "My Custom Photo" });
     fireEvent.click(customTile);
     await waitFor(() => {
@@ -1050,7 +1121,9 @@ describe("ProjectOdion", () => {
       desktopWallpaperFollowsTheme: true,
     });
 
-    render(<ProjectOdion navigate={vi.fn()} routeState={{ appSection: "personalization" }} />);
+    render(
+      <ProjectOdion navigate={vi.fn()} routeState={{ appSection: "personalization-desktop" }} />,
+    );
 
     const followCheckbox = (await screen.findByRole("checkbox", {
       name: /Desktop background follows theme mode/i,

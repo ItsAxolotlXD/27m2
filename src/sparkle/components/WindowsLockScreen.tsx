@@ -1114,7 +1114,22 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
 
                 {/* Center Clock + Date + Spotlight Tip */}
                 <div className="relative z-10 flex flex-col items-center text-center px-4 -mt-10 pointer-events-none">
-                  <div className="text-[72px] sm:text-[96px] font-semibold tracking-tight leading-none text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.4)] tabular-nums">
+                  <div
+                    className={`text-[72px] sm:text-[96px] font-semibold leading-none text-white drop-shadow-[0_3px_20px_rgba(0,0,0,0.4)] tabular-nums ${
+                      settings.lockScreenClockFontStyle === "integer" ||
+                      settings.lockScreenClockFontStyle === "digital" ||
+                      settings.lockScreenClockFontStyle === "mono"
+                        ? "font-mono tracking-[0.08em]"
+                        : settings.lockScreenClockFontStyle === "creative" ||
+                            settings.lockScreenClockFontStyle === "classic"
+                          ? "font-serif tracking-tight italic"
+                          : settings.lockScreenClockFontStyle === "thin"
+                            ? "font-light tracking-tight"
+                            : settings.lockScreenClockFontStyle === "bold"
+                              ? "font-black tracking-tight"
+                              : "font-sans tracking-tight"
+                    }`}
+                  >
                     {formattedTime}
                   </div>
                   <div className="mt-2 text-[18px] sm:text-[22px] font-medium text-white/95 drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)]">
@@ -1165,9 +1180,9 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
                             <span>Weather</span>
                             <input
                               type="checkbox"
-                              checked={widgetPrefs.showWeather}
+                              checked={settings.lockScreenWeatherEnabled !== false}
                               onChange={(e) =>
-                                setWidgetPrefs((p) => ({ ...p, showWeather: e.target.checked }))
+                                updateSetting("lockScreenWeatherEnabled", e.target.checked)
                               }
                               className="accent-[#4cc2ff] cursor-pointer"
                             />
@@ -1176,9 +1191,9 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
                             <span>Trending on Sodium</span>
                             <input
                               type="checkbox"
-                              checked={widgetPrefs.showTrending}
+                              checked={settings.lockScreenTrendingEnabled !== false}
                               onChange={(e) =>
-                                setWidgetPrefs((p) => ({ ...p, showTrending: e.target.checked }))
+                                updateSetting("lockScreenTrendingEnabled", e.target.checked)
                               }
                               className="accent-[#4cc2ff] cursor-pointer"
                             />
@@ -1205,105 +1220,109 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
                   </div>
 
                   {/* Two Side-by-Side Frosted Widget Cards */}
-                  {(widgetPrefs.showWeather || widgetPrefs.showTrending) && (
-                    <div
-                      data-lock-interactive="true"
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex flex-wrap items-stretch justify-center gap-2.5 max-w-full"
-                    >
-                      {widgetPrefs.showWeather && (
-                        <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[10px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
-                          <div className="flex items-center justify-between text-[11.5px] text-white/90">
-                            <div className="flex items-center gap-1.5 font-medium truncate">
-                              <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" />
-                              <span className="truncate">
-                                {CITY_LABELS[widgetPrefs.weatherCity]}
-                              </span>
-                            </div>
-                            <MoreHorizontal className="w-3.5 h-3.5 text-white/60 shrink-0" />
-                          </div>
-
-                          <div className="my-2 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              {renderWeatherIcon()}
-                              <span className="text-[26px] font-semibold leading-none tabular-nums">
-                                {weatherTemp}°C
-                              </span>
-                            </div>
-                            <div className="flex items-start gap-1 text-[11px] text-white/85 leading-tight text-right max-w-[96px]">
-                              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                              <span className="line-clamp-2">{weatherDesc}</span>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleWidgetNavigate("/")}
-                            className="text-[11px] font-medium text-sky-300 hover:underline text-center w-full cursor-pointer border-none bg-transparent"
-                          >
-                            See full forecast
-                          </button>
-                        </div>
-                      )}
-
-                      {widgetPrefs.showTrending && (
-                        <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[10px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
-                          <div className="flex items-center justify-between text-[11.5px] text-white/90">
-                            <div className="flex items-center gap-1.5 font-medium truncate">
-                              <Tv className="w-3 h-3 text-sky-300 shrink-0" />
-                              <span className="truncate">Trending in Sodium</span>
-                            </div>
-                            <MoreHorizontal className="w-3.5 h-3.5 text-white/60 shrink-0" />
-                          </div>
-
-                          <div className="my-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                            {trendingChannels.length > 0 ? (
-                              trendingChannels.map((ch) => (
-                                <div
-                                  key={ch.id}
-                                  className="flex items-center justify-between gap-1 truncate"
-                                >
-                                  <span className="truncate text-white/90 font-medium">
-                                    {ch.name}
-                                  </span>
-                                  <span className="text-[10px] text-emerald-300 shrink-0">
-                                    LIVE
+                  {settings.lockScreenWidgetsEnabled !== false &&
+                    (settings.lockScreenWeatherEnabled !== false ||
+                      settings.lockScreenTrendingEnabled !== false) && (
+                      <div
+                        data-lock-interactive="true"
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex flex-wrap items-stretch justify-center gap-2.5 max-w-full"
+                      >
+                        {settings.lockScreenWidgetsEnabled !== false &&
+                          settings.lockScreenWeatherEnabled !== false && (
+                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[30px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
+                              <div className="flex items-center justify-between text-[11.5px] text-white/90">
+                                <div className="flex items-center gap-1.5 font-medium truncate">
+                                  <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" />
+                                  <span className="truncate">
+                                    {CITY_LABELS[widgetPrefs.weatherCity]}
                                   </span>
                                 </div>
-                              ))
-                            ) : (
-                              <>
-                                <div className="flex items-center justify-between text-white/90">
-                                  <span>VTV1</span>
-                                  <span className="text-emerald-300 text-[10px]">LIVE</span>
-                                </div>
-                                <div className="flex items-center justify-between text-white/90">
-                                  <span>VTV3</span>
-                                  <span className="text-emerald-300 text-[10px]">LIVE</span>
-                                </div>
-                                <div className="flex items-center justify-between text-white/90">
-                                  <span>HTV7</span>
-                                  <span className="text-emerald-300 text-[10px]">LIVE</span>
-                                </div>
-                                <div className="flex items-center justify-between text-white/90">
-                                  <span>HTV9</span>
-                                  <span className="text-emerald-300 text-[10px]">LIVE</span>
-                                </div>
-                              </>
-                            )}
-                          </div>
+                                <MoreHorizontal className="w-3.5 h-3.5 text-white/60 shrink-0" />
+                              </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleWidgetNavigate("/live-tv")}
-                            className="text-[11px] font-medium text-sky-300 hover:underline text-center w-full cursor-pointer border-none bg-transparent"
-                          >
-                            See more in Watch
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                              <div className="my-2 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  {renderWeatherIcon()}
+                                  <span className="text-[26px] font-semibold leading-none tabular-nums">
+                                    {weatherTemp}°C
+                                  </span>
+                                </div>
+                                <div className="flex items-start gap-1 text-[11px] text-white/85 leading-tight text-right max-w-[96px]">
+                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                                  <span className="line-clamp-2">{weatherDesc}</span>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleWidgetNavigate("/")}
+                                className="text-[11px] font-medium text-sky-300 hover:underline text-center w-full cursor-pointer border-none bg-transparent"
+                              >
+                                See full forecast
+                              </button>
+                            </div>
+                          )}
+
+                        {settings.lockScreenWidgetsEnabled !== false &&
+                          settings.lockScreenTrendingEnabled !== false && (
+                            <div className="lock-widget-card w-[228px] sm:w-[244px] rounded-[30px] bg-black/42 hover:bg-black/52 backdrop-blur-2xl border-0 outline-none px-3.5 py-2.5 flex flex-col justify-between transition-colors">
+                              <div className="flex items-center justify-between text-[11.5px] text-white/90">
+                                <div className="flex items-center gap-1.5 font-medium truncate">
+                                  <Tv className="w-3 h-3 text-sky-300 shrink-0" />
+                                  <span className="truncate">Trending in Sodium</span>
+                                </div>
+                                <MoreHorizontal className="w-3.5 h-3.5 text-white/60 shrink-0" />
+                              </div>
+
+                              <div className="my-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                                {trendingChannels.length > 0 ? (
+                                  trendingChannels.map((ch) => (
+                                    <div
+                                      key={ch.id}
+                                      className="flex items-center justify-between gap-1 truncate"
+                                    >
+                                      <span className="truncate text-white/90 font-medium">
+                                        {ch.name}
+                                      </span>
+                                      <span className="text-[10px] text-emerald-300 shrink-0">
+                                        LIVE
+                                      </span>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <>
+                                    <div className="flex items-center justify-between text-white/90">
+                                      <span>VTV1</span>
+                                      <span className="text-emerald-300 text-[10px]">LIVE</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-white/90">
+                                      <span>VTV3</span>
+                                      <span className="text-emerald-300 text-[10px]">LIVE</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-white/90">
+                                      <span>HTV7</span>
+                                      <span className="text-emerald-300 text-[10px]">LIVE</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-white/90">
+                                      <span>HTV9</span>
+                                      <span className="text-emerald-300 text-[10px]">LIVE</span>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleWidgetNavigate("/live-tv")}
+                                className="text-[11px] font-medium text-sky-300 hover:underline text-center w-full cursor-pointer border-none bg-transparent"
+                              >
+                                See more in Watch
+                              </button>
+                            </div>
+                          )}
+                      </div>
+                    )}
 
                   {/* Bottom-Right Network Icon */}
                   <div className="absolute bottom-5 right-6 pointer-events-none text-white/90">
