@@ -6,16 +6,22 @@ import { loadOdionSettings, saveOdionSettings } from "../services/odionStorage";
 import { DesktopIconsLayer } from "./DesktopIconsLayer";
 import { EvaluationWatermark } from "./EvaluationWatermark";
 import { WindowsTaskbar } from "./WindowsTaskbar";
+import type { AppTab } from "./SparkleTabBar";
+import type { AppWindowState } from "./WindowFrame";
 
 const noop = () => {};
 
-function renderTaskbar(onLaunchRoute = vi.fn()) {
+function renderTaskbar(
+  onLaunchRoute = vi.fn(),
+  tabs: AppTab[] = [],
+  windowStates: Record<string, AppWindowState> = {},
+) {
   return render(
     <NotesProvider>
       <WindowsTaskbar
-        tabs={[]}
+        tabs={tabs}
         activeTabId=""
-        windowStates={{}}
+        windowStates={windowStates}
         isStartMenuOpen={false}
         onToggleStartMenu={noop}
         onCloseStartMenu={noop}
@@ -42,6 +48,8 @@ describe("WindowsTaskbar Control Center Screensight & Tray Pinning", () => {
   beforeEach(() => {
     localStorage.clear();
     updateGlobalSetting("mobileMode", false);
+    updateGlobalSetting("autoHideTaskDock", false);
+    updateGlobalSetting("smartAutoHideTaskDock", false);
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({
@@ -229,6 +237,45 @@ describe("WindowsTaskbar Control Center Screensight & Tray Pinning", () => {
     await waitFor(() => {
       expect(screen.queryByRole("region", { name: "Notifications" })).toBeNull();
     });
+  });
+
+  it("keeps Smart Auto-hide inactive until a window reaches the Dockbar edge", async () => {
+    updateGlobalSetting("autoHideTaskDock", true);
+    updateGlobalSetting("smartAutoHideTaskDock", true);
+    renderTaskbar();
+
+    const dock = document.getElementById("windows-taskbar")!;
+    expect(dock.getAttribute("data-auto-hidden")).toBe("false");
+    expect(screen.queryByTestId("task-dock-edge-hotspot")).toBeNull();
+
+    act(() => updateGlobalSetting("smartAutoHideTaskDock", false));
+    await waitFor(() => {
+      expect(dock.getAttribute("data-auto-hidden")).toBe("true");
+    });
+  });
+
+  it("activates Smart Auto-hide when a window overlaps the Dockbar edge", () => {
+    updateGlobalSetting("autoHideTaskDock", true);
+    updateGlobalSetting("smartAutoHideTaskDock", true);
+    renderTaskbar(
+      vi.fn(),
+      [{ id: "edge-window", route: "/home", title: "Home", desktopId: "desktop-1" }],
+      {
+        "edge-window": {
+          x: 120,
+          y: window.innerHeight - 20,
+          width: 500,
+          height: 260,
+          isMinimized: false,
+          isMaximized: false,
+          zIndex: 1,
+        },
+      },
+    );
+
+    expect(document.getElementById("windows-taskbar")?.getAttribute("data-auto-hidden")).toBe(
+      "true",
+    );
   });
 
   it("supports Auto-hide Dockbar via edge hotspot hover, flyouts, and context menu", async () => {

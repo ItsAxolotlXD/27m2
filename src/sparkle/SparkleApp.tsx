@@ -371,9 +371,40 @@ export default function App() {
   const taskbarThickness = isMobileMode
     ? MOBILE_TASKBAR_HEIGHT_PX
     : getTaskbarThicknessPx(settings.taskbarScale, isTaskbarFloating, taskbarLocation);
+  const hasWindowOverDockbar =
+    hasMaximizedWindow ||
+    tabs.some((tab) => {
+      if ((tab.desktopId || fallbackDesktopId) !== activeDesktopId) return false;
+      const state = windowStates[tab.id];
+      if (!state || state.isMinimized) return false;
+      if (taskbarLocation === "bottom") {
+        return (
+          state.x < window.innerWidth &&
+          state.x + state.width > 0 &&
+          state.y + state.height > window.innerHeight - taskbarThickness
+        );
+      }
+      if (taskbarLocation === "top") {
+        return (
+          state.x < window.innerWidth && state.x + state.width > 0 && state.y < taskbarThickness
+        );
+      }
+      if (taskbarLocation === "left") {
+        return (
+          state.y < window.innerHeight && state.y + state.height > 0 && state.x < taskbarThickness
+        );
+      }
+      return (
+        state.y < window.innerHeight &&
+        state.y + state.height > 0 &&
+        state.x + state.width > window.innerWidth - taskbarThickness
+      );
+    });
+  const isSmartAutoHideActive =
+    Boolean(settings.autoHideTaskDock) && (!settings.smartAutoHideTaskDock || hasWindowOverDockbar);
   const shouldOverlayDockbar = !isMobileMode && settings.dockbarOverlayWindow && hasMaximizedWindow;
   const effectiveTaskbarThickness =
-    isTaskDockAutoHidden || shouldOverlayDockbar ? 0 : taskbarThickness;
+    (isTaskDockAutoHidden && isSmartAutoHideActive) || shouldOverlayDockbar ? 0 : taskbarThickness;
   const [displayOverlayState, setDisplayOverlayState] = useState<{
     brightness: number;
     nightLight: boolean;

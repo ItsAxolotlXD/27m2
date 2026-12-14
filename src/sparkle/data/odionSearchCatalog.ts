@@ -213,10 +213,10 @@ export const ODION_SEARCH_OPTIONS: OdionSearchOption[] = [
   {
     id: "pers-auto-hide-taskbar",
     title: "Auto-hide Dockbar",
-    subtitle: "Automatically hide the Dockbar when idle and reveal it on edge hover",
+    subtitle: "Auto-hide on idle, or only when windows maximize or overlap the Dockbar",
     section: "personalization",
     sectionLabel: "Personalization · Dockbar",
-    keywords: "auto hide autohide dockbar dock task dock taskbar hide edge hover",
+    keywords: "auto hide autohide smart dockbar dock task taskbar hide edge hover maximize overlap",
     focusKey: "auto-hide-taskbar",
   },
   {

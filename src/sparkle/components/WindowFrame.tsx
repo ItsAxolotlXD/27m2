@@ -268,7 +268,46 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   const canMaximize = !isSodverRoute && !isMobileMode;
   const effectiveIsMaximized = isMobileMode ? true : canMaximize ? windowState.isMaximized : false;
   const effectiveIsMinimized = isMobileMode ? false : windowState.isMinimized;
-  const isTaskDockAutoHidden = !isMobileMode && Boolean(settings.autoHideTaskDock);
+  const isDockWindowOverlappingEdge = (() => {
+    if (typeof window === "undefined" || effectiveIsMinimized) return false;
+    if (effectiveIsMaximized) return true;
+    const dockEdge = getTaskbarThicknessPx(
+      settings.taskbarScale,
+      false,
+      settings.taskbarLocation || "bottom",
+    );
+    const location = settings.taskbarLocation || "bottom";
+    if (location === "bottom") {
+      return (
+        windowState.x < window.innerWidth &&
+        windowState.x + windowState.width > 0 &&
+        windowState.y + windowState.height > window.innerHeight - dockEdge
+      );
+    }
+    if (location === "top") {
+      return (
+        windowState.x < window.innerWidth &&
+        windowState.x + windowState.width > 0 &&
+        windowState.y < dockEdge
+      );
+    }
+    if (location === "left") {
+      return (
+        windowState.y < window.innerHeight &&
+        windowState.y + windowState.height > 0 &&
+        windowState.x < dockEdge
+      );
+    }
+    return (
+      windowState.y < window.innerHeight &&
+      windowState.y + windowState.height > 0 &&
+      windowState.x + windowState.width > window.innerWidth - dockEdge
+    );
+  })();
+  const isTaskDockAutoHidden =
+    !isMobileMode &&
+    Boolean(settings.autoHideTaskDock) &&
+    (!settings.smartAutoHideTaskDock || isDockWindowOverlappingEdge);
   const effectiveMenuBarHeight =
     settings.windowsMode && isReimaginedDockbar && !settings.autoHideMenuBar
       ? REIMAGINED_TOP_BAR_HEIGHT_PX

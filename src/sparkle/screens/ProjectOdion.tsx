@@ -2132,6 +2132,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
     updateSetting("spotlightTarget", DEFAULT_SETTINGS.spotlightTarget);
     updateSetting("floatBar", DEFAULT_SETTINGS.floatBar);
     updateSetting("autoHideTaskDock", DEFAULT_SETTINGS.autoHideTaskDock);
+    updateSetting("smartAutoHideTaskDock", DEFAULT_SETTINGS.smartAutoHideTaskDock);
     updateSetting("dockbarOverlayWindow", DEFAULT_SETTINGS.dockbarOverlayWindow);
     updateSetting("taskbarLocation", DEFAULT_SETTINGS.taskbarLocation);
     updateSetting("taskbarAlignment", DEFAULT_SETTINGS.taskbarAlignment);
@@ -2892,34 +2893,51 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                 <div
                   data-odion-setting="auto-hide-taskbar"
                   style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
+                  className="pl-11 pr-4 py-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <EyeOff className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium">Auto-hide Dockbar</div>
-                      <div style={{ color: palette.textMuted }} className="text-[12px]">
-                        Automatically hide the Dockbar when not in use and reveal it on edge hover
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <EyeOff className="w-[17px] h-[17px] text-black dark:text-white shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium">Auto-hide Dockbar</div>
+                        <div style={{ color: palette.textMuted }} className="text-[12px]">
+                          Automatically hide the Dockbar when not in use and reveal it on edge hover
+                        </div>
                       </div>
                     </div>
+                    <WinUIToggleSwitch
+                      checked={Boolean(settings.autoHideTaskDock)}
+                      label="Auto-hide Dockbar"
+                      onToggle={() => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock)}
+                    />
                   </div>
-                  <WinUIToggleSwitch
-                    checked={Boolean(settings.autoHideTaskDock)}
-                    label="Auto-hide Dockbar"
-                    onToggle={() => updateSetting("autoHideTaskDock", !settings.autoHideTaskDock)}
-                  />
+                  <div className="pl-[29px] pt-3">
+                    <WinUICheckbox
+                      checked={Boolean(settings.smartAutoHideTaskDock)}
+                      onChange={(checked) => updateSetting("smartAutoHideTaskDock", checked)}
+                      label="Smart Auto-hide"
+                      description="Only hide when a window is maximized or overlaps the Dockbar"
+                    />
+                  </div>
                 </div>
 
                 <div
                   data-odion-setting="dockbar-overlay-window"
                   style={{ borderTop: `0.5px solid ${palette.divider}` }}
-                  className="pl-11 pr-4 py-3"
+                  className="pl-11 pr-4 py-3 flex items-center justify-between gap-4"
                 >
-                  <WinUICheckbox
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium">Overlay window</div>
+                    <div style={{ color: palette.textMuted }} className="text-[12px]">
+                      Let the Dockbar sit above maximized windows instead of reserving space
+                    </div>
+                  </div>
+                  <WinUIToggleSwitch
                     checked={Boolean(settings.dockbarOverlayWindow)}
-                    onChange={(checked) => updateSetting("dockbarOverlayWindow", checked)}
+                    onToggle={() =>
+                      updateSetting("dockbarOverlayWindow", !settings.dockbarOverlayWindow)
+                    }
                     label="Overlay window"
-                    description="Let the Dockbar sit above maximized windows instead of reserving space"
                   />
                 </div>
 
