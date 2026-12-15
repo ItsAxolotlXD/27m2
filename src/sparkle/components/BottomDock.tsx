@@ -285,10 +285,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     const isWatchTab = item.id === "dock-tv";
     const isSearchTab = item.id === "dock-search" || item.id === "dock-spotlight-btn";
     const iconSizeClasses = isWatchTab
-      ? "w-[40px] h-[40px] sm:w-[44px] sm:h-[44px]"
+      ? "w-[42px] h-[42px] sm:w-[46px] sm:h-[46px]"
       : isSearchTab
-        ? "w-[40px] h-[40px] sm:w-[44px] sm:h-[44px]"
-        : "w-[44px] h-[44px] sm:w-[48px] sm:h-[48px]";
+        ? "w-[42px] h-[42px] sm:w-[46px] sm:h-[46px]"
+        : "w-[46px] h-[46px] sm:w-[50px] sm:h-[50px]";
 
     const spinClass = item.id === "dock-settings" ? "settings-spin-icon" : "";
 
@@ -384,7 +384,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                   ? `rgba(255, 255, 255, ${currentOpacity / 100})`
                   : undefined,
               }}
-              className="floaty-bar floaty-bar__surface h-[66px] sm:h-[70px] w-[320px] sm:w-[360px] max-w-[calc(100vw-20px)] flex items-center justify-between gap-0 px-1 rounded-xl shadow-[0_8px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.36)] select-none pointer-events-auto overflow-hidden bg-white dark:bg-[#2c2c2c] border border-[#e5e5e5] dark:border-[#3e3e3e] text-[#1b1b1b] dark:text-[#f3f3f3]"
+              className="floaty-bar floaty-bar__surface h-[72px] sm:h-[76px] w-[340px] sm:w-[380px] max-w-[calc(100vw-20px)] flex items-center justify-between gap-0 px-1 rounded-xl shadow-[0_8px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.36)] select-none pointer-events-auto overflow-hidden bg-white dark:bg-[#2c2c2c] border border-[#e5e5e5] dark:border-[#3e3e3e] text-[#1b1b1b] dark:text-[#f3f3f3]"
               aria-label="Tab View"
             >
               <div
