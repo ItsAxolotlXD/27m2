@@ -31,65 +31,71 @@ import { EvaluationWatermark } from "./components/EvaluationWatermark";
 import { showAppToast } from "./utils/toast";
 import type { UnsavedNoteHandler } from "./screens/NotesApp";
 
-const About = React.lazy(() => import("./screens/About").then((m) => ({ default: m.About })));
-const LiveTV = React.lazy(() => import("./screens/LiveTV").then((m) => ({ default: m.LiveTV })));
-const TestChannels = React.lazy(() =>
+import { ProjectOdion } from "./screens/ProjectOdion";
+import { ScreenErrorBoundary, lazyWithRetry } from "./utils/lazyWithRetry";
+
+const About = lazyWithRetry(() => import("./screens/About").then((m) => ({ default: m.About })));
+const LiveTV = lazyWithRetry(() => import("./screens/LiveTV").then((m) => ({ default: m.LiveTV })));
+const TestChannels = lazyWithRetry(() =>
   import("./screens/TestChannels").then((m) => ({ default: m.TestChannels })),
 );
-const Channels = React.lazy(() =>
+const Channels = lazyWithRetry(() =>
   import("./screens/Channels").then((m) => ({ default: m.Channels })),
 );
-const Favorites = React.lazy(() =>
+const Favorites = lazyWithRetry(() =>
   import("./screens/Favorites").then((m) => ({ default: m.Favorites })),
 );
-const ImmersiveSearch = React.lazy(() =>
+const ImmersiveSearch = lazyWithRetry(() =>
   import("./screens/ImmersiveSearch").then((m) => ({ default: m.ImmersiveSearch })),
 );
-const NotesApp = React.lazy(() =>
+const NotesApp = lazyWithRetry(() =>
   import("./screens/NotesApp").then((m) => ({ default: m.NotesApp })),
 );
-const Craftmine = React.lazy(() =>
+const Craftmine = lazyWithRetry(() =>
   import("./screens/Craftmine").then((m) => ({ default: m.Craftmine })),
 );
-const Photopea = React.lazy(() =>
+const Photopea = lazyWithRetry(() =>
   import("./screens/Photopea").then((m) => ({ default: m.Photopea })),
 );
-const Photos = React.lazy(() => import("./screens/Photos").then((m) => ({ default: m.Photos })));
-const Gallery = React.lazy(() => import("./screens/Gallery").then((m) => ({ default: m.Gallery })));
-const Draws = React.lazy(() => import("./screens/Draws").then((m) => ({ default: m.Draws })));
-const VLC = React.lazy(() => import("./screens/VLC").then((m) => ({ default: m.VLC })));
-const Camera = React.lazy(() => import("./screens/Camera").then((m) => ({ default: m.Camera })));
-const Auth = React.lazy(() => import("./screens/Auth").then((m) => ({ default: m.Auth })));
-const ResetPassword = React.lazy(() =>
+const Photos = lazyWithRetry(() => import("./screens/Photos").then((m) => ({ default: m.Photos })));
+const Gallery = lazyWithRetry(() =>
+  import("./screens/Gallery").then((m) => ({ default: m.Gallery })),
+);
+const Draws = lazyWithRetry(() => import("./screens/Draws").then((m) => ({ default: m.Draws })));
+const VLC = lazyWithRetry(() => import("./screens/VLC").then((m) => ({ default: m.VLC })));
+const Camera = lazyWithRetry(() => import("./screens/Camera").then((m) => ({ default: m.Camera })));
+const Auth = lazyWithRetry(() => import("./screens/Auth").then((m) => ({ default: m.Auth })));
+const ResetPassword = lazyWithRetry(() =>
   import("./screens/ResetPassword").then((m) => ({ default: m.ResetPassword })),
 );
-const Feedback = React.lazy(() =>
+const Feedback = lazyWithRetry(() =>
   import("./screens/Feedback").then((m) => ({ default: m.Feedback })),
 );
-const WinUI3 = React.lazy(() => import("./screens/WinUI3").then((m) => ({ default: m.WinUI3 })));
-const Notepad = React.lazy(() => import("./screens/Notepad").then((m) => ({ default: m.Notepad })));
-const HtmlWriter = React.lazy(() =>
+const WinUI3 = lazyWithRetry(() => import("./screens/WinUI3").then((m) => ({ default: m.WinUI3 })));
+const Notepad = lazyWithRetry(() =>
+  import("./screens/Notepad").then((m) => ({ default: m.Notepad })),
+);
+const HtmlWriter = lazyWithRetry(() =>
   import("./screens/HtmlWriter").then((m) => ({ default: m.HtmlWriter })),
 );
-const FileExplorer = React.lazy(() =>
+const FileExplorer = lazyWithRetry(() =>
   import("./screens/FileExplorer").then((m) => ({ default: m.FileExplorer })),
 );
-const Calculator = React.lazy(() =>
+const Calculator = lazyWithRetry(() =>
   import("./screens/Calculator").then((m) => ({ default: m.Calculator })),
 );
-const Weather = React.lazy(() => import("./screens/Weather").then((m) => ({ default: m.Weather })));
-const Clock = React.lazy(() => import("./screens/Clock").then((m) => ({ default: m.Clock })));
-const SoundMemos = React.lazy(() =>
+const Weather = lazyWithRetry(() =>
+  import("./screens/Weather").then((m) => ({ default: m.Weather })),
+);
+const Clock = lazyWithRetry(() => import("./screens/Clock").then((m) => ({ default: m.Clock })));
+const SoundMemos = lazyWithRetry(() =>
   import("./screens/SoundMemos").then((m) => ({ default: m.SoundMemos })),
 );
-const ProjectOdion = React.lazy(() =>
-  import("./screens/ProjectOdion").then((m) => ({ default: m.ProjectOdion })),
-);
-const TaskManager = React.lazy(() =>
+const TaskManager = lazyWithRetry(() =>
   import("./screens/TaskManager").then((m) => ({ default: m.TaskManager })),
 );
-const Sodver = React.lazy(() => import("./screens/Sodver").then((m) => ({ default: m.Sodver })));
-const AddWidgets = React.lazy(() =>
+const Sodver = lazyWithRetry(() => import("./screens/Sodver").then((m) => ({ default: m.Sodver })));
+const AddWidgets = lazyWithRetry(() =>
   import("./screens/AddWidgets").then((m) => ({ default: m.AddWidgets })),
 );
 import { taskManagerStore } from "./services/taskManagerStore";
@@ -3034,21 +3040,23 @@ export default function App() {
                           />
                         )}
                         renderBody={() => (
-                          <React.Suspense
-                            fallback={
-                              <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
-                                Loading...
-                              </div>
-                            }
-                          >
-                            {renderContent(
-                              winBaseRoute,
-                              tab.routeState,
-                              (p, s) => navigateInWindow(tab.id, p, s),
-                              winChannel,
-                              () => handleCloseTab(tab.id),
-                            )}
-                          </React.Suspense>
+                          <ScreenErrorBoundary resetKey={winBaseRoute}>
+                            <React.Suspense
+                              fallback={
+                                <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
+                                  Loading...
+                                </div>
+                              }
+                            >
+                              {renderContent(
+                                winBaseRoute,
+                                tab.routeState,
+                                (p, s) => navigateInWindow(tab.id, p, s),
+                                winChannel,
+                                () => handleCloseTab(tab.id),
+                              )}
+                            </React.Suspense>
+                          </ScreenErrorBoundary>
                         )}
                       />
                     );
@@ -3146,15 +3154,17 @@ export default function App() {
                       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       className="tab-page-slide-wrapper w-full h-full rounded-tl-none md:rounded-tl-[10px] rounded-tr-none rounded-br-none rounded-bl-none overflow-hidden"
                     >
-                      <React.Suspense
-                        fallback={
-                          <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
-                            Loading...
-                          </div>
-                        }
-                      >
-                        {renderContent()}
-                      </React.Suspense>
+                      <ScreenErrorBoundary resetKey={currentRoute}>
+                        <React.Suspense
+                          fallback={
+                            <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
+                              Loading...
+                            </div>
+                          }
+                        >
+                          {renderContent()}
+                        </React.Suspense>
+                      </ScreenErrorBoundary>
                     </motion.div>
                   </AnimatePresence>
                 </main>

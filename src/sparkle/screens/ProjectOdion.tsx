@@ -74,7 +74,7 @@ import {
   getWindowStandaloneSidebarSurfaceStyle,
 } from "../components/WindowAppSidebar";
 import { WinUISelect } from "../components/WinUISelect";
-import { TaskbarWeatherIcon } from "../components/WindowsTaskbar";
+import { TaskbarWeatherIcon } from "../components/TaskbarWeatherIcons";
 import { Fluent3DProjectOdionIcon } from "../components/Fluent3DIcons";
 import {
   FluentAppsIcon,

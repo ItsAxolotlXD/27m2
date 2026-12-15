@@ -24,6 +24,47 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    plugins: [
+      {
+        name: "strip-fluent-icons-dev-sourcemap",
+        apply: "serve",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (!req.url?.includes("/node_modules/@fluentui/react-icons/")) {
+              next();
+              return;
+            }
+            const originalEnd = res.end.bind(res);
+            res.end = ((chunk?: unknown, encoding?: unknown, cb?: unknown) => {
+              if (
+                !res.getHeader("content-encoding") &&
+                (typeof chunk === "string" || Buffer.isBuffer(chunk))
+              ) {
+                const text = typeof chunk === "string" ? chunk : chunk.toString("utf8");
+                const markerIdx = text.lastIndexOf("\n//# sourceMappingURL=data:");
+                if (markerIdx !== -1) {
+                  const stripped = text.slice(0, markerIdx);
+                  res.setHeader("Content-Length", Buffer.byteLength(stripped, "utf8"));
+                  return originalEnd(
+                    stripped,
+                    "utf8",
+                    typeof encoding === "function"
+                      ? (encoding as () => void)
+                      : (cb as (() => void) | undefined),
+                  );
+                }
+              }
+              return originalEnd(chunk as never, encoding as never, cb as never);
+            }) as typeof res.end;
+            next();
+          });
+        },
+      },
+    ],
+    optimizeDeps: {
+      exclude: ["@fluentui/react-icons"],
+      include: ["@griffel/react"],
+    },
     server: {
       host: "0.0.0.0",
       port: 3000,

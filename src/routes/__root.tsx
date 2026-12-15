@@ -9,15 +9,16 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SPARKLE_BOOT_SCRIPT } from "../sparkle/bootScript";
 import { SPARKLE_DESCRIPTION, SPARKLE_IMAGE, SPARKLE_TITLE } from "../sparkle/meta";
+import { lazyWithRetry } from "../sparkle/utils/lazyWithRetry";
 
 // The Sparkle desktop app touches window/localStorage while rendering, so it loads in the browser only.
-const SparkleRoot = lazy(() => import("../sparkle/SparkleRoot"));
+const SparkleRoot = lazyWithRetry(() => import("../sparkle/SparkleRoot"));
 
 function NotFoundComponent() {
   return (
