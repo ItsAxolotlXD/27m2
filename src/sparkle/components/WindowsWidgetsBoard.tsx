@@ -1972,16 +1972,10 @@ const renderWidgetCardSurface = ({
           icon: <Fluent3DPhotopeaIcon className={iconCls} />,
         },
         {
-          label: "HTML Writer",
+          label: "HTML Playground",
           bg: "linear-gradient(135deg,#6366f1,#4338ca)",
           route: "/html-writer",
           icon: <Fluent3DHtmlWriterIcon className={iconCls} />,
-        },
-        {
-          label: "Screenbox",
-          bg: "linear-gradient(135deg,#f97316,#dc2626)",
-          route: "/screenbox",
-          icon: <Fluent3DScreenbugIcon className={iconCls} />,
         },
         {
           label: "Camera",
@@ -3092,7 +3086,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
     if (id === "notes") {
       items.push({
         id: "ctx-notes-slateboard",
-        label: "Open in Slateboard",
+        label: "Open in Notes",
         icon: <Fluent3DNotepadIcon className="w-5 h-5" />,
         onSelect: openNotesWidgetInSlateboard,
       });

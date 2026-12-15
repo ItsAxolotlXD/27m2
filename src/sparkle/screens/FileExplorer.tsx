@@ -3644,21 +3644,21 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ navigate, routeState
       return "Open in Photos";
     }
     if (entry.linkedSource === "notes") return "Open in Notes";
-    if (entry.linkedSource === "html-writer") return "Open in HTML Writer";
+    if (entry.linkedSource === "html-writer") return "Open in HTML Playground";
     const extLower = getFileExtension(entry.name, entry.fileExtension);
     if (
       isSlateboardAssociatedFile(entry.name, entry.fileExtension) ||
       entry.linkedSource === "notepad" ||
       (entry.linkedSource === "custom" && (entry.kind === "text" || extLower === "md"))
     ) {
-      return "Open in Slateboard";
+      return "Open in Notes";
     }
     if (
       entry.kind === "app" &&
       (entry.name.includes("Preferences") || entry.name.includes("Settings"))
     )
       return "Open Preferences";
-    if (entry.kind === "app" && entry.name.includes("HTML")) return "Launch HTML Writer";
+    if (entry.kind === "app" && entry.name.includes("HTML")) return "Launch HTML Playground";
     return "Open with...";
   };
 

@@ -124,7 +124,7 @@ const TASK_MANAGER_EASE = [0.16, 1, 0.3, 1] as const;
 const TASK_MANAGER_EXIT_EASE = [0.4, 0, 1, 1] as const;
 
 const QUICK_LAUNCH_PRESETS = [
-  { label: "Slateboard", cmd: "slateboard" },
+  { label: "Notes", cmd: "slateboard" },
   { label: "Flow Explorer", cmd: "flow explorer" },
   { label: "Calculator", cmd: "calc" },
   { label: "Settings", cmd: "settings" },
@@ -405,7 +405,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
     const res = taskManagerStore.endTask(id);
     if (res.ok) {
       if (selectedProcessId === id) setSelectedProcessId(null);
-      showAppToast(res.message, { appName: "Task Manager" });
+      showAppToast(res.message, { appName: "Task Monitor" });
     }
   };
 
@@ -415,7 +415,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
     const res = taskManagerStore.toggleEfficiencyMode(id);
     if (res.ok) {
       showAppToast(`${res.enabled ? "Enabled" : "Disabled"} Efficiency mode for ${res.name}`, {
-        appName: "Task Manager",
+        appName: "Task Monitor",
       });
     }
   };
@@ -424,12 +424,12 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
     e.preventDefault();
     const res = taskManagerStore.runNewTask(runInput);
     if (!res.ok) {
-      showAppToast(res.message, { appName: "Task Manager" });
+      showAppToast(res.message, { appName: "Task Monitor" });
       return;
     }
     setIsRunModalOpen(false);
     setRunInput("");
-    showAppToast(res.message, { appName: "Task Manager" });
+    showAppToast(res.message, { appName: "Task Monitor" });
   };
 
   const cardSurfaceClass = isLight
@@ -447,7 +447,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         placeholder="Type a name, publisher, or PID to search"
-        aria-label="Search Task Manager"
+        aria-label="Search Task Monitor"
         className="flex-1 min-w-0 !bg-transparent text-[12px] text-[#111827] dark:text-white placeholder:text-neutral-500 dark:placeholder:text-neutral-400 !outline-none !border-none !border-b-0 !shadow-none leading-none py-0"
       />
       {searchQuery && (
@@ -734,7 +734,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
           <div className="flex items-center justify-between gap-3 w-full min-w-0 pr-2">
             <div className="flex items-center gap-2 shrink-0">
               <Fluent3DTaskManagerIcon className="w-4 h-4 shrink-0" />
-              <span className="text-[12px] font-medium truncate leading-none">Task Manager</span>
+              <span className="text-[12px] font-medium truncate leading-none">Task Monitor</span>
             </div>
             <div className="flex-1 flex justify-center min-w-0">{searchBoxNode}</div>
             <div className="w-[40px] hidden md:block shrink-0" />
@@ -758,7 +758,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
               <Menu className="w-4 h-4" />
             </button>
             <Fluent3DTaskManagerIcon className="w-[18px] h-[18px]" />
-            <span className="text-[13px] font-semibold">Task Manager</span>
+            <span className="text-[13px] font-semibold">Task Monitor</span>
           </div>
           {searchBoxNode}
           <div className="w-6 shrink-0" />
@@ -770,7 +770,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
           <WindowAppSidebar
             currentRoute="/task-manager"
             routeState={{ appSection: section }}
-            appTitle="Task Manager"
+            appTitle="Task Monitor"
             navigate={(r, st) => {
               const s = (st as { appSection?: string } | undefined)?.appSection;
               if (s) setSection(normalizeSection(s));
@@ -1163,7 +1163,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                       onClick={() => {
                         taskManagerStore.clearAppHistory();
                         showAppToast("Cleared application usage history", {
-                          appName: "Task Manager",
+                          appName: "Task Monitor",
                         });
                       }}
                       className="h-[30px] px-3 rounded-[6px] inline-flex items-center gap-1.5 text-[12.5px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none bg-transparent text-[#005fb8] dark:text-[#4cc2ff]"
@@ -1228,7 +1228,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                         taskManagerStore.toggleStartupApp(selectedStartup.id);
                         showAppToast(
                           `${selectedStartup.status === "Enabled" ? "Disabled" : "Enabled"} ${selectedStartup.name} at startup`,
-                          { appName: "Task Manager" },
+                          { appName: "Task Monitor" },
                         );
                       }}
                       className={`h-[30px] px-3 rounded-[6px] inline-flex items-center gap-1.5 text-[12.5px] font-medium border-none bg-transparent ${
@@ -1488,7 +1488,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           if (!selectedService) return;
                           taskManagerStore.setServiceStatus(selectedService.name, "start");
                           showAppToast(`Started service ${selectedService.name}`, {
-                            appName: "Task Manager",
+                            appName: "Task Monitor",
                           });
                         }}
                         className={`h-[30px] px-2.5 rounded-[6px] inline-flex items-center gap-1.5 text-[12.5px] font-medium border-none bg-transparent ${
@@ -1507,7 +1507,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           if (!selectedService) return;
                           taskManagerStore.setServiceStatus(selectedService.name, "stop");
                           showAppToast(`Stopped service ${selectedService.name}`, {
-                            appName: "Task Manager",
+                            appName: "Task Monitor",
                           });
                         }}
                         className={`h-[30px] px-2.5 rounded-[6px] inline-flex items-center gap-1.5 text-[12.5px] font-medium border-none bg-transparent ${
@@ -1526,7 +1526,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           if (!selectedService) return;
                           taskManagerStore.setServiceStatus(selectedService.name, "restart");
                           showAppToast(`Restarted service ${selectedService.name}`, {
-                            appName: "Task Manager",
+                            appName: "Task Monitor",
                           });
                         }}
                         className={`h-[30px] px-2.5 rounded-[6px] inline-flex items-center gap-1.5 text-[12.5px] font-medium border-none bg-transparent ${
@@ -1667,7 +1667,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                         <div>
                           <div className="text-[13px] font-medium">Default start page</div>
                           <div className="text-[12px] opacity-65">
-                            Section opened automatically when Task Manager launches
+                            Section opened automatically when Task Monitor launches
                           </div>
                         </div>
                         <WinUISelect
@@ -1764,7 +1764,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           onClick={() => {
                             taskManagerStore.clearAppHistory();
                             showAppToast("Cleared application usage history", {
-                              appName: "Task Manager",
+                              appName: "Task Monitor",
                             });
                           }}
                           className="px-3.5 h-[30px] rounded-[5px] border border-black/15 dark:border-white/15 bg-[#f9f9f9] dark:bg-[#343434] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[12px] font-medium cursor-pointer"
@@ -1775,8 +1775,8 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           type="button"
                           onClick={() => {
                             taskManagerStore.resetPrefs();
-                            showAppToast("Task Manager settings restored to defaults", {
-                              appName: "Task Manager",
+                            showAppToast("Task Monitor settings restored to defaults", {
+                              appName: "Task Monitor",
                             });
                           }}
                           className="px-3.5 h-[30px] rounded-[5px] border border-black/15 dark:border-white/15 bg-[#f9f9f9] dark:bg-[#343434] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[12px] font-medium cursor-pointer"
@@ -1801,7 +1801,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                           <div className="flex items-center gap-3.5 min-w-0">
                             <Info className="w-4 h-4 shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-[13.5px] font-medium">Task Manager</div>
+                              <div className="text-[13.5px] font-medium">Task Monitor</div>
                               <div className="text-[11.5px] opacity-65 tabular-nums">
                                 Version: 27M2 · WinUI 3 System Telemetry
                               </div>
@@ -1828,13 +1828,13 @@ export const TaskManager: React.FC<TaskManagerProps> = ({ navigate, routeState }
                               type="button"
                               onClick={() => {
                                 taskManagerStore.resetPrefs();
-                                showAppToast("Task Manager settings restored to defaults", {
-                                  appName: "Task Manager",
+                                showAppToast("Task Monitor settings restored to defaults", {
+                                  appName: "Task Monitor",
                                 });
                               }}
                               className="w-full px-11 py-3 flex items-center justify-between text-[13px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
                             >
-                              <span>Restore default Task Manager preferences</span>
+                              <span>Restore default Task Monitor preferences</span>
                               <RotateCcw className="w-3.5 h-3.5 opacity-60 shrink-0" />
                             </button>
                           </>

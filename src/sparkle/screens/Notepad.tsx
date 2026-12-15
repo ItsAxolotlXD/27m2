@@ -2206,7 +2206,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
       }));
       setCustomTitledIds((prev) => ({ ...prev, [activeTab.id]: true }));
       setExplorerDialogMode(null);
-      showAppToast(`Saved "${finalFileName}" to ${dirMeta.name}`, { appName: "Slateboard" });
+      showAppToast(`Saved "${finalFileName}" to ${dirMeta.name}`, { appName: "Notes" });
     },
     [activeTab, updateActiveTab],
   );
@@ -2283,7 +2283,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
         format: ext === "md" ? "markdown" : prev.format,
       }));
       setCustomTitledIds((prev) => ({ ...prev, [activeTab.id]: true }));
-      showAppToast(`Downloaded ${fileName}`, { appName: "Slateboard" });
+      showAppToast(`Downloaded ${fileName}`, { appName: "Notes" });
       setOpenMenu(null);
     },
     [activeTab, updateActiveTab],
@@ -2435,7 +2435,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
     showAppToast(
       `Replaced ${findMatches.length} occurrence${findMatches.length === 1 ? "" : "s"}`,
       {
-        appName: "Slateboard",
+        appName: "Notes",
       },
     );
   };
@@ -2585,7 +2585,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
         values={tabs}
         onReorder={setTabs}
         role="tablist"
-        aria-label="Slateboard documents"
+        aria-label="Notes documents"
         className="flex items-end gap-1 min-w-0 overflow-x-auto no-scrollbar"
       >
         <AnimatePresence initial={false}>
@@ -2691,7 +2691,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
           addNewTab();
         }}
         title="Add New Tab (Ctrl+T)"
-        aria-label="New Slateboard tab"
+        aria-label="New Notes tab"
         className="w-7 h-7 self-center ml-1.5 rounded-[5px] flex items-center justify-center text-black/75 dark:text-white/80 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer shrink-0"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -3166,7 +3166,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
               <button
                 type="button"
                 onClick={() => setIsSettingsView(false)}
-                aria-label="Back to Slateboard"
+                aria-label="Back to Notes"
                 className="w-8 h-8 rounded-[5px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -3186,7 +3186,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     <div>
                       <div className="text-[13.5px] font-medium">App theme</div>
                       <div className="text-[12px] text-black/60 dark:text-white/60">
-                        Select which theme Slateboard displays
+                        Select which theme Notes displays
                       </div>
                     </div>
                     <WinUISelect
@@ -3242,7 +3242,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                       <div>
                         <div className="text-[13.5px] font-medium">Font family</div>
                         <div className="text-[12px] text-black/60 dark:text-white/60">
-                          Typeface used in Slateboard editor
+                          Typeface used in Notes editor
                         </div>
                       </div>
                       <WinUISelect
@@ -3334,7 +3334,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
 
                 <div className="rounded-[8px] border border-black/[0.07] dark:border-white/[0.08] bg-white/85 dark:bg-[#2b2b2b] px-4 py-3 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-[13.5px] font-medium">Slateboard</div>
+                    <div className="text-[13.5px] font-medium">Notes</div>
                     <div className="text-[12px] text-black/60 dark:text-white/60">
                       Version 11.2504 · WinUI 3 Rich Text & Markdown
                     </div>
@@ -3343,7 +3343,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     type="button"
                     onClick={() => {
                       setPrefs(DEFAULT_PREFS);
-                      showAppToast("Slateboard preferences restored", { appName: "Slateboard" });
+                      showAppToast("Notes preferences restored", { appName: "Notes" });
                     }}
                     className="h-[30px] px-3 rounded-[5px] border border-black/15 dark:border-white/15 bg-[#f9f9f9] dark:bg-[#343434] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[12px] font-medium flex items-center gap-1.5 cursor-pointer"
                   >
@@ -4111,7 +4111,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     if (navigate) {
                       navigate("/feedback");
                     } else {
-                      showAppToast("Slateboard feedback noted", { appName: "Slateboard" });
+                      showAppToast("Notes feedback noted", { appName: "Notes" });
                     }
                   }}
                   className="w-7 h-[28px] rounded-[4px] flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.07] cursor-pointer hidden sm:flex"
@@ -4122,8 +4122,8 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                 {/* Settings Gear */}
                 <button
                   type="button"
-                  title="Slateboard Settings"
-                  aria-label="Slateboard Settings"
+                  title="Notes Settings"
+                  aria-label="Notes Settings"
                   onClick={() => {
                     setOpenMenu(null);
                     setIsSettingsView(true);
@@ -4275,7 +4275,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     suppressContentEditableWarning
                     role="textbox"
                     aria-multiline="true"
-                    aria-label="Slateboard rich text editor"
+                    aria-label="Notes rich text editor"
                     spellCheck={false}
                     onInput={() => syncFromRichDom(true, false)}
                     onClick={(e) => {
@@ -4320,7 +4320,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     >
                       <textarea
                         ref={textareaRef}
-                        aria-label="Slateboard text editor"
+                        aria-label="Notes text editor"
                         value={activeTab?.content ?? ""}
                         onChange={(e) => {
                           updateTabContent(e.target.value, true);

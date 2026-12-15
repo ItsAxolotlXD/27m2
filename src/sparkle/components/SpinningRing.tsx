@@ -13,6 +13,7 @@ interface SpinningRingProps {
   className?: string;
   ariaLabel?: string;
   onGifReady?: () => void;
+  gifSrc?: string;
 }
 
 export const SpinningRing: React.FC<SpinningRingProps> = ({
@@ -20,6 +21,7 @@ export const SpinningRing: React.FC<SpinningRingProps> = ({
   className = "",
   ariaLabel = "Đang tải...",
   onGifReady,
+  gifSrc = SPINNING_RING_GIF_URL,
 }) => (
   <div
     role="status"
@@ -32,13 +34,13 @@ export const SpinningRing: React.FC<SpinningRingProps> = ({
       data-spinning-ring="true"
       className="winui-gif-progress-ring"
       style={{
-        WebkitMaskImage: `url("${SPINNING_RING_GIF_URL}")`,
-        maskImage: `url("${SPINNING_RING_GIF_URL}")`,
+        WebkitMaskImage: `url("${gifSrc}")`,
+        maskImage: `url("${gifSrc}")`,
       }}
     />
     {onGifReady && (
       <img
-        src={SPINNING_RING_GIF_URL}
+        src={gifSrc}
         alt=""
         aria-hidden="true"
         className="sr-only"

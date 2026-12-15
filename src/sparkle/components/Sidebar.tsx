@@ -835,8 +835,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const list = [
       {
         id: "live-tv",
-        label: "Watch",
-        secondary: "Watch",
+        label: "TV",
+        secondary: "TV",
         route: "/live-tv",
         icon: FluentWatchIcon,
         hasSubmenu: true,
@@ -1200,7 +1200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <div className="flex items-center gap-2.5">
             <FluentNotepadIcon className="w-4 h-4 shrink-0 text-black dark:text-white" />
-            <span>Slateboard</span>
+            <span>Notes</span>
           </div>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 font-medium">
             WinUI 3
@@ -1221,7 +1221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <div className="flex items-center gap-2.5">
             <FluentHtmlWriterIcon className="w-4 h-4 shrink-0 text-black dark:text-white" />
-            <span>HTML Writer</span>
+            <span>HTML Playground</span>
           </div>
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 font-medium">
             WinUI 3
@@ -1722,8 +1722,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* 8. Screenbox */}
-          <div className="w-full">
+          {/* Screenbox is no longer available from the sidebar. */}
+          <div className="hidden">
             <button
               type="button"
               id={isMobile ? "mobile-nav-screenbox" : "sidebar-nav-screenbox"}
@@ -1941,7 +1941,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   : undefined
               }
               onClick={() => handleNavClick("/notepad")}
-              aria-label="Slateboard"
+              aria-label="Notes"
               className={`sidebar-nav-item w-full h-[34px] flex items-center justify-between px-3 cursor-pointer relative text-left rounded-[6px] transition-colors ${
                 currentRoute === "/notepad" || currentRoute.startsWith("/notepad")
                   ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
@@ -1954,7 +1954,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ) : (
                   <FluentNotepadIcon className="w-5 h-5 shrink-0 text-black dark:text-white" />
                 )}
-                <span className="truncate text-[13.5px]">Slateboard</span>
+                <span className="truncate text-[13.5px]">Notes</span>
               </div>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-white font-medium">
                 WinUI 3
@@ -1975,7 +1975,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   : undefined
               }
               onClick={() => handleNavClick("/html-writer")}
-              aria-label="HTML Writer"
+              aria-label="HTML Playground"
               className={`sidebar-nav-item w-full h-[34px] flex items-center justify-between px-3 cursor-pointer relative text-left rounded-[6px] transition-colors ${
                 currentRoute === "/html-writer" || currentRoute.startsWith("/html-writer")
                   ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
@@ -1988,7 +1988,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ) : (
                   <FluentHtmlWriterIcon className="w-5 h-5 shrink-0 text-black dark:text-white" />
                 )}
-                <span className="truncate text-[13.5px]">HTML Writer</span>
+                <span className="truncate text-[13.5px]">HTML Playground</span>
               </div>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-white font-medium">
                 WinUI 3
@@ -2054,8 +2054,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* 7. Discord */}
-          <div className="w-full">
+          {/* Discord app shortcut removed. */}
+          <div className="hidden">
             <button
               type="button"
               id={isMobile ? "mobile-nav-discord" : "sidebar-nav-discord"}
@@ -2417,10 +2417,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </button>
 
-                {/* 7. Screenbox Icon */}
+                {/* Screenbox is no longer available from the sidebar. */}
                 <button
                   type="button"
                   id="sidebar-collapsed-screenbox"
+                  className="hidden"
                   draggable
                   onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "screenbox" })}
                   data-nav-active={
@@ -2609,7 +2610,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => handleNavClick("/notepad")}
                   onMouseEnter={(e) => showTooltip("Slateboard", e)}
                   onMouseLeave={hideTooltip}
-                  aria-label="Slateboard"
+                  aria-label="Notes"
                   className={`sidebar-nav-item w-10 h-[34px] rounded-[6px] shrink-0 flex items-center justify-center relative transition-colors cursor-pointer ${
                     currentRoute === "/notepad" || currentRoute.startsWith("/notepad")
                       ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
@@ -2637,7 +2638,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => handleNavClick("/html-writer")}
                   onMouseEnter={(e) => showTooltip("HTML Writer", e)}
                   onMouseLeave={hideTooltip}
-                  aria-label="HTML Writer"
+                  aria-label="HTML Playground"
                   className={`sidebar-nav-item w-10 h-[34px] rounded-[6px] shrink-0 flex items-center justify-center relative transition-colors cursor-pointer ${
                     currentRoute === "/html-writer" || currentRoute.startsWith("/html-writer")
                       ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
@@ -2702,10 +2703,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </button>
 
-                {/* 10. Discord Icon */}
+                {/* Discord app shortcut removed. */}
                 <button
                   type="button"
                   id="sidebar-collapsed-discord"
+                  className="hidden"
                   onClick={() =>
                     window.open("https://discord.gg/wcdjaDDayK", "_blank", "noopener,noreferrer")
                   }

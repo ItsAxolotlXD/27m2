@@ -52,7 +52,7 @@ const DOCK_TABS: TabItem[] = [
   },
   {
     id: "dock-tv",
-    label: "Watch",
+    label: "TV",
     route: "/live-tv",
     image: "/assets/aistudio/image_d7edf937.png",
     icon: FluentLiveTvIcon,
@@ -285,10 +285,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     const isWatchTab = item.id === "dock-tv";
     const isSearchTab = item.id === "dock-search" || item.id === "dock-spotlight-btn";
     const iconSizeClasses = isWatchTab
-      ? "w-[24px] h-[24px] sm:w-[26.5px] sm:h-[26.5px]"
+      ? "w-[42px] h-[42px] sm:w-[46px] sm:h-[46px]"
       : isSearchTab
-        ? "w-[24px] h-[24px] sm:w-[26.5px] sm:h-[26.5px]"
-        : "w-[28px] h-[28px] sm:w-[31px] sm:h-[31px]";
+        ? "w-[42px] h-[42px] sm:w-[46px] sm:h-[46px]"
+        : "w-[46px] h-[46px] sm:w-[50px] sm:h-[50px]";
 
     const spinClass = item.id === "dock-settings" ? "settings-spin-icon" : "";
 
@@ -384,12 +384,12 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                   ? `rgba(255, 255, 255, ${currentOpacity / 100})`
                   : undefined,
               }}
-              className="floaty-bar floaty-bar__surface h-[56px] sm:h-[58px] w-[336px] sm:w-[396px] max-w-[calc(100vw-20px)] flex items-center justify-between gap-1 px-2 rounded-xl shadow-[0_8px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.36)] select-none pointer-events-auto overflow-hidden bg-white dark:bg-[#2c2c2c] border border-[#e5e5e5] dark:border-[#3e3e3e] text-[#1b1b1b] dark:text-[#f3f3f3]"
+              className="floaty-bar floaty-bar__surface h-[72px] sm:h-[76px] w-[340px] sm:w-[380px] max-w-[calc(100vw-20px)] flex items-center justify-between gap-0 px-1 rounded-xl shadow-[0_8px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.36)] select-none pointer-events-auto overflow-hidden bg-white dark:bg-[#2c2c2c] border border-[#e5e5e5] dark:border-[#3e3e3e] text-[#1b1b1b] dark:text-[#f3f3f3]"
               aria-label="Tab View"
             >
               <div
                 id="floaty-bar-tabs-container"
-                className="floaty-bar__items w-full h-full relative z-30 overflow-hidden flex items-center justify-between gap-0.5 sm:gap-1 px-0.5 shrink-0 whitespace-nowrap"
+                className="floaty-bar__items w-full h-full relative z-30 overflow-hidden flex items-center justify-between gap-0 px-0 shrink-0 whitespace-nowrap"
               >
                 {DOCK_TABS.map((item) => {
                   const active = currentActiveId === item.id;
@@ -408,7 +408,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                       onMouseEnter={() => setHoveredId(item.id)}
                       onMouseLeave={() => setHoveredId(null)}
                       onClick={() => handleTabClick(item)}
-                      className={`floaty-bar__item relative flex-1 h-[48px] sm:h-[52px] min-w-0 px-0.5 sm:px-1 rounded-full flex flex-col items-center justify-center cursor-default transition-all duration-150 outline-none select-none shrink-0 ${
+                      className={`floaty-bar__item relative flex-1 h-[60px] sm:h-[64px] min-w-0 px-0 rounded-full flex flex-col items-center justify-center cursor-default transition-all duration-150 outline-none select-none shrink-0 ${
                         active
                           ? "is-active text-white z-20"
                           : isSelectedOrHovered
@@ -441,7 +441,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                         </motion.div>
                       )}
                       <div className="relative z-10 flex flex-col items-center justify-center w-full">
-                        <div className="w-full h-[27px] sm:h-[29px] flex items-center justify-center shrink-0 relative">
+                        <div className="w-full h-[46px] sm:h-[50px] flex items-center justify-center shrink-0 relative">
                           {renderTabIcon(item, active, isSelectedOrHovered)}
                           {item.id === "dock-search" && !!searchQuery?.trim() && (
                             <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-[#4cc2ff] ring-1.5 ring-black/40 shadow-sm" />

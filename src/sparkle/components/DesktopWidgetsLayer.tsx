@@ -816,7 +816,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                 ? [
                     {
                       id: "desk-widget-open-slateboard",
-                      label: "Open in Slateboard",
+                      label: "Open in Notes",
                       icon: <Fluent3DNotepadIcon className="w-4 h-4" />,
                       onSelect: () => {
                         const { id: noteId, text } = getActiveNotesWidgetPlainText();

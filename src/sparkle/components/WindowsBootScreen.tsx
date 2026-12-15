@@ -67,7 +67,12 @@ export const WindowsBootScreen: React.FC<WindowsBootScreenProps> = ({
         </div>
 
         <div className="boot-screen-ring flex flex-col items-center justify-center gap-3 text-center px-4">
-          <SpinningRing size={ringSize} strokeWidth={4} ariaLabel="Starting Sodium" />
+          <SpinningRing
+            size={ringSize}
+            strokeWidth={4}
+            ariaLabel="Starting Sodium"
+            gifSrc="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Windows-loading-cargando-8ym4NtlEyLZ0JvqQtTys4tpdieYaS7.gif"
+          />
         </div>
       </div>
     </div>

@@ -677,7 +677,7 @@ export const NotesApp: React.FC<NotesAppProps> = ({
                         <div className="size-4 sm:size-4.5 flex items-center justify-center">
                           <img
                             src={NOTE_ICON_URL}
-                            alt="Slateboard"
+                            alt="Notes"
                             referrerPolicy="no-referrer"
                             loading="lazy"
                             className="size-full object-contain filter drop-shadow-xs"
@@ -711,7 +711,7 @@ export const NotesApp: React.FC<NotesAppProps> = ({
                         <div className="shrink-0 flex items-center justify-center bg-transparent">
                           <img
                             src={NOTE_ICON_URL}
-                            alt="Slateboard"
+                            alt="Notes"
                             referrerPolicy="no-referrer"
                             loading="lazy"
                             className="size-10 sm:size-11 object-contain filter drop-shadow-sm group-hover/thumb:scale-105 transition-transform"

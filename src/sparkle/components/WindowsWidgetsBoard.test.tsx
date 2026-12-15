@@ -111,7 +111,7 @@ describe("WindowsWidgetsBoard macOS-style widgets pane", () => {
     }
   });
 
-  it("lets users write basic plain-text notes inside the Notes widget and open them in Slateboard via right-click menu", () => {
+  it("lets users write basic plain-text notes inside the Notes widget and open them in Notes via right-click menu", () => {
     const onLaunchRoute = vi.fn();
     const onClose = vi.fn();
     render(
@@ -148,13 +148,13 @@ describe("WindowsWidgetsBoard macOS-style widgets pane", () => {
     expect(savedNotes[0]?.content).toContain("Milk");
     expect(savedNotes[0]?.content).toContain("Coffee beans");
 
-    // Right-click Notes -> Open in Slateboard
+    // Right-click Notes -> Open in Notes
     fireEvent.contextMenu(notesCard, { clientX: 120, clientY: 360 });
     const menu = getActiveContextMenu();
-    const openSlateboardItem = within(menu).getByRole("menuitem", {
-      name: /Open in Slateboard/i,
+    const openNotesItem = within(menu).getByRole("menuitem", {
+      name: /Open in Notes/i,
     });
-    fireEvent.click(openSlateboardItem);
+    fireEvent.click(openNotesItem);
 
     const pendingOpen = JSON.parse(localStorage.getItem("sparkle_notepad_open_entry_v1") || "{}");
     expect(pendingOpen.name).toBe("Quick Note.txt");
@@ -373,7 +373,7 @@ describe("WindowsWidgetsBoard macOS-style widgets pane", () => {
     expect(digitalFace.textContent).toMatch(/\d{1,2}:\d{2}/);
   });
 
-  it("opens a right-click context menu on widgets in the pane with Move to top, Pin to desktop, Resize, Slateboard, and Unpin without closing the board", () => {
+  it("opens a right-click context menu on widgets in the pane with Move to top, Pin to desktop, Resize, Notes, and Unpin without closing the board", () => {
     const onClose = vi.fn();
     const onLaunchRoute = vi.fn();
     render(
@@ -414,10 +414,10 @@ describe("WindowsWidgetsBoard macOS-style widgets pane", () => {
     expect(tipsCard.getAttribute("data-widget-size")).toBe("wide");
     expect(onClose).not.toHaveBeenCalled();
 
-    // Right-click Notes widget -> Open in Slateboard
+    // Right-click Notes widget -> Open in Notes
     fireEvent.contextMenu(notesCard, { clientX: 120, clientY: 360 });
     fireEvent.click(
-      within(getActiveContextMenu()).getByRole("menuitem", { name: "Open in Slateboard" }),
+      within(getActiveContextMenu()).getByRole("menuitem", { name: "Open in Notes" }),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onLaunchRoute).toHaveBeenCalledWith("/notepad");
