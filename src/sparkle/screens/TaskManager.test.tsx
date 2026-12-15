@@ -18,10 +18,10 @@ describe("TaskManager", () => {
     taskManagerStore.resetPrefs();
   });
 
-  it("registers Task Manager in Start menu, icons, single-instance rules, and WinUI 3 sidebar", () => {
+  it("registers Task Monitor in Start menu, icons, single-instance rules, and WinUI 3 sidebar", () => {
     const entry = START_APPS.find((app) => app.id === "app-task-manager");
     expect(entry).toBeDefined();
-    expect(entry?.label).toBe("Task Manager");
+    expect(entry?.label).toBe("Task Monitor");
     expect(entry?.route).toBe("/task-manager");
     expect(entry?.legacyHidden).toBeFalsy();
 
@@ -35,7 +35,7 @@ describe("TaskManager", () => {
       <WindowAppSidebar
         currentRoute="/task-manager"
         routeState={{ appSection: "processes" }}
-        appTitle="Task Manager"
+        appTitle="Task Monitor"
         navigate={navSpy}
         isCompactWindow={false}
         isCollapsed={false}
@@ -66,8 +66,8 @@ describe("TaskManager", () => {
 
     taskManagerStore.syncOsState({
       tabs: [
-        { id: "tab-slate", title: "Slateboard", route: "/notepad" },
-        { id: "tab-taskmgr", title: "Task Manager", route: "/task-manager" },
+        { id: "tab-slate", title: "Notes", route: "/notepad" },
+        { id: "tab-taskmgr", title: "Task Monitor", route: "/task-manager" },
       ],
       activeTabId: "tab-taskmgr",
       windowStates: {
@@ -82,7 +82,7 @@ describe("TaskManager", () => {
     const navSpy = vi.fn();
     render(<TaskManager navigate={navSpy} />);
 
-    const slateRowText = screen.getByText(/Slateboard \(2\)/i);
+    const slateRowText = screen.getByText(/Notes \(2\)/i);
     expect(slateRowText).toBeInTheDocument();
 
     // Open View menu and verify menu items render without errors
@@ -108,7 +108,7 @@ describe("TaskManager", () => {
   it("supports Run new task modal, Startup apps toggling, and Services controls", async () => {
     const onLaunchRoute = vi.fn();
     taskManagerStore.syncOsState({
-      tabs: [{ id: "tab-taskmgr", title: "Task Manager", route: "/task-manager" }],
+      tabs: [{ id: "tab-taskmgr", title: "Task Monitor", route: "/task-manager" }],
       activeTabId: "tab-taskmgr",
       onLaunchRoute,
     });
@@ -165,7 +165,7 @@ describe("TaskManager", () => {
     fireEvent.click(heatMapCheck);
     expect(heatMapCheck).toHaveAttribute("aria-checked", String(!prevChecked));
 
-    fireEvent.click(screen.getByRole("button", { name: /Task Manager\s*Version: 27M2/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Task Monitor\s*Version: 27M2/i }));
     expect(screen.getByRole("button", { name: "Open Preferences" })).toBeInTheDocument();
   });
 });

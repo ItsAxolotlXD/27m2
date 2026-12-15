@@ -133,7 +133,12 @@ export const WindowsPowerTransitionScreen: React.FC<WindowsPowerTransitionScreen
             className="flex flex-row items-center justify-center gap-3.5 px-6"
           >
             <div className="power-transition-ring flex items-center justify-center shrink-0">
-              <SpinningRing size={ringSize} strokeWidth={4} ariaLabel={label} />
+              <SpinningRing
+                size={ringSize}
+                strokeWidth={4}
+                ariaLabel={label}
+                gifSrc="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Windows-loading-cargando-8ym4NtlEyLZ0JvqQtTys4tpdieYaS7.gif"
+              />
             </div>
             <div className="text-[20px] sm:text-[22px] font-normal tracking-wide text-white leading-tight">
               {label}

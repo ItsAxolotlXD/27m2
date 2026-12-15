@@ -510,7 +510,7 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
     if (base === "/html-writer" || base.startsWith("/html-writer/")) {
       const active = state.appSection || "split";
       return {
-        headerLabel: "HTML Writer",
+        headerLabel: "HTML Playground",
         entries: [
           {
             kind: "item",
@@ -899,7 +899,7 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
       const selectTaskMgrSection = (secId: string) =>
         triggerSection("/task-manager", { appSection: secId });
       return {
-        headerLabel: "Task Manager",
+        headerLabel: "Task Monitor",
         entries: [
           {
             kind: "item",

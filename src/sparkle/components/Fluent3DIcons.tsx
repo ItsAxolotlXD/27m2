@@ -4,7 +4,6 @@ import { useSettings } from "../hooks/useSettings";
 import { Code2, MessageSquare } from "@/sparkle/components/FluentRegularIcons";
 import {
   MacOSArticlesIcon,
-  MacOSCalculatorIcon,
   MacOSCameraIcon,
   MacOSClockIcon,
   MacOSCraftmineIcon,
@@ -1490,10 +1489,6 @@ export const Fluent3DCalculatorIcon: React.FC<Fluent3DIconProps> = ({
   className = "w-5 h-5",
   style,
 }) => {
-  const useFramedIcons = useFramedIconsEnabled();
-  if (useFramedIcons) {
-    return <MacOSCalculatorIcon className={className} style={style} />;
-  }
   return (
     <svg
       viewBox="0 0 32 32"

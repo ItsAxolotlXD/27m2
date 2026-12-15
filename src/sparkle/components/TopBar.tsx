@@ -570,7 +570,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-watch",
-        title: "Watch",
+        title: "TV",
         subtitle: "Switch page",
         keywords: "live tv xem truyền hình trực tuyến watch",
         type: "page",
@@ -633,15 +633,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         onSelect: () => navigate("/notes"),
       },
       {
-        id: "page-screenbox",
-        title: "Screenbox",
-        subtitle: "Switch page",
-        keywords:
-          "screenbox screenbug vlc media player phát video âm thanh stream disc network equalizer open url",
-        type: "page",
-        onSelect: () => navigate("/screenbox"),
-      },
-      {
         id: "page-camera",
         title: "Camera",
         subtitle: "Switch page",
@@ -702,7 +693,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-task-manager",
-        title: "Task Manager",
+        title: "Task Monitor",
         subtitle: "Open",
         keywords:
           "task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
@@ -711,7 +702,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-notepad",
-        title: "Slateboard",
+        title: "Notes",
         subtitle: "Switch page",
         keywords: "slateboard notepad text editor markdown plain text ghi chu winui 3",
         type: "page",
@@ -719,7 +710,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-html-writer",
-        title: "HTML Writer",
+        title: "HTML Playground",
         subtitle: "Switch page",
         keywords: "html writer code editor css js preview winui 3 lập trình web chạy thử html",
         type: "page",
@@ -2252,9 +2243,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                         if (currentRoute.startsWith("/photopea")) return "Search Photopea";
                         if (currentRoute.startsWith("/file-explorer"))
                           return "Search Flow Explorer";
-                        if (currentRoute.startsWith("/notepad")) return "Search Slateboard";
-                        if (currentRoute.startsWith("/task-manager")) return "Search Task Manager";
-                        if (currentRoute.startsWith("/html-writer")) return "Search HTML Writer";
+                        if (currentRoute.startsWith("/notepad")) return "Search Notes";
+                        if (currentRoute.startsWith("/task-manager")) return "Search Task Monitor";
+                        if (currentRoute.startsWith("/html-writer"))
+                          return "Search HTML Playground";
                         if (currentRoute.startsWith("/project-odion")) return "Search Preferences";
                         if (
                           currentRoute.startsWith("/winui-3") ||

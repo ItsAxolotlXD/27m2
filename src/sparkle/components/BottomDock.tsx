@@ -52,7 +52,7 @@ const DOCK_TABS: TabItem[] = [
   },
   {
     id: "dock-tv",
-    label: "Watch",
+    label: "TV",
     route: "/live-tv",
     image: "/assets/aistudio/image_d7edf937.png",
     icon: FluentLiveTvIcon,

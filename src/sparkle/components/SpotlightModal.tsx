@@ -33,7 +33,7 @@ interface SpotlightModalProps {
 
 const CATEGORY_ITEMS = [
   { id: "cat-home", title: "Home", route: "/", icon: FluentHomeIcon, color: "#4cc2ff" },
-  { id: "cat-livetv", title: "Watch", route: "/live-tv", icon: FluentLiveTvIcon, color: "#4cc2ff" },
+  { id: "cat-livetv", title: "TV", route: "/live-tv", icon: FluentLiveTvIcon, color: "#4cc2ff" },
   {
     id: "cat-settings",
     title: "Preferences",

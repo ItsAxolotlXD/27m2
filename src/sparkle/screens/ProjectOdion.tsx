@@ -693,7 +693,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
   const installedWorkspaceQuickApps = useMemo(
     () =>
       [
-        { id: "app-notepad", label: "Slateboard", route: "/notepad" },
+        { id: "app-notepad", label: "Notes", route: "/notepad" },
         { id: "app-html-writer", label: "HTML Writer", route: "/html-writer" },
         { id: "app-notes", label: "Notes", route: "/notes" },
         { id: "app-draws", label: "Ink Canvas", route: "/draws" },
@@ -1855,7 +1855,7 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                     <button
                       type="button"
                       disabled={!uninstallable}
-                      aria-label={`Uninstall ${app.label}`}
+                      aria-label={`Uninstall ${app.label}${app.id === "app-notepad" ? " (text editor)" : ""}`}
                       onClick={() => handleUninstallApp(app.id, app.label, app.route)}
                       style={{
                         backgroundColor: palette.buttonBg,

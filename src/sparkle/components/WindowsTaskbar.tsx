@@ -2139,7 +2139,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
     const aspects: SearchAspectItem[] = [
       {
         id: "page-watch",
-        title: "Watch",
+        title: "TV",
         subtitle: "Open",
         startAppId: "app-watch",
         keywords: "live tv xem truyền hình trực tuyến watch",
@@ -2210,16 +2210,6 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         onSelect: () => onLaunchRoute("/notes"),
       },
       {
-        id: "page-screenbox",
-        title: "Screenbox",
-        subtitle: "Open",
-        startAppId: "app-screenbox",
-        keywords:
-          "screenbox screenbug vlc media player phát video âm thanh stream disc network equalizer open url",
-        type: "page",
-        onSelect: () => onLaunchRoute("/screenbox"),
-      },
-      {
         id: "page-camera",
         title: "Camera",
         subtitle: "Open",
@@ -2278,7 +2268,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-notepad",
-        title: "Slateboard",
+        title: "Notes",
         subtitle: "Open",
         startAppId: "app-notepad",
         keywords: "slateboard notepad text editor markdown plain text ghi chu winui 3",
@@ -2287,7 +2277,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-html-writer",
-        title: "HTML Writer",
+        title: "HTML Playground",
         subtitle: "Open",
         startAppId: "app-html-writer",
         keywords: "html writer code editor css js preview winui 3 viet chay html",
@@ -2315,7 +2305,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-task-manager",
-        title: "Task Manager",
+        title: "Task Monitor",
         subtitle: "Open",
         startAppId: "app-task-manager",
         keywords:
@@ -2645,7 +2635,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "action-new-slateboard",
-        title: "New text document (Slateboard)",
+        title: "New text document (Notes)",
         subtitle: "Direct Action",
         searchCategory: "Actions",
         startAppId: "app-notepad",
@@ -3224,7 +3214,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         return;
       }
       if (preview.kind === "task-manager") {
-        saveToHistory("Task Manager", { subtitle: "Task Manager", type: "page" });
+        saveToHistory("Task Monitor", { subtitle: "Task Monitor", type: "page" });
         onLaunchRoute(preview.route);
         setIsSearchOpen(false);
         setShowAllResults(false);

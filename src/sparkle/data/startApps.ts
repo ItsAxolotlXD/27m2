@@ -34,7 +34,7 @@ export interface StartAppDef {
 export const START_APPS: readonly StartAppDef[] = [
   {
     id: "app-watch",
-    label: "Watch",
+    label: "TV",
     route: "/live-tv",
     keywords: "watch live tv channels truyen hinh",
     category: "Entertainment",
@@ -67,13 +67,6 @@ export const START_APPS: readonly StartAppDef[] = [
     route: "/draws",
     keywords: "ink canvas draws paint ve",
     category: "Creativity",
-  },
-  {
-    id: "app-screenbox",
-    label: "Screenbox",
-    route: "/screenbox",
-    keywords: "screenbox vlc media player video",
-    category: "Entertainment",
   },
   {
     id: "app-camera",
@@ -136,16 +129,16 @@ export const START_APPS: readonly StartAppDef[] = [
   },
   {
     id: "app-notepad",
-    label: "Slateboard",
+    label: "Notes",
     route: "/notepad",
-    keywords: "slateboard notepad text editor markdown plain text ghi chu winui 3",
+    keywords: "notes slateboard notepad text editor markdown plain text ghi chu winui 3",
     category: "Utilities & Tools",
   },
   {
     id: "app-html-writer",
-    label: "HTML Writer",
+    label: "HTML Playground",
     route: "/html-writer",
-    keywords: "html writer code editor css js preview winui 3 viet chay html",
+    keywords: "html playground html writer code editor css js preview winui 3 viet chay html",
     category: "Developer Tools",
   },
   {
@@ -184,13 +177,6 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Other",
   },
   {
-    id: "app-discord",
-    label: "Discord",
-    externalUrl: "https://discord.gg/wcdjaDDayK",
-    keywords: "discord community",
-    category: "Other",
-  },
-  {
     id: "app-project-odion",
     label: "Preferences",
     route: "/project-odion",
@@ -207,10 +193,10 @@ export const START_APPS: readonly StartAppDef[] = [
   },
   {
     id: "app-task-manager",
-    label: "Task Manager",
+    label: "Task Monitor",
     route: "/task-manager",
     keywords:
-      "task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
+      "task monitor task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
     category: "Developer Tools",
   },
   {

@@ -201,8 +201,8 @@ const HTML_TEMPLATES: HtmlTemplate[] = [
 </head>
 <body>
   <section class="card">
-    <div class="badge">HTML Writer • WinUI 3</div>
-    <h1>Xin chào từ HTML Writer</h1>
+    <div class="badge">HTML Playground • WinUI 3</div>
+    <h1>Xin chào từ HTML Playground</h1>
     <p>
       Viết HTML, CSS và JavaScript trực tiếp ở khung bên trái, sau đó nhấn
       <strong>Run</strong> hoặc bật <strong>Auto-Run</strong> để xem kết quả ngay lập tức.
@@ -224,7 +224,7 @@ const HTML_TEMPLATES: HtmlTemplate[] = [
       console.log('Button clicked:', clicks);
     });
     document.getElementById('btnLog').addEventListener('click', () => {
-      console.info('Thông báo mẫu từ trình chạy HTML Writer!');
+      console.info('Thông báo mẫu từ trình chạy HTML Playground!');
     });
   </script>
 </body>
@@ -946,7 +946,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
       prev.map((f) => (f.id === activeFile.id ? { ...f, content: draftCode, updatedAt: now } : f)),
     );
     setLastSavedAt(now);
-    showAppToast(`Đã lưu ${activeFile.name}`, { appName: "HTML Writer" });
+    showAppToast(`Đã lưu ${activeFile.name}`, { appName: "HTML Playground" });
   }, [activeFile, draftCode]);
 
   const updateCursorPosition = useCallback((el: HTMLTextAreaElement) => {
@@ -1042,7 +1042,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
   const handleFormatCode = () => {
     const formatted = formatHtmlCode(draftCode);
     setDraftCode(formatted);
-    showAppToast("Đã định dạng mã HTML", { appName: "HTML Writer" });
+    showAppToast("Đã định dạng mã HTML", { appName: "HTML Playground" });
   };
 
   const handleCopyCode = async () => {
@@ -1050,7 +1050,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
       await navigator.clipboard.writeText(draftCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1800);
-      showAppToast("Đã sao chép mã HTML vào Clipboard", { appName: "HTML Writer" });
+      showAppToast("Đã sao chép mã HTML vào Clipboard", { appName: "HTML Playground" });
     } catch {}
   };
 
@@ -1070,7 +1070,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showAppToast(`Đã tải xuống ${filename}`, { appName: "HTML Writer" });
+    showAppToast(`Đã tải xuống ${filename}`, { appName: "HTML Playground" });
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1087,7 +1087,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
       };
       setFiles((prev) => [newDoc, ...prev]);
       setActiveFileId(newDoc.id);
-      showAppToast(`Đã nhập tệp ${newDoc.name}`, { appName: "HTML Writer" });
+      showAppToast(`Đã nhập tệp ${newDoc.name}`, { appName: "HTML Playground" });
     };
     reader.readAsText(file);
     e.target.value = "";
@@ -1097,7 +1097,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
     setIsTemplatesOpen(false);
     setDraftCode(tpl.content);
     runPreview(tpl.content);
-    showAppToast(`Đã nạp mẫu "${tpl.name}"`, { appName: "HTML Writer" });
+    showAppToast(`Đã nạp mẫu "${tpl.name}"`, { appName: "HTML Playground" });
   };
 
   const handleConfirmFileDialog = () => {
@@ -1118,14 +1118,14 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
       setFiles((prev) => [newDoc, ...prev]);
       setActiveFileId(newDoc.id);
       setIsFilesMenuOpen(false);
-      showAppToast(`Đã tạo ${normalizedName}`, { appName: "HTML Writer" });
+      showAppToast(`Đã tạo ${normalizedName}`, { appName: "HTML Playground" });
     } else if (fileDialogMode === "rename" && activeFile) {
       setFiles((prev) =>
         prev.map((f) =>
           f.id === activeFile.id ? { ...f, name: normalizedName, updatedAt: Date.now() } : f,
         ),
       );
-      showAppToast(`Đã đổi tên thành ${normalizedName}`, { appName: "HTML Writer" });
+      showAppToast(`Đã đổi tên thành ${normalizedName}`, { appName: "HTML Playground" });
     }
     setFileDialogMode(null);
     setFileDialogInput("");
@@ -1143,7 +1143,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
     setFiles((prev) => [newDoc, ...prev]);
     setActiveFileId(newDoc.id);
     setIsFilesMenuOpen(false);
-    showAppToast(`Đã nhân bản thành ${newDoc.name}`, { appName: "HTML Writer" });
+    showAppToast(`Đã nhân bản thành ${newDoc.name}`, { appName: "HTML Playground" });
   };
 
   const handleConfirmDeleteFile = () => {
@@ -1164,7 +1164,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
         setActiveFileId(remaining[0].id);
       }
     }
-    showAppToast(`Đã xóa ${deleteTargetFile.name}`, { appName: "HTML Writer" });
+    showAppToast(`Đã xóa ${deleteTargetFile.name}`, { appName: "HTML Playground" });
     setDeleteTargetFile(null);
   };
 
@@ -1210,7 +1210,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
     setFiles((prev) => [newDoc, ...prev]);
     setActiveFileId(newDoc.id);
     switchSection(viewMode);
-    showAppToast(`Đã tạo tệp từ mẫu "${tpl.name}"`, { appName: "HTML Writer" });
+    showAppToast(`Đã tạo tệp từ mẫu "${tpl.name}"`, { appName: "HTML Playground" });
   };
 
   const isWorkspaceSection =
@@ -1298,7 +1298,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
                       <Fluent3DHtmlWriterIcon className="w-6 h-6 shrink-0" />
                       <div className="hidden sm:flex flex-col leading-tight">
                         <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-white">
-                          HTML Writer
+                          HTML Playground
                         </span>
                         <span className="text-[10.5px] text-[#6b7280] dark:text-[#9ca3af]">
                           WinUI 3 Web Studio
@@ -2221,7 +2221,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
           >
             <div className="w-full max-w-[920px] mx-auto px-5 sm:px-10 py-6 sm:py-8">
               <FeedbackStyleSettings
-                appName="HTML Writer"
+                appName="HTML Playground"
                 versionLabel="Version: 27.27001.0"
                 motionKey="html-writer-settings"
                 sections={[
@@ -2279,7 +2279,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
                     kind: "actions",
                     id: "hw-preferences-actions",
                     title: "Preferences",
-                    description: "Restore HTML Writer editor and preview options to defaults.",
+                    description: "Restore HTML Playground editor and preview options to defaults.",
                     actions: [
                       {
                         id: "hw-reset-settings",
@@ -2291,8 +2291,8 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
                           setWordWrap(false);
                           setIsConsoleOpen(false);
                           setSplitPercent(50);
-                          showAppToast("HTML Writer settings restored to defaults", {
-                            appName: "HTML Writer",
+                          showAppToast("HTML Playground settings restored to defaults", {
+                            appName: "HTML Playground",
                           });
                         },
                       },

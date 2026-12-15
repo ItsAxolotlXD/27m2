@@ -1504,7 +1504,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                               onClose();
                             }}
                             aria-label="Featured Watch"
-                            title={activeWatchChannel?.name || "Watch"}
+                            title={activeWatchChannel?.name || "TV"}
                             data-featured-channel-id={activeWatchChannel?.id || ""}
                             className="group w-full flex flex-col items-center gap-1.5 bg-transparent border-0 outline-none p-0 cursor-pointer text-left"
                           >

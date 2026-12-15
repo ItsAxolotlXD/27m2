@@ -55,11 +55,7 @@ import {
   Fluent3DWeatherIcon,
   Fluent3DWinUI3Icon,
 } from "./Fluent3DIcons";
-import {
-  MacOSComputerGraphic,
-  MacOSFolderGraphic,
-  MacOSRecycleTrashGraphic,
-} from "./MacOSFramedIcons";
+import { MacOSFolderGraphic } from "./MacOSFramedIcons";
 import { WindowsContextMenu, type WindowsContextMenuItem } from "./WindowsContextMenu";
 import {
   addSodiumPayloadToDesktop,
@@ -124,10 +120,26 @@ interface DesktopIconsLayerProps {
   onClearMenus?: () => void;
 }
 
+const ORIGINAL_APP_ICON_IDS = new Set([
+  "app-file-explorer",
+  "app-notes",
+  "app-sodver",
+  "app-feedback",
+  "app-watch",
+  "app-weather",
+  "app-task-manager",
+  "app-sound-memos",
+  "app-notepad",
+  "app-photos",
+  "app-html-writer",
+  "app-project-odion",
+]);
+
 function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
   const cls = "w-full h-full";
   const r = (item.route || "").toLowerCase();
   const id = (item.appId || "").toLowerCase();
+  if (ORIGINAL_APP_ICON_IDS.has(id) && START_APP_ICONS[id]) return START_APP_ICONS[id](cls);
 
   if (id === "app-file-explorer" || r.startsWith("/file-explorer")) {
     return <Fluent3DFileExplorerIcon className={cls} />;
@@ -1066,26 +1078,11 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
     }
 
     if (item.kind === "system-computer") {
-      return settings.framedIcons ? (
-        <MacOSComputerGraphic
-          style={{ width: iconPx, height: iconPx }}
-          className="drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
-        />
-      ) : (
-        <Win11ComputerGraphic sizePx={iconPx} />
-      );
+      return <Win11ComputerGraphic sizePx={iconPx} />;
     }
 
     if (item.kind === "system-recycle-trash") {
-      return settings.framedIcons ? (
-        <MacOSRecycleTrashGraphic
-          isEmpty={recycleTrash.length === 0}
-          style={{ width: iconPx, height: iconPx }}
-          className="drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
-        />
-      ) : (
-        <Win11RecycleTrashGraphic sizePx={iconPx} isEmpty={recycleTrash.length === 0} />
-      );
+      return <Win11RecycleTrashGraphic sizePx={iconPx} isEmpty={recycleTrash.length === 0} />;
     }
 
     if (item.kind === "folder") {

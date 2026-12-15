@@ -31,6 +31,67 @@ import { FluentHomeIcon } from "./FluentIcons";
 
 export type StartAppIconRenderer = (sizeClass?: string) => React.ReactNode;
 
+const ORIGINAL_APP_ICONS: Record<string, { src: string; alt: string }> = {
+  "app-file-explorer": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%283%29-zqxqhJP6fVpiTW92eRYEB6Qe7PxLwj.png",
+    alt: "Flow Explorer",
+  },
+  "app-sodver": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%282%29-1Xp1HUCD966ZRR3weipiQMgFKN1o0u.png",
+    alt: "About Sodium",
+  },
+  "app-feedback": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%284%29-E2LrP01Knw8ddfEARTW3gNXxEngsWv.png",
+    alt: "Feedback",
+  },
+  "app-weather": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/low_res_mercury_weather_GGXkHnRl9h-d06ed2a7da-vdMJ2PdeWG4UQsLvKoB3oeYgTEJDK0.png",
+    alt: "Weather",
+  },
+  "app-watch": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/low_res_Movist_Pro_JnOocZELC1-3f0a247010%281%29-1isFhuXfn32NXBesULOPsvhi1T6vWm.png",
+    alt: "TV",
+  },
+  "app-task-manager": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%285%29-7f8KXDrD9vENu9IKvLwseBJs98LhdV.png",
+    alt: "Task Monitor",
+  },
+  "app-sound-memos": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%286%29-g2Vc7fNBPSeZJdn9iJOf4eOhYqBaRs.png",
+    alt: "Sound Memos",
+  },
+  "app-notepad": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%287%29-G2RtI0YoyF7LWrf3jTxxRw6DtllvE3.png",
+    alt: "Notes",
+  },
+  "app-photos": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%289%29-VqQSHOFwvcM2cNyR0zJDp82zEXuv6A.png",
+    alt: "Photos",
+  },
+  "app-html-writer": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%2810%29-1TWJ3vcodr53V5DhZjB5McOLWBPeyx.png",
+    alt: "HTML Playground",
+  },
+  "app-project-odion": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%288%29-dylJvpqU8vyEKzYm6vMC6yUdAgx6OC.png",
+    alt: "Preferences",
+  },
+};
+
+const originalAppIcon =
+  (appId: string): StartAppIconRenderer =>
+  (sizeClass = "w-8 h-8") => {
+    const { src, alt } = ORIGINAL_APP_ICONS[appId];
+    return (
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        className={`fluent-3d-app-icon ${sizeClass} shrink-0 object-contain`}
+      />
+    );
+  };
+
 const AdaptiveAppIcon: React.FC<{
   legacySrc: string;
   alt: string;
@@ -93,18 +154,14 @@ const appImageIcon =
   );
 
 export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
-  "app-watch": (cls = "w-8 h-8") => <Fluent3DWatchPreviewIcon className={cls} />,
-  "app-photos": (cls = "w-8 h-8") => <Fluent3DPhotosIcon className={cls} />,
+  "app-watch": originalAppIcon("app-watch"),
+  "app-photos": originalAppIcon("app-photos"),
   "app-gallery": appImageIcon(
     "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-TnqrgXOfnDg1aPlJr3i2qlHcw75dZC.png",
     "Photos (Legacy)",
     (cls) => <Fluent3DGalleryIcon className={cls} />,
   ),
-  "app-notes": appImageIcon(
-    "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-AthSjl2Q87IEHjfIyfr3mwB41ko0Pd.png",
-    "Notes",
-    (cls) => <Fluent3DNotesIcon className={cls} />,
-  ),
+  "app-notes": originalAppIcon("app-notepad"),
   "app-draws": appImageIcon(
     "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-hURcXa7yZPxSQsqoDzdGzSohclQ4mk.png",
     "Ink Canvas",
@@ -117,18 +174,18 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   ),
   "app-camera": (cls = "w-8 h-8") => <Fluent3DCameraIcon className={cls} />,
   "app-calculator": (cls = "w-8 h-8") => <Fluent3DCalculatorIcon className={cls} />,
-  "app-weather": (cls = "w-8 h-8") => <Fluent3DWeatherIcon className={cls} />,
+  "app-weather": originalAppIcon("app-weather"),
   "app-clock": (cls = "w-8 h-8") => <Fluent3DClockIcon className={cls} />,
-  "app-sound-memos": (cls = "w-8 h-8") => <Fluent3DSoundMemosIcon className={cls} />,
+  "app-sound-memos": originalAppIcon("app-sound-memos"),
   "app-craftmine": (cls = "w-8 h-8") => <Fluent3DCraftmineIcon className={cls} />,
   "app-photopea": appImageIcon(
     "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-liT43Z2X1KHycJisfOT0yIzYRTUIZy.png",
     "Photopea",
     (cls) => <Fluent3DPhotopeaIcon className={cls} />,
   ),
-  "app-file-explorer": (cls = "w-8 h-8") => <Fluent3DFileExplorerIcon className={cls} />,
-  "app-notepad": (cls = "w-8 h-8") => <Fluent3DNotepadIcon className={cls} />,
-  "app-html-writer": (cls = "w-8 h-8") => <Fluent3DHtmlWriterIcon className={cls} />,
+  "app-file-explorer": originalAppIcon("app-file-explorer"),
+  "app-notepad": originalAppIcon("app-notepad"),
+  "app-html-writer": originalAppIcon("app-html-writer"),
   "app-channels": (cls = "w-7 h-7") => (
     <TintedAppTileIcon
       sizeClass={cls}
@@ -147,9 +204,8 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   ),
   "app-winui3": (cls = "w-7 h-7") => <Fluent3DWinUI3Icon className={cls} />,
   "app-search": (cls = "w-8 h-8") => <Fluent3DFolderSearchIcon className={cls} />,
-  "app-feedback": (cls = "w-8 h-8") => <Fluent3DFeedbackIcon className={cls} />,
-  "app-discord": (cls = "w-8 h-8") => <Fluent3DDiscordIcon className={cls} />,
-  "app-project-odion": (cls = "w-8 h-8") => <Fluent3DProjectOdionIcon className={cls} />,
+  "app-feedback": originalAppIcon("app-feedback"),
+  "app-project-odion": originalAppIcon("app-project-odion"),
   "app-insider": (cls = "w-7 h-7") => (
     <TintedAppTileIcon
       sizeClass={cls}
@@ -158,9 +214,9 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
       Icon={FlaskConical}
     />
   ),
-  "app-sodver": (cls = "w-8 h-8") => <Fluent3DSodverIcon className={cls} />,
+  "app-sodver": originalAppIcon("app-sodver"),
   "app-screensight": (cls = "w-8 h-8") => <Fluent3DScreensightIcon className={cls} />,
-  "app-task-manager": (cls = "w-8 h-8") => <Fluent3DTaskManagerIcon className={cls} />,
+  "app-task-manager": originalAppIcon("app-task-manager"),
   "app-add-widgets": (cls = "w-7 h-7") => (
     <TintedAppTileIcon
       sizeClass={cls}

@@ -219,7 +219,9 @@ describe("ProjectOdion", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apps and Features" }));
     expect(await screen.findByRole("heading", { name: "Apps and Features" })).toBeTruthy();
 
-    const uninstallNotepad = await screen.findByRole("button", { name: "Uninstall Slateboard" });
+    const uninstallNotepad = await screen.findByRole("button", {
+      name: "Uninstall Notes (text editor)",
+    });
     expect(uninstallNotepad).toBeTruthy();
 
     const uninstallOdion = screen.getByRole("button", {
@@ -888,6 +890,7 @@ describe("ProjectOdion", () => {
       "Dockbar Magnification",
       "DreamScene",
       "Reimagined Dockbar Behavior",
+      "Framed Icons",
     ]);
 
     for (const feature of expectedInsiderFeatures) {

@@ -604,7 +604,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
         },
         {
           id: "tools-taskmgr",
-          label: "Task Manager",
+          label: "Task Monitor",
           icon: <Activity className="w-4 h-4" />,
           onSelect: () => onLaunchRoute("/task-manager"),
         },

@@ -364,8 +364,8 @@ const TaskManagerPreviewCard: React.FC<{
             e.stopPropagation();
             onExecuteCta(preview);
           }}
-          title="Open Task Manager"
-          aria-label="Open Task Manager"
+          title="Open Task Monitor"
+          aria-label="Open Task Monitor"
           className="w-7 h-7 rounded-[6px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-black/65 dark:text-white/75 cursor-pointer border-none bg-transparent shrink-0"
         >
           <ExternalLink className="w-3.5 h-3.5" />

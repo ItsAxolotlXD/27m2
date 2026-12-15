@@ -151,7 +151,7 @@ import {
 export function getRouteTitle(route: string, channel?: Channel): string {
   if (route === "/" || route === "/home" || route === "/home-preview") return "Home";
   if (route.startsWith("/live-tv") || route.startsWith("/watch")) {
-    return channel?.name ? channel.name : "Watch";
+    return channel?.name ? channel.name : "TV";
   }
   if (route.startsWith("/photos")) return "Photos";
   if (route.startsWith("/gallery")) return "Photos (Legacy)";
@@ -163,8 +163,8 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/camera")) return "Camera";
   if (route.startsWith("/settings")) return "Preferences";
   if (route.startsWith("/winui-3") || route.startsWith("/winui")) return "WinUI 3";
-  if (route.startsWith("/notepad")) return "Slateboard";
-  if (route.startsWith("/html-writer")) return "HTML Writer";
+  if (route.startsWith("/notepad")) return "Notes";
+  if (route.startsWith("/html-writer")) return "HTML Playground";
   if (route.startsWith("/pc-settings")) return "Preferences";
   if (route.startsWith("/file-explorer")) return "Flow Explorer";
   if (route.startsWith("/calculator")) return "Calculator";
@@ -172,7 +172,7 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/clock")) return "Calendar and Clock";
   if (route.startsWith("/sound-memos")) return "Sound Memos";
   if (route.startsWith("/screensight")) return "Screensight";
-  if (route.startsWith("/task-manager")) return "Task Manager";
+  if (route.startsWith("/task-manager")) return "Task Monitor";
   if (route.startsWith("/project-odion")) return "Preferences";
   if (route.startsWith("/feedback")) return "Feedback";
   if (route.startsWith("/channels")) return "Channels";
