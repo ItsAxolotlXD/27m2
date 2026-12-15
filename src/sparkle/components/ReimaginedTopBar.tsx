@@ -823,14 +823,14 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
             >
               <span
                 id="windows-taskbar-weather-sun"
-                className="w-[20px] h-[20px] shrink-0 flex items-center justify-center"
+                className="w-[23px] h-[23px] shrink-0 flex items-center justify-center"
               >
                 <TaskbarWeatherIcon
                   temp={activeCityWeather.temp}
                   condition={activeCityWeather.condition}
                   weatherCode={activeCityWeather.weatherCode}
                   isDay={activeCityWeather.isDay}
-                  className="w-[20px] h-[20px]"
+                  className="w-[23px] h-[23px]"
                 />
               </span>
               {showMenuWidgetsDetails && (

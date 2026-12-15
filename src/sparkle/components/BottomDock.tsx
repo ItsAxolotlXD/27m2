@@ -285,10 +285,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     const isWatchTab = item.id === "dock-tv";
     const isSearchTab = item.id === "dock-search" || item.id === "dock-spotlight-btn";
     const iconSizeClasses = isWatchTab
-      ? "w-[24px] h-[24px] sm:w-[26.5px] sm:h-[26.5px]"
+      ? "w-[27px] h-[27px] sm:w-[30px] sm:h-[30px]"
       : isSearchTab
-        ? "w-[24px] h-[24px] sm:w-[26.5px] sm:h-[26.5px]"
-        : "w-[28px] h-[28px] sm:w-[31px] sm:h-[31px]";
+        ? "w-[27px] h-[27px] sm:w-[30px] sm:h-[30px]"
+        : "w-[32px] h-[32px] sm:w-[36px] sm:h-[36px]";
 
     const spinClass = item.id === "dock-settings" ? "settings-spin-icon" : "";
 
@@ -441,7 +441,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                         </motion.div>
                       )}
                       <div className="relative z-10 flex flex-col items-center justify-center w-full">
-                        <div className="w-full h-[27px] sm:h-[29px] flex items-center justify-center shrink-0 relative">
+                        <div className="w-full h-[34px] sm:h-[37px] flex items-center justify-center shrink-0 relative">
                           {renderTabIcon(item, active, isSelectedOrHovered)}
                           {item.id === "dock-search" && !!searchQuery?.trim() && (
                             <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-[#4cc2ff] ring-1.5 ring-black/40 shadow-sm" />

@@ -1168,8 +1168,8 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                                     onContextMenu={(e) => openAppContextMenu(e, app)}
                                     className="w-full h-[36px] px-2.5 rounded-[8px] flex items-center gap-3 hover:bg-white/75 dark:hover:bg-white/[0.08] active:scale-[0.99] transition-all cursor-pointer text-left border-none bg-transparent"
                                   >
-                                    <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                                      {app.renderIcon("w-5 h-5")}
+                                    <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                                      {app.renderIcon("w-6 h-6")}
                                     </div>
                                     <span className="text-[12.5px] font-normal truncate">
                                       {app.label}
@@ -1225,8 +1225,8 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                                           }}
                                           className="w-full h-[34px] px-2.5 rounded-[6px] flex items-center gap-2.5 hover:bg-white/75 dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left border-none bg-transparent"
                                         >
-                                          <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                                            {app.renderIcon("w-5 h-5")}
+                                          <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                                  {app.renderIcon("w-7 h-7")}
                                           </div>
                                           <span className="text-[12.5px] font-normal truncate">
                                             {app.label}
@@ -1450,13 +1450,13 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                                   <span className="absolute right-0 top-2 bottom-2 w-[3px] rounded-full bg-[#0078d4] dark:bg-[#4cc2ff] pointer-events-none" />
                                 )}
                                 <div
-                                  className={`w-9 h-9 flex items-center justify-center transition-transform ${
+                                  className={`w-11 h-11 flex items-center justify-center transition-transform ${
                                     activeDrop === "merge"
                                       ? "scale-90 rounded-[8px] bg-black/[0.08] dark:bg-white/[0.14] p-1"
                                       : "group-hover:scale-105"
                                   }`}
                                 >
-                                  {app.renderIcon("w-8 h-8")}
+                                  {app.renderIcon("w-10 h-10")}
                                 </div>
                                 <span className="text-[11px] font-normal text-center leading-tight line-clamp-1 max-w-full">
                                   {app.label}
@@ -1478,9 +1478,9 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                               {companionCollectionApps.map((app) => (
                                 <div
                                   key={app.id}
-                                  className="w-7 h-7 flex items-center justify-center group-hover:scale-105 transition-transform"
+                                  className="w-8 h-8 flex items-center justify-center group-hover:scale-105 transition-transform"
                                 >
-                                  {app.renderIcon("w-6 h-6")}
+                                  {app.renderIcon("w-7 h-7")}
                                 </div>
                               ))}
                               <span className="text-[11.5px] font-semibold text-black/65 dark:text-white/70 tabular-nums">

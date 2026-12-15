@@ -192,7 +192,7 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
       return {
         cellWidth: 112,
         cellHeight: 118,
-        iconSize: 68,
+        iconSize: 56,
         padLeft: 14,
         padTop: 14,
         padRight: 14,
@@ -202,7 +202,7 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
       return {
         cellWidth: 78,
         cellHeight: 84,
-        iconSize: 40,
+        iconSize: 32,
         padLeft: 12,
         padTop: 12,
         padRight: 12,
@@ -213,7 +213,7 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
       return {
         cellWidth: 94,
         cellHeight: 102,
-        iconSize: 56,
+        iconSize: 44,
         padLeft: 14,
         padTop: 14,
         padRight: 14,
