@@ -12767,6 +12767,67 @@ html.updated-fluent-icons .fluent-3d-app-icon {
   scale: 1.13;
 }
 
+/* FramedIcons velocity: full-bleed macOS/iOS-style squircle (~20px max corner radius) + slight icon enlargement */
+html.framed-icons .fluent-3d-app-icon--full,
+html.framed-icons .fluent-3d-app-icon--winui3,
+html.framed-icons .framed-dock-icon--start {
+  box-sizing: border-box !important;
+  border-radius: min(22.5%, 20px) !important;
+  overflow: hidden !important;
+  scale: 1.2;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.36),
+    0 1px 2px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: scale 0.16s ease, box-shadow 0.16s ease;
+}
+
+html.framed-icons.light-mode .fluent-3d-app-icon--full,
+html.framed-icons.light-mode .fluent-3d-app-icon--winui3,
+html.framed-icons.light-mode .framed-dock-icon--start {
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.18),
+    0 1px 2px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html.framed-icons.updated-fluent-icons .fluent-3d-app-icon--full,
+html.framed-icons.updated-fluent-icons .fluent-3d-app-icon--winui3 {
+  scale: 1.22;
+}
+
+html.framed-icons .fluent-3d-app-icon--full {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+html.framed-icons .fluent-3d-app-icon--winui3 {
+  padding: 11% !important;
+  background: linear-gradient(145deg, #4f46e5 0%, #312e81 55%, #1e1b4b 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+html.framed-icons .framed-dock-icon--start {
+  padding: 11% !important;
+  background: linear-gradient(145deg, #38bdf8 0%, #0284c7 52%, #1e3a8a 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+}
+
+html.framed-icons .w-3\.5.overflow-hidden .fluent-3d-app-icon,
+html.framed-icons .w-4.overflow-hidden .fluent-3d-app-icon {
+  scale: 0.96;
+}
+
+html.framed-icons .fluent-3d-app-icon .fluent-3d-app-icon {
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  scale: 1 !important;
+}
+
 /* Screensight Find on screen box (#E1E1E1 in light mode, 10% white in dark mode) & backgroundless/underline-free input + placeholder */
 #screensight-find-box,
 #screensight-find-box:hover,

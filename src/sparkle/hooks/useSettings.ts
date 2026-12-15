@@ -94,6 +94,8 @@ export interface SystemSettings {
   winUIDropdownMenusVersion?: number;
   updatedFluentIcons: boolean;
   updatedFluentIconsVersion?: number;
+  framedIcons: boolean;
+  framedIconsVersion?: number;
   naturalLanguageSearchIndex: boolean;
   naturalLanguageSearchIndexVersion?: number;
   dynamicSearchPreviews: boolean;
@@ -228,6 +230,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   winUIDropdownMenusVersion: 2,
   updatedFluentIcons: true,
   updatedFluentIconsVersion: 2,
+  framedIcons: false,
+  framedIconsVersion: 1,
   naturalLanguageSearchIndex: true,
   naturalLanguageSearchIndexVersion: 1,
   dynamicSearchPreviews: true,
@@ -559,6 +563,11 @@ export const getStoredSettings = (): SystemSettings => {
               : true
             : true,
         updatedFluentIconsVersion: 2,
+        framedIcons:
+          parsed.framedIconsVersion === 1 && typeof parsed.framedIcons === "boolean"
+            ? parsed.framedIcons
+            : DEFAULT_SETTINGS.framedIcons,
+        framedIconsVersion: 1,
         naturalLanguageSearchIndex:
           parsed.naturalLanguageSearchIndexVersion === 1
             ? typeof parsed.naturalLanguageSearchIndex === "boolean"
@@ -854,6 +863,11 @@ export const applySystemSettings = (settings: SystemSettings) => {
   document.documentElement.classList.toggle("updated-fluent-icons", isUpdatedFluentIcons);
   document.body?.classList.toggle("updated-fluent-icons", isUpdatedFluentIcons);
   document.documentElement.dataset.updatedFluentIcons = String(isUpdatedFluentIcons);
+
+  const isFramedIcons = Boolean(settings.framedIcons);
+  document.documentElement.classList.toggle("framed-icons", isFramedIcons);
+  document.body?.classList.toggle("framed-icons", isFramedIcons);
+  document.documentElement.dataset.framedIcons = String(isFramedIcons);
 
   document.documentElement.dataset.naturalLanguageSearchIndex = String(
     settings.naturalLanguageSearchIndex !== false,
@@ -1292,6 +1306,7 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
     discoverFunctionalVersion: 2,
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
+    framedIconsVersion: 1,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,
@@ -1398,6 +1413,7 @@ export const updateMultipleSettings = (newSettings: Partial<SystemSettings>) => 
     discoverFunctionalVersion: 2,
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
+    framedIconsVersion: 1,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,

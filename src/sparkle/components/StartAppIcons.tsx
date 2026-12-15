@@ -38,10 +38,48 @@ const AdaptiveAppIcon: React.FC<{
   renderUpdated: (cls: string) => React.ReactNode;
 }> = ({ legacySrc, alt, sizeClass, renderUpdated }) => {
   const { settings } = useSettings();
-  if (settings.updatedFluentIcons) {
+  if (settings.updatedFluentIcons || settings.framedIcons) {
     return <>{renderUpdated(sizeClass)}</>;
   }
-  return <img src={legacySrc} alt={alt} className={`${sizeClass} object-contain`} />;
+  return (
+    <img src={legacySrc} alt={alt} className={`fluent-3d-app-icon ${sizeClass} object-contain`} />
+  );
+};
+
+const TintedAppTileIcon: React.FC<{
+  sizeClass: string;
+  defaultClassName: string;
+  framedGradientClassName: string;
+  iconSizeClassName?: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}> = ({
+  sizeClass,
+  defaultClassName,
+  framedGradientClassName,
+  iconSizeClassName = "w-[64%] h-[64%]",
+  Icon,
+}) => {
+  const { settings } = useSettings();
+  if (settings.framedIcons) {
+    return (
+      <div
+        className={`fluent-3d-app-icon fluent-3d-app-icon--full ${sizeClass} ${framedGradientClassName} relative overflow-hidden flex items-center justify-center text-white`}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/28 to-transparent"
+        />
+        <Icon className="w-[56%] h-[56%] relative z-[1] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.32)]" />
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`fluent-3d-app-icon fluent-3d-app-icon--tinted-tile ${sizeClass} rounded-[24%] ${defaultClassName} flex items-center justify-center`}
+    >
+      <Icon className={iconSizeClassName} />
+    </div>
+  );
 };
 
 const appImageIcon =
@@ -92,18 +130,20 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   "app-notepad": (cls = "w-8 h-8") => <Fluent3DNotepadIcon className={cls} />,
   "app-html-writer": (cls = "w-8 h-8") => <Fluent3DHtmlWriterIcon className={cls} />,
   "app-channels": (cls = "w-7 h-7") => (
-    <div
-      className={`fluent-3d-app-icon ${cls} rounded-[24%] bg-[#0078d4]/15 dark:bg-[#4cc2ff]/15 flex items-center justify-center text-[#0078d4] dark:text-[#4cc2ff]`}
-    >
-      <Tv className="w-[64%] h-[64%]" />
-    </div>
+    <TintedAppTileIcon
+      sizeClass={cls}
+      defaultClassName="bg-[#0078d4]/15 dark:bg-[#4cc2ff]/15 text-[#0078d4] dark:text-[#4cc2ff]"
+      framedGradientClassName="bg-gradient-to-br from-[#38bdf8] via-[#0284c7] to-[#1e3a8a]"
+      Icon={Tv}
+    />
   ),
   "app-favorites": (cls = "w-7 h-7") => (
-    <div
-      className={`fluent-3d-app-icon ${cls} rounded-[24%] bg-rose-500/15 flex items-center justify-center text-rose-500`}
-    >
-      <Heart className="w-[64%] h-[64%]" />
-    </div>
+    <TintedAppTileIcon
+      sizeClass={cls}
+      defaultClassName="bg-rose-500/15 text-rose-500"
+      framedGradientClassName="bg-gradient-to-br from-[#fb7185] via-[#e11d48] to-[#9f1239]"
+      Icon={Heart}
+    />
   ),
   "app-winui3": (cls = "w-7 h-7") => <Fluent3DWinUI3Icon className={cls} />,
   "app-search": (cls = "w-8 h-8") => <Fluent3DFolderSearchIcon className={cls} />,
@@ -111,21 +151,24 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   "app-discord": (cls = "w-8 h-8") => <Fluent3DDiscordIcon className={cls} />,
   "app-project-odion": (cls = "w-8 h-8") => <Fluent3DProjectOdionIcon className={cls} />,
   "app-insider": (cls = "w-7 h-7") => (
-    <div
-      className={`fluent-3d-app-icon ${cls} rounded-[24%] bg-violet-500/15 flex items-center justify-center text-violet-500`}
-    >
-      <FlaskConical className="w-[64%] h-[64%]" />
-    </div>
+    <TintedAppTileIcon
+      sizeClass={cls}
+      defaultClassName="bg-violet-500/15 text-violet-500"
+      framedGradientClassName="bg-gradient-to-br from-[#a78bfa] via-[#7c3aed] to-[#4c1d95]"
+      Icon={FlaskConical}
+    />
   ),
   "app-sodver": (cls = "w-8 h-8") => <Fluent3DSodverIcon className={cls} />,
   "app-screensight": (cls = "w-8 h-8") => <Fluent3DScreensightIcon className={cls} />,
   "app-task-manager": (cls = "w-8 h-8") => <Fluent3DTaskManagerIcon className={cls} />,
   "app-add-widgets": (cls = "w-7 h-7") => (
-    <div
-      className={`fluent-3d-app-icon ${cls} rounded-[24%] bg-[#0078d4]/15 dark:bg-[#4cc2ff]/15 flex items-center justify-center text-[#0078d4] dark:text-[#4cc2ff]`}
-    >
-      <LayoutGrid className="w-[62%] h-[62%]" />
-    </div>
+    <TintedAppTileIcon
+      sizeClass={cls}
+      defaultClassName="bg-[#0078d4]/15 dark:bg-[#4cc2ff]/15 text-[#0078d4] dark:text-[#4cc2ff]"
+      framedGradientClassName="bg-gradient-to-br from-[#2dd4bf] via-[#0284c7] to-[#1d4ed8]"
+      iconSizeClassName="w-[62%] h-[62%]"
+      Icon={LayoutGrid}
+    />
   ),
 };
 
@@ -242,7 +285,7 @@ export const StartMenuRouteIcon: React.FC<{
 
   // Ensure wrapper-based 3D icons scale proportionally with className in default mode
   const scaledClass =
-    !settings.updatedFluentIcons && appId === "app-craftmine"
+    !settings.updatedFluentIcons && !settings.framedIcons && appId === "app-craftmine"
       ? `${className} [&_img]:!w-[88%] [&_img]:!h-[88%] [&_svg]:!w-[88%] [&_svg]:!h-[88%]`
       : className;
 

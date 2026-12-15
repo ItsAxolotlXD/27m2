@@ -58,6 +58,12 @@ const VIVE_FEATURE_DEFS: ViveFeatureDefinition[] = [
     description:
       "Splits the Dockbar into a focused bottom app dock and a macOS-inspired top menu bar with app options, tools, system tray, date & time, and weather widgets.",
   },
+  {
+    key: "framedIcons",
+    name: "Framed Icons",
+    description:
+      "Places all app icons inside macOS/iOS-style rounded frames and slightly enlarges icon size.",
+  },
 ];
 
 const VIVE_IDS_STORAGE_KEY = "sparkle_vive_feature_ids_v1";
@@ -71,6 +77,7 @@ const FALLBACK_RANDOM_IDS: Record<string, string> = {
   dockbarMagnification: "54021988",
   dreamScene: "58291403",
   reimaginedDockbar: "67419283",
+  framedIcons: "73910462",
 };
 
 function generateRandom8DigitId(existing: Set<string>): string {

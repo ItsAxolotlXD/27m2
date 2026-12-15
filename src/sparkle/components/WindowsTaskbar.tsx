@@ -111,6 +111,7 @@ import {
   Fluent3DFileExplorerIcon,
   Fluent3DClockIcon,
 } from "./Fluent3DIcons";
+import { MacOSDirectCommandIcon, MacOSTaskViewIcon } from "./MacOSFramedIcons";
 import { FluentHomeIcon, FluentSearchIcon } from "./FluentIcons";
 import { FluentEmojiText } from "./FluentEmoji";
 import { Channel } from "../types";
@@ -2393,6 +2394,15 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         onSelect: () => onLaunchRoute("/project-odion"),
       },
       {
+        id: "flag-framed-icons",
+        title: "Framed Icons (Vive)",
+        subtitle: "Vive Feature",
+        keywords: "framed icons framedicons macos ios squircle icon frame size vive velocity",
+        type: "setting-toggle",
+        settingKey: "framedIcons",
+        onSelect: () => onLaunchRoute("/project-odion"),
+      },
+      {
         id: "tool-direct-command",
         title: "Direct Command",
         subtitle: "Command Prompt UI",
@@ -3980,7 +3990,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           src="/assets/aistudio/image_3602759f.png"
           alt="Begin"
           draggable={false}
-          className={`${isMobileMode ? "w-[25px] h-[25px]" : startIconSizeClass} object-contain select-none pointer-events-none`}
+          className={`framed-dock-icon framed-dock-icon--start ${isMobileMode ? "w-[25px] h-[25px]" : startIconSizeClass} object-contain select-none pointer-events-none`}
         />
       </span>
     </motion.button>
@@ -4180,12 +4190,16 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                 }`}
               >
                 <span className="taskbar-press-icon inline-flex items-center justify-center">
-                  <img
-                    src="/assets/aistudio/direct_command_6240d59d.png"
-                    alt="Direct Command"
-                    draggable={false}
-                    className="w-[18px] h-[18px] object-contain select-none pointer-events-none"
-                  />
+                  {settings.framedIcons ? (
+                    <MacOSDirectCommandIcon className="w-[18px] h-[18px]" />
+                  ) : (
+                    <img
+                      src="/assets/aistudio/direct_command_6240d59d.png"
+                      alt="Direct Command"
+                      draggable={false}
+                      className="framed-dock-icon w-[18px] h-[18px] object-contain select-none pointer-events-none"
+                    />
+                  )}
                 </span>
               </button>
             )}
@@ -5961,12 +5975,18 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                   }`}
                 >
                   <span className="taskbar-press-icon inline-flex items-center justify-center">
-                    <img
-                      src="/assets/aistudio/new_taskview_b01f63c9.png"
-                      alt=""
-                      draggable={false}
-                      className={`${isMobileMode ? "w-[22px] h-[22px]" : appIconSizeClass} object-contain select-none pointer-events-none`}
-                    />
+                    {settings.framedIcons ? (
+                      <MacOSTaskViewIcon
+                        className={isMobileMode ? "w-[22px] h-[22px]" : appIconSizeClass}
+                      />
+                    ) : (
+                      <img
+                        src="/assets/aistudio/new_taskview_b01f63c9.png"
+                        alt=""
+                        draggable={false}
+                        className={`framed-dock-icon ${isMobileMode ? "w-[22px] h-[22px]" : appIconSizeClass} object-contain select-none pointer-events-none`}
+                      />
+                    )}
                   </span>
                 </button>
               </motion.div>
@@ -6004,12 +6024,16 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                     }`}
                   >
                     <span className="taskbar-press-icon inline-flex items-center justify-center">
-                      <img
-                        src="/assets/aistudio/direct_command_6240d59d.png"
-                        alt="Direct Command"
-                        draggable={false}
-                        className={`${appIconSizeClass} object-contain select-none pointer-events-none`}
-                      />
+                      {settings.framedIcons ? (
+                        <MacOSDirectCommandIcon className={appIconSizeClass} />
+                      ) : (
+                        <img
+                          src="/assets/aistudio/direct_command_6240d59d.png"
+                          alt="Direct Command"
+                          draggable={false}
+                          className={`framed-dock-icon ${appIconSizeClass} object-contain select-none pointer-events-none`}
+                        />
+                      )}
                     </span>
                   </motion.button>
                 )}
@@ -6803,12 +6827,16 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                   }`}
                 >
                   <span className="taskbar-press-icon inline-flex items-center justify-center">
-                    <img
-                      src="/assets/aistudio/direct_command_6240d59d.png"
-                      alt="Direct Command"
-                      draggable={false}
-                      className={`${appIconSizeClass} object-contain select-none pointer-events-none`}
-                    />
+                    {settings.framedIcons ? (
+                      <MacOSDirectCommandIcon className={appIconSizeClass} />
+                    ) : (
+                      <img
+                        src="/assets/aistudio/direct_command_6240d59d.png"
+                        alt="Direct Command"
+                        draggable={false}
+                        className={`framed-dock-icon ${appIconSizeClass} object-contain select-none pointer-events-none`}
+                      />
+                    )}
                   </span>
                 </button>
               )}

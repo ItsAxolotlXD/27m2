@@ -55,6 +55,11 @@ import {
   Fluent3DWeatherIcon,
   Fluent3DWinUI3Icon,
 } from "./Fluent3DIcons";
+import {
+  MacOSComputerGraphic,
+  MacOSFolderGraphic,
+  MacOSRecycleTrashGraphic,
+} from "./MacOSFramedIcons";
 import { WindowsContextMenu, type WindowsContextMenuItem } from "./WindowsContextMenu";
 import {
   addSodiumPayloadToDesktop,
@@ -221,7 +226,7 @@ const Win11FolderGraphic: React.FC<{ sizePx: number }> = ({ sizePx }) => (
     viewBox="0 0 48 48"
     fill="none"
     style={{ width: sizePx, height: sizePx }}
-    className="shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
+    className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
   >
     <defs>
       <linearGradient
@@ -272,7 +277,7 @@ const Win11ComputerGraphic: React.FC<{ sizePx: number }> = ({ sizePx }) => (
     viewBox="0 0 48 48"
     fill="none"
     style={{ width: sizePx, height: sizePx }}
-    className="fluent-3d-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
+    className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
   >
     <defs>
       <linearGradient
@@ -321,7 +326,7 @@ const Win11RecycleTrashGraphic: React.FC<{ sizePx: number; isEmpty: boolean }> =
     viewBox="0 0 48 48"
     fill="none"
     style={{ width: sizePx, height: sizePx }}
-    className="fluent-3d-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
+    className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
   >
     <defs>
       <linearGradient
@@ -1061,15 +1066,37 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
     }
 
     if (item.kind === "system-computer") {
-      return <Win11ComputerGraphic sizePx={iconPx} />;
+      return settings.framedIcons ? (
+        <MacOSComputerGraphic
+          style={{ width: iconPx, height: iconPx }}
+          className="drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
+        />
+      ) : (
+        <Win11ComputerGraphic sizePx={iconPx} />
+      );
     }
 
     if (item.kind === "system-recycle-trash") {
-      return <Win11RecycleTrashGraphic sizePx={iconPx} isEmpty={recycleTrash.length === 0} />;
+      return settings.framedIcons ? (
+        <MacOSRecycleTrashGraphic
+          isEmpty={recycleTrash.length === 0}
+          style={{ width: iconPx, height: iconPx }}
+          className="drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
+        />
+      ) : (
+        <Win11RecycleTrashGraphic sizePx={iconPx} isEmpty={recycleTrash.length === 0} />
+      );
     }
 
     if (item.kind === "folder") {
-      return <Win11FolderGraphic sizePx={iconPx} />;
+      return settings.framedIcons ? (
+        <MacOSFolderGraphic
+          style={{ width: iconPx, height: iconPx }}
+          className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
+        />
+      ) : (
+        <Win11FolderGraphic sizePx={iconPx} />
+      );
     }
 
     if (item.kind === "setting") {
@@ -1684,7 +1711,10 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
               >
                 {pageApps.map((app) => {
                   const iconRenderer = START_APP_ICONS[app.id];
-                  const isScaledWrapper = app.id === "app-craftmine";
+                  const isScaledWrapper =
+                    app.id === "app-craftmine" &&
+                    !settings.updatedFluentIcons &&
+                    !settings.framedIcons;
                   const iconCls = isScaledWrapper
                     ? "w-11 h-11 sm:w-12 sm:h-12 [&_img]:!w-[88%] [&_img]:!h-[88%] [&_svg]:!w-[88%] [&_svg]:!h-[88%]"
                     : "w-11 h-11 sm:w-12 sm:h-12";

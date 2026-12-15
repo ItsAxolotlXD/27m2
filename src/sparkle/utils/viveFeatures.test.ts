@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { findViveFeatureById, getViveFeatureId, getViveFeatures } from "./viveFeatures";
-import { DEFAULT_SETTINGS } from "../hooks/useSettings";
+import { DEFAULT_SETTINGS, updateGlobalSetting } from "../hooks/useSettings";
 
 describe("Vive Features registry & defaults", () => {
-  it("registers all 5 active Vive features with unique 8-digit IDs", () => {
+  afterEach(() => {
+    updateGlobalSetting("framedIcons", DEFAULT_SETTINGS.framedIcons);
+  });
+
+  it("registers all active Vive features with unique 8-digit IDs", () => {
     const features = getViveFeatures();
     expect(features.map((f) => f.key)).toEqual([
       "nativeKeyboard",
@@ -11,6 +15,10 @@ describe("Vive Features registry & defaults", () => {
       "floatBar",
       "naturalLanguageSearchIndex",
       "dynamicSearchPreviews",
+      "dockbarMagnification",
+      "dreamScene",
+      "reimaginedDockbar",
+      "framedIcons",
     ]);
 
     const ids = features.map((f) => f.id);
@@ -72,5 +80,24 @@ describe("Dynamic Search Previews Vive feature", () => {
 
   it("is enabled by default", () => {
     expect(DEFAULT_SETTINGS.dynamicSearchPreviews).toBe(true);
+  });
+});
+
+describe("Framed Icons Vive feature", () => {
+  it("is registered with an 8-digit ID and disabled by default", () => {
+    const id = getViveFeatureId("framedIcons");
+    expect(id).toMatch(/^\d{8}$/);
+    expect(findViveFeatureById(id ?? "")?.name).toBe("Framed Icons");
+    expect(DEFAULT_SETTINGS.framedIcons).toBe(false);
+  });
+
+  it("toggles framed-icons class and dataset flag on documentElement", () => {
+    updateGlobalSetting("framedIcons", true);
+    expect(document.documentElement.classList.contains("framed-icons")).toBe(true);
+    expect(document.documentElement.dataset.framedIcons).toBe("true");
+
+    updateGlobalSetting("framedIcons", false);
+    expect(document.documentElement.classList.contains("framed-icons")).toBe(false);
+    expect(document.documentElement.dataset.framedIcons).toBe("false");
   });
 });
