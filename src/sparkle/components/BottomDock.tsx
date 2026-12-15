@@ -285,10 +285,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     const isWatchTab = item.id === "dock-tv";
     const isSearchTab = item.id === "dock-search" || item.id === "dock-spotlight-btn";
     const iconSizeClasses = isWatchTab
-      ? "w-[27px] h-[27px] sm:w-[30px] sm:h-[30px]"
+      ? "w-[30px] h-[30px] sm:w-[34px] sm:h-[34px]"
       : isSearchTab
-        ? "w-[27px] h-[27px] sm:w-[30px] sm:h-[30px]"
-        : "w-[32px] h-[32px] sm:w-[36px] sm:h-[36px]";
+        ? "w-[30px] h-[30px] sm:w-[34px] sm:h-[34px]"
+        : "w-[36px] h-[36px] sm:w-[40px] sm:h-[40px]";
 
     const spinClass = item.id === "dock-settings" ? "settings-spin-icon" : "";
 
@@ -389,7 +389,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             >
               <div
                 id="floaty-bar-tabs-container"
-                className="floaty-bar__items w-full h-full relative z-30 overflow-hidden flex items-center justify-between gap-0.5 sm:gap-1 px-0.5 shrink-0 whitespace-nowrap"
+                className="floaty-bar__items w-full h-full relative z-30 overflow-hidden flex items-center justify-between gap-0 px-0 shrink-0 whitespace-nowrap"
               >
                 {DOCK_TABS.map((item) => {
                   const active = currentActiveId === item.id;
@@ -408,7 +408,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                       onMouseEnter={() => setHoveredId(item.id)}
                       onMouseLeave={() => setHoveredId(null)}
                       onClick={() => handleTabClick(item)}
-                      className={`floaty-bar__item relative flex-1 h-[48px] sm:h-[52px] min-w-0 px-0.5 sm:px-1 rounded-full flex flex-col items-center justify-center cursor-default transition-all duration-150 outline-none select-none shrink-0 ${
+                      className={`floaty-bar__item relative flex-1 h-[48px] sm:h-[52px] min-w-0 px-0 rounded-full flex flex-col items-center justify-center cursor-default transition-all duration-150 outline-none select-none shrink-0 ${
                         active
                           ? "is-active text-white z-20"
                           : isSelectedOrHovered
@@ -441,7 +441,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                         </motion.div>
                       )}
                       <div className="relative z-10 flex flex-col items-center justify-center w-full">
-                        <div className="w-full h-[34px] sm:h-[37px] flex items-center justify-center shrink-0 relative">
+                        <div className="w-full h-[38px] sm:h-[42px] flex items-center justify-center shrink-0 relative">
                           {renderTabIcon(item, active, isSelectedOrHovered)}
                           {item.id === "dock-search" && !!searchQuery?.trim() && (
                             <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-[#4cc2ff] ring-1.5 ring-black/40 shadow-sm" />
