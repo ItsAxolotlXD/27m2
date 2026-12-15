@@ -5368,8 +5368,6 @@ html.spatial-glass-dark-content .floaty-bar__surface:hover::after {
 }
 
 .floaty-bar__item svg {
-  width: 20px;
-  height: 20px;
   stroke-width: 2;
 }
 
