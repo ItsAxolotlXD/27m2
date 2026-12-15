@@ -31,9 +31,7 @@ describe("UpdatedFluentIcons in START_APP_ICONS", () => {
 
     for (const [appId, renderIcon] of Object.entries(START_APP_ICONS)) {
       const { container } = render(<div>{renderIcon("w-8 h-8")}</div>);
-      if (appId === "app-calculator") {
-        expect(container.querySelector("svg"), "Expected unframed calculator SVG").not.toBeNull();
-      } else if (appId === "app-winui3" || RAW_ICON_APP_IDS.has(appId)) {
+      if (appId === "app-winui3" || RAW_ICON_APP_IDS.has(appId)) {
         expect(
           container.querySelector("img"),
           `Expected original <img> for ${appId}`,
@@ -48,6 +46,27 @@ describe("UpdatedFluentIcons in START_APP_ICONS", () => {
           "Preferences icon should not have monitor rect",
         ).toBeNull();
       }
+      cleanup();
+    }
+  });
+
+  it("uses the corrected image assets for Flow Explorer, About Sodium, Feedback, and Calculator", () => {
+    updateGlobalSetting("updatedFluentIcons", true);
+
+    const expectedIcons = {
+      "app-file-explorer":
+        "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%284%29-E2LrP01Knw8ddfEARTW3gNXxEngsWv.png",
+      "app-sodver":
+        "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%283%29-zqxqhJP6fVpiTW92eRYEB6Qe7PxLwj.png",
+      "app-feedback":
+        "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%282%29-1Xp1HUCD966ZRR3weipiQMgFKN1o0u.png",
+      "app-calculator":
+        "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%281%29-1vaJHJi89NJEpgkdBxthUdCqI8Rtno.png",
+    };
+
+    for (const [appId, expectedSrc] of Object.entries(expectedIcons)) {
+      const { container } = render(<div>{START_APP_ICONS[appId]("w-8 h-8")}</div>);
+      expect(container.querySelector("img")?.getAttribute("src")).toBe(expectedSrc);
       cleanup();
     }
   });
@@ -69,14 +88,10 @@ describe("UpdatedFluentIcons in START_APP_ICONS", () => {
             "Expected WinUI3 <img> with framed modifier",
           ).not.toBeNull();
         } else if (RAW_ICON_APP_IDS.has(appId)) {
-          if (appId === "app-calculator") {
-            expect(container.querySelector("svg.fluent-3d-app-icon")).not.toBeNull();
-          } else {
-            expect(
-              container.querySelector("img.fluent-3d-app-icon"),
-              `Expected original unframed image for ${appId}`,
-            ).not.toBeNull();
-          }
+          expect(
+            container.querySelector("img.fluent-3d-app-icon"),
+            `Expected original unframed image for ${appId}`,
+          ).not.toBeNull();
           expect(container.querySelector(".fluent-3d-app-icon--full")).toBeNull();
         } else {
           expect(

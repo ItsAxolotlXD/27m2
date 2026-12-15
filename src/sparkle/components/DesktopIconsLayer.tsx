@@ -122,6 +122,7 @@ interface DesktopIconsLayerProps {
 
 const ORIGINAL_APP_ICON_IDS = new Set([
   "app-file-explorer",
+  "app-calculator",
   "app-notes",
   "app-sodver",
   "app-feedback",

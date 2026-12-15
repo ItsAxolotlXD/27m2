@@ -2,7 +2,6 @@ import React from "react";
 import { FlaskConical, Heart, LayoutGrid, Tv } from "@/sparkle/components/FluentRegularIcons";
 import { useSettings } from "../hooks/useSettings";
 import {
-  Fluent3DCalculatorIcon,
   Fluent3DCameraIcon,
   Fluent3DClockIcon,
   Fluent3DCraftmineIcon,
@@ -33,16 +32,20 @@ export type StartAppIconRenderer = (sizeClass?: string) => React.ReactNode;
 
 const ORIGINAL_APP_ICONS: Record<string, { src: string; alt: string }> = {
   "app-file-explorer": {
-    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%283%29-zqxqhJP6fVpiTW92eRYEB6Qe7PxLwj.png",
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%284%29-E2LrP01Knw8ddfEARTW3gNXxEngsWv.png",
     alt: "Flow Explorer",
   },
   "app-sodver": {
-    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%282%29-1Xp1HUCD966ZRR3weipiQMgFKN1o0u.png",
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%283%29-zqxqhJP6fVpiTW92eRYEB6Qe7PxLwj.png",
     alt: "About Sodium",
   },
   "app-feedback": {
-    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%284%29-E2LrP01Knw8ddfEARTW3gNXxEngsWv.png",
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%282%29-1Xp1HUCD966ZRR3weipiQMgFKN1o0u.png",
     alt: "Feedback",
+  },
+  "app-calculator": {
+    src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image%281%29-1vaJHJi89NJEpgkdBxthUdCqI8Rtno.png",
+    alt: "Calculator",
   },
   "app-weather": {
     src: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/low_res_mercury_weather_GGXkHnRl9h-d06ed2a7da-vdMJ2PdeWG4UQsLvKoB3oeYgTEJDK0.png",
@@ -173,7 +176,7 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
     (cls) => <Fluent3DScreenbugIcon className={cls} />,
   ),
   "app-camera": (cls = "w-8 h-8") => <Fluent3DCameraIcon className={cls} />,
-  "app-calculator": (cls = "w-8 h-8") => <Fluent3DCalculatorIcon className={cls} />,
+  "app-calculator": originalAppIcon("app-calculator"),
   "app-weather": originalAppIcon("app-weather"),
   "app-clock": (cls = "w-8 h-8") => <Fluent3DClockIcon className={cls} />,
   "app-sound-memos": originalAppIcon("app-sound-memos"),
