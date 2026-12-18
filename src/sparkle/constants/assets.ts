@@ -9,7 +9,6 @@ export const ANIMATED_BOOT_SCREEN_FALLBACK_URL =
 
 export const WINDOWS_BOOT_SOUND_SRC = "/assets/aistudio/1-Windows_Boot_20c0805e.wav";
 
-export const TOAST_NOTIFICATION_SOUND_SRC =
-  "/assets/aistudio/2-Windows-Notification-Toast_fc3ddba5.wav";
+export const TOAST_NOTIFICATION_SOUND_SRC = "/assets/aistudio/Funk_73972cdf.mp3";
 
-export const TOAST_NOTIFICATION_SOUND_FALLBACK_URL = "/windows_notify_system_generic.wav";
+export const TOAST_NOTIFICATION_SOUND_FALLBACK_URL = "/assets/aistudio/Funk_73972cdf.mp3";

@@ -10,26 +10,28 @@ import {
 } from "./pinStore";
 
 describe("taskbar pins", () => {
-  it("starts with Flow Explorer, Watch, and Photos pinned", () => {
+  it("starts with the expected default dock apps pinned", () => {
     expect(DEFAULT_TASKBAR_PINS.map((p) => p.route)).toEqual([
       "/file-explorer",
-      "/live-tv",
       "/photos",
+      "/notepad",
+      "/live-tv",
+      "/weather",
+      "/screensight",
+      "/feedback",
+      "/task-manager",
+      "/project-odion",
     ]);
   });
 
   it("pins an open window under its app route, not the window URL", () => {
-    const odionPins = addTaskbarPin(
-      DEFAULT_TASKBAR_PINS,
-      "/project-odion?section=system",
-      "System",
-    );
-    expect(odionPins.at(-1)).toEqual({ route: "/project-odion", title: "Preferences" });
+    const calcPins = addTaskbarPin(DEFAULT_TASKBAR_PINS, "/calculator?mode=scientific", "Calc");
+    expect(calcPins.at(-1)).toEqual({ route: "/calculator", title: "Calculator" });
   });
 
   it("does not pin the same app twice", () => {
     const pins = addTaskbarPin(DEFAULT_TASKBAR_PINS, "/live-tv?channel=vtv1", "VTV1");
-    expect(pins).toHaveLength(3);
+    expect(pins).toHaveLength(DEFAULT_TASKBAR_PINS.length);
   });
 
   it("unpinning removes the app from the taskbar", () => {

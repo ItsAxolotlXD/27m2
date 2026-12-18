@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, updateGlobalSetting } from "../hooks/useSettings";
 describe("Vive Features registry & defaults", () => {
   afterEach(() => {
     updateGlobalSetting("framedIcons", DEFAULT_SETTINGS.framedIcons);
+    updateGlobalSetting("liquidGlass", DEFAULT_SETTINGS.liquidGlass);
   });
 
   it("registers all active Vive features with unique 8-digit IDs", () => {
@@ -19,6 +20,7 @@ describe("Vive Features registry & defaults", () => {
       "dreamScene",
       "reimaginedDockbar",
       "framedIcons",
+      "liquidGlass",
     ]);
 
     const ids = features.map((f) => f.id);
@@ -99,5 +101,24 @@ describe("Framed Icons Vive feature", () => {
     updateGlobalSetting("framedIcons", false);
     expect(document.documentElement.classList.contains("framed-icons")).toBe(false);
     expect(document.documentElement.dataset.framedIcons).toBe("false");
+  });
+});
+
+describe("Liquid Glass Vive feature", () => {
+  it("is registered with an 8-digit ID and disabled by default", () => {
+    const id = getViveFeatureId("liquidGlass");
+    expect(id).toMatch(/^\d{8}$/);
+    expect(findViveFeatureById(id ?? "")?.name).toBe("Liquid Glass");
+    expect(DEFAULT_SETTINGS.liquidGlass).toBe(false);
+  });
+
+  it("toggles liquid-glass class and dataset flag on documentElement", () => {
+    updateGlobalSetting("liquidGlass", true);
+    expect(document.documentElement.classList.contains("liquid-glass")).toBe(true);
+    expect(document.documentElement.dataset.liquidGlass).toBe("true");
+
+    updateGlobalSetting("liquidGlass", false);
+    expect(document.documentElement.classList.contains("liquid-glass")).toBe(false);
+    expect(document.documentElement.dataset.liquidGlass).toBe("false");
   });
 });

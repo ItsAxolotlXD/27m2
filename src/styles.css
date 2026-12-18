@@ -12760,19 +12760,29 @@ html.light-mode .app-search-box:not(.app-search-box--dark) svg,
   filter: brightness(0) opacity(0.7) !important;
 }
 
-/* UpdatedFluentIcons velocity: slightly increase app icon size */
-html.updated-fluent-icons .fluent-3d-app-icon {
-  scale: 1.13;
+/* Global OS app icon enlargement */
+.fluent-3d-app-icon {
+  scale: 1.2;
 }
 
-/* FramedIcons velocity: full-bleed macOS/iOS-style squircle (~20px max corner radius) + slight icon enlargement */
+.framed-dock-icon {
+  scale: 1.2;
+}
+
+/* UpdatedFluentIcons velocity: slightly increase app icon size */
+html.updated-fluent-icons .fluent-3d-app-icon {
+  scale: 1.26;
+}
+
+/* FramedIcons velocity: full-bleed macOS/iOS-style squircle (~20px max corner radius) + icon enlargement */
 html.framed-icons .fluent-3d-app-icon--full,
 html.framed-icons .fluent-3d-app-icon--winui3,
-html.framed-icons .framed-dock-icon--start {
+html.framed-icons .framed-dock-icon--start,
+html.framed-icons .framed-dock-icon {
   box-sizing: border-box !important;
   border-radius: min(22.5%, 20px) !important;
   overflow: hidden !important;
-  scale: 1.2;
+  scale: 1.3;
   box-shadow:
     0 3px 8px rgba(0, 0, 0, 0.36),
     0 1px 2px rgba(0, 0, 0, 0.22),
@@ -12782,7 +12792,8 @@ html.framed-icons .framed-dock-icon--start {
 
 html.framed-icons.light-mode .fluent-3d-app-icon--full,
 html.framed-icons.light-mode .fluent-3d-app-icon--winui3,
-html.framed-icons.light-mode .framed-dock-icon--start {
+html.framed-icons.light-mode .framed-dock-icon--start,
+html.framed-icons.light-mode .framed-dock-icon {
   box-shadow:
     0 2px 6px rgba(15, 23, 42, 0.18),
     0 1px 2px rgba(15, 23, 42, 0.1),
@@ -12791,7 +12802,7 @@ html.framed-icons.light-mode .framed-dock-icon--start {
 
 html.framed-icons.updated-fluent-icons .fluent-3d-app-icon--full,
 html.framed-icons.updated-fluent-icons .fluent-3d-app-icon--winui3 {
-  scale: 1.22;
+  scale: 1.32;
 }
 
 html.framed-icons .fluent-3d-app-icon--full {
@@ -12806,15 +12817,31 @@ html.framed-icons .fluent-3d-app-icon--winui3 {
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
 }
 
+/* Revert Begin/Start, Direct Command, Computer, and Trashcan icons back to original scale */
+.framed-dock-icon--start,
+html.updated-fluent-icons .framed-dock-icon--start,
+.direct-command-dock-icon,
+html.updated-fluent-icons .direct-command-dock-icon,
+[data-desktop-system-icon="true"],
+html.updated-fluent-icons [data-desktop-system-icon="true"] {
+  scale: 1 !important;
+}
+
 html.framed-icons .framed-dock-icon--start {
   padding: 11% !important;
   background: linear-gradient(145deg, #38bdf8 0%, #0284c7 52%, #1e3a8a 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  scale: 1.2 !important;
+}
+
+html.framed-icons .direct-command-dock-icon,
+html.framed-icons.updated-fluent-icons .direct-command-dock-icon {
+  scale: 1.2 !important;
 }
 
 html.framed-icons .w-3\.5.overflow-hidden .fluent-3d-app-icon,
 html.framed-icons .w-4.overflow-hidden .fluent-3d-app-icon {
-  scale: 0.96;
+  scale: 1.04;
 }
 
 html.framed-icons .fluent-3d-app-icon .fluent-3d-app-icon {
@@ -13604,6 +13631,7 @@ html.no-spatial-glass #sodium-charms-bar,
 html.no-spatial-glass #sodium-charms-clipboard-sidebar,
 html.no-spatial-glass [data-widgets-pane-backdrop="true"],
 html.no-spatial-glass #windows-widgets-board,
+html.no-spatial-glass .liquid-glass-widget-frame,
 html.no-spatial-glass #windows-mobile-topbar,
 html.no-spatial-glass #windows-global-toast,
 html.no-spatial-glass #windows-control-center,
@@ -13621,4 +13649,649 @@ html.no-spatial-glass .window-content-area,
 html.no-spatial-glass [data-window-frame] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* ============================================================================
+   Vive Feature: Liquid Glass
+   - Pill-shaped buttons, toggles, search boxes, and single-line inputs
+   - Thin glassmorphism shiny outline fading smoothly to 0% opacity on left & right edges
+   - Subtle spring bounce enlarging buttons slightly (~3px) on hover
+   ============================================================================ */
+
+@keyframes liquid-glass-hover-bounce {
+  0% {
+    scale: 1;
+  }
+  52% {
+    scale: var(--lg-hover-peak, 1.095);
+  }
+  100% {
+    scale: var(--lg-hover-scale, 1.065);
+  }
+}
+
+/* 1. Pill shape for buttons, switches, controls, search capsules, and inputs */
+html.liquid-glass
+  button:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide),
+html.liquid-glass
+  [role="button"]:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not([data-odion-block]),
+html.liquid-glass [role="switch"],
+html.liquid-glass .odion-winui-switch,
+html.liquid-glass .toggle-switch-btn,
+html.liquid-glass .btn-normal,
+html.liquid-glass .tools-font-btn,
+html.liquid-glass .taskbar-press-btn,
+html.liquid-glass .glass-player-btn,
+html.liquid-glass .video-player-glass-btn,
+html.liquid-glass .app-search-box,
+html.liquid-glass #spotlight-search-container,
+html.liquid-glass #settings-search-container,
+html.liquid-glass #immersive-search-capsule,
+html.liquid-glass #floating-search-bar-pill,
+html.liquid-glass #screensight-find-box,
+html.liquid-glass .spotlight-bubble-box,
+html.liquid-glass .spotlight-input-container,
+html.liquid-glass .search-box-capsule,
+html.liquid-glass input[type="text"],
+html.liquid-glass input[type="search"],
+html.liquid-glass input[type="email"],
+html.liquid-glass input[type="password"],
+html.liquid-glass input[type="number"],
+html.liquid-glass input[type="url"],
+html.liquid-glass input:not([type]),
+html.liquid-glass select {
+  border-radius: 9999px !important;
+}
+
+/* Soft rounded pill-ish radius for multi-line textareas */
+html.liquid-glass textarea {
+  border-radius: 18px !important;
+}
+
+/* Ensure relative positioning ONLY on non-positioned controls so the shiny rim pseudo-element hugs them */
+html.liquid-glass
+  button:not(.absolute):not(.fixed):not(.sticky):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):not(
+    .odion-winui-switch
+  ),
+html.liquid-glass
+  [role="button"]:not(.absolute):not(.fixed):not(.sticky):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):not(
+    [data-odion-block]
+  ),
+html.liquid-glass .app-search-box:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass #spotlight-search-container:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass #settings-search-container:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass #immersive-search-capsule:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass #floating-search-bar-pill:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass #screensight-find-box:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass .spotlight-bubble-box:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass .spotlight-input-container:not(.absolute):not(.fixed):not(.sticky),
+html.liquid-glass .search-box-capsule:not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+/* 2. Thin glassmorphism shiny outline fading smoothly to 0% opacity on left & right edges */
+html.liquid-glass
+  button:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not(.odion-winui-switch):not(
+    [data-liquid-glass-ignore]
+  )::after,
+html.liquid-glass
+  [role="button"]:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not([data-odion-block]):not(
+    [data-liquid-glass-ignore]
+  )::after,
+html.liquid-glass .app-search-box::after,
+html.liquid-glass #spotlight-search-container::after,
+html.liquid-glass #settings-search-container::after,
+html.liquid-glass #immersive-search-capsule::after,
+html.liquid-glass #floating-search-bar-pill::after,
+html.liquid-glass #screensight-find-box::after,
+html.liquid-glass .spotlight-bubble-box::after,
+html.liquid-glass .spotlight-input-container::after,
+html.liquid-glass .search-box-capsule::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.22) 8%,
+    rgba(255, 255, 255, 0.82) 24%,
+    rgba(255, 255, 255, 0.94) 50%,
+    rgba(255, 255, 255, 0.82) 76%,
+    rgba(255, 255, 255, 0.22) 92%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.72;
+  transition: opacity 0.2s ease;
+}
+
+/* Crisp glass depth + visibility in light mode */
+html.liquid-glass.light-mode
+  button:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not(.odion-winui-switch):not(
+    [data-liquid-glass-ignore]
+  )::after,
+html.liquid-glass.light-mode
+  [role="button"]:not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not([data-odion-block]):not(
+    [data-liquid-glass-ignore]
+  )::after,
+html.liquid-glass.light-mode .app-search-box::after,
+html.liquid-glass.light-mode #spotlight-search-container::after,
+html.liquid-glass.light-mode #settings-search-container::after,
+html.liquid-glass.light-mode #immersive-search-capsule::after,
+html.liquid-glass.light-mode #floating-search-bar-pill::after,
+html.liquid-glass.light-mode #screensight-find-box::after,
+html.liquid-glass.light-mode .spotlight-bubble-box::after,
+html.liquid-glass.light-mode .spotlight-input-container::after,
+html.liquid-glass.light-mode .search-box-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.22) 9%,
+    rgba(255, 255, 255, 0.92) 25%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(255, 255, 255, 0.92) 75%,
+    rgba(148, 163, 184, 0.22) 91%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.8;
+}
+
+/* Soft outer glass elevation on search boxes and standalone buttons (skip transparent ghost icons inside bars unless hovered) */
+html.liquid-glass.no-shiny-outline .app-search-box,
+html.liquid-glass.no-shiny-outline #spotlight-search-container,
+html.liquid-glass.no-shiny-outline #settings-search-container,
+html.liquid-glass.no-shiny-outline #immersive-search-capsule,
+html.liquid-glass.no-shiny-outline #floating-search-bar-pill,
+html.liquid-glass.no-shiny-outline #screensight-find-box,
+html.liquid-glass.no-shiny-outline .spotlight-bubble-box,
+html.liquid-glass.no-shiny-outline .spotlight-input-container,
+html.liquid-glass.no-shiny-outline .search-box-capsule {
+  backdrop-filter: blur(18px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 10px rgba(0, 0, 0, 0.14) !important;
+}
+
+html.liquid-glass.light-mode.no-shiny-outline .app-search-box,
+html.liquid-glass.light-mode.no-shiny-outline #spotlight-search-container,
+html.liquid-glass.light-mode.no-shiny-outline #settings-search-container,
+html.liquid-glass.light-mode.no-shiny-outline #immersive-search-capsule,
+html.liquid-glass.light-mode.no-shiny-outline #floating-search-bar-pill,
+html.liquid-glass.light-mode.no-shiny-outline #screensight-find-box,
+html.liquid-glass.light-mode.no-shiny-outline .spotlight-bubble-box,
+html.liquid-glass.light-mode.no-shiny-outline .spotlight-input-container,
+html.liquid-glass.light-mode.no-shiny-outline .search-box-capsule {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 10px rgba(15, 23, 42, 0.08),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Bare standalone inputs/selects/textareas (pseudo-elements don't work on replaced/void elements).
+   Skip inputs nested inside search capsule containers to prevent double outlines. */
+html.liquid-glass.no-shiny-outline
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+    [type="hidden"]
+  ):not([type="color"]):not(.app-search-box input):not(#spotlight-search-container input):not(
+    #settings-search-container input
+  ):not(#immersive-search-capsule input):not(#floating-search-bar-pill input):not(
+    #screensight-find-box input
+  ):not(.spotlight-bubble-box input):not(.spotlight-input-container input):not(
+    .search-box-capsule input
+  ),
+html.liquid-glass.no-shiny-outline textarea,
+html.liquid-glass.no-shiny-outline select {
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.52),
+    0 1px 6px rgba(0, 0, 0, 0.12) !important;
+}
+
+html.liquid-glass.light-mode.no-shiny-outline
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+    [type="hidden"]
+  ):not([type="color"]):not(.app-search-box input):not(#spotlight-search-container input):not(
+    #settings-search-container input
+  ):not(#immersive-search-capsule input):not(#floating-search-bar-pill input):not(
+    #screensight-find-box input
+  ):not(.spotlight-bubble-box input):not(.spotlight-input-container input):not(
+    .search-box-capsule input
+  ),
+html.liquid-glass.light-mode.no-shiny-outline textarea,
+html.liquid-glass.light-mode.no-shiny-outline select {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 6px rgba(15, 23, 42, 0.08),
+    0 0 0 0.5px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* Remove shiny rim on inputs that live inside a search capsule container */
+html.liquid-glass .app-search-box input,
+html.liquid-glass #spotlight-search-container input,
+html.liquid-glass #settings-search-container input,
+html.liquid-glass #immersive-search-capsule input,
+html.liquid-glass #floating-search-bar-pill input,
+html.liquid-glass #screensight-find-box input,
+html.liquid-glass .spotlight-bubble-box input,
+html.liquid-glass .spotlight-input-container input,
+html.liquid-glass .search-box-capsule input {
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+/* Brighten the shiny edge softly on hover/focus */
+html.liquid-glass button:hover::after,
+html.liquid-glass [role="button"]:hover::after,
+html.liquid-glass .app-search-box:hover::after,
+html.liquid-glass .app-search-box:focus-within::after,
+html.liquid-glass #spotlight-search-container:focus-within::after,
+html.liquid-glass #settings-search-container:focus-within::after,
+html.liquid-glass #immersive-search-capsule:focus-within::after,
+html.liquid-glass .spotlight-input-container:focus-within::after,
+html.liquid-glass .search-box-capsule:focus-within::after {
+  opacity: 1;
+}
+
+/* Keep the outline thin and crisp without overriding tiny icon buttons inside search capsules */
+html.liquid-glass .app-search-box button::after,
+html.liquid-glass #screensight-find-box button::after,
+html.liquid-glass .odion-winui-switch-thumb::after {
+  opacity: 0.55;
+}
+
+/* 3. Springy hover bounce enlarging buttons gently (~3px) */
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  button:not([disabled]):not([data-dock-mag-item="true"]):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide),
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  [role="button"]:not([aria-disabled="true"]):not([data-dock-mag-item="true"]):not(
+    [data-desktop-icon]
+  ):not([data-mobile-home-app]):not([data-window-frame]):not(.channel-card):not(.news-card):not(
+    .hero-carousel-slide
+  ):not([data-odion-block]) {
+  --lg-hover-scale: 1.06;
+  --lg-hover-peak: 1.095;
+  transition:
+    scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    opacity 180ms ease;
+}
+
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  button:not([disabled]):not([data-dock-mag-item="true"]):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):hover,
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  [role="button"]:not([aria-disabled="true"]):not([data-dock-mag-item="true"]):not(
+    [data-desktop-icon]
+  ):not([data-mobile-home-app]):not([data-window-frame]):not(.channel-card):not(.news-card):not(
+    .hero-carousel-slide
+  ):not([data-odion-block]):hover {
+  animation: liquid-glass-hover-bounce 320ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  button:not([disabled]):not([data-dock-mag-item="true"]):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):active,
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  [role="button"]:not([aria-disabled="true"]):not([data-dock-mag-item="true"]):not(
+    [data-desktop-icon]
+  ):not([data-mobile-home-app]):not([data-window-frame]):not(.channel-card):not(.news-card):not(
+    .hero-carousel-slide
+  ):not([data-odion-block]):active {
+  animation: none;
+  scale: 0.96;
+}
+
+/* Keep full-width list/menu buttons subtly scaled so they grow ~3px instead of overflowing */
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) button.w-full,
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) [role="button"].w-full {
+  --lg-hover-scale: 1.018;
+  --lg-hover-peak: 1.028;
+}
+
+/* Keep circular icon/close/window buttons at ~3px larger on hover */
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) button.rounded-full,
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) .taskbar-press-btn {
+  --lg-hover-scale: 1.085;
+  --lg-hover-peak: 1.13;
+}
+
+/* ============================================================================
+   Liquid Glass Exclusions
+   Do NOT apply shiny glassmorphism outline, pill-shape, or hover bounce to:
+   - Context menus
+   - Begin / Start menu (interior)
+   - Search menu (interior)
+   - Widgets (Widgets board & Desktop widgets interiors)
+   - Dock (Taskbar/Dockbar, Reimagined Top Bar, Mobile Top Bar, Charms Bar)
+   - Desktop icons
+   - Calendar flyout (unselected dates)
+   - OOBE desktop background picker
+   - Text-only / link-style controls and transparent inline text inputs
+   ============================================================================ */
+
+html.liquid-glass :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  #windows-widgets-board,
+  [data-desktop-widgets-layer="true"],
+  [data-desktop-widget="true"],
+  [data-widgets-pane-backdrop="true"],
+  #windows-taskbar,
+  #sodium-reimagined-topbar,
+  #windows-mobile-topbar,
+  #sodium-charms-bar,
+  [data-desktop-icons-layer="true"],
+  [data-desktop-icon-item="true"],
+  [data-mobile-home-app],
+  [data-oobe-bg-picker="true"]
+) :is(
+  button,
+  [role="button"],
+  [role="switch"],
+  .odion-winui-switch,
+  .toggle-switch-btn,
+  .btn-normal,
+  .tools-font-btn,
+  .taskbar-press-btn,
+  .glass-player-btn,
+  .video-player-glass-btn,
+  .app-search-box,
+  #spotlight-search-container,
+  #settings-search-container,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  .search-box-capsule,
+  input,
+  textarea,
+  select
+),
+html.liquid-glass :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  [data-desktop-icon-item="true"],
+  [data-mobile-home-app],
+  [data-desktop-widget="true"],
+  [data-oobe-bg-picker="true"]
+),
+html.liquid-glass #windows-calendar-flyout button[data-calendar-date="unselected"],
+html.liquid-glass :is(button, [role="button"]):is(.hover\:underline, .underline),
+html.liquid-glass :is(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"],
+html.liquid-glass :is(input, textarea):is(.bg-transparent, .\!bg-transparent) {
+  border-radius: revert-layer !important;
+  animation: none !important;
+}
+
+/* Remove shiny glassmorphism ::after outline inside excluded zones, unselected calendar dates, OOBE bg picker, & text controls */
+html.liquid-glass :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  #windows-widgets-board,
+  [data-desktop-widgets-layer="true"],
+  [data-desktop-widget="true"],
+  [data-widgets-pane-backdrop="true"],
+  #windows-taskbar,
+  #sodium-reimagined-topbar,
+  #windows-mobile-topbar,
+  #sodium-charms-bar,
+  [data-desktop-icons-layer="true"],
+  [data-desktop-icon-item="true"],
+  [data-mobile-home-app],
+  [data-oobe-bg-picker="true"]
+) :is(
+  button,
+  [role="button"],
+  .app-search-box,
+  #spotlight-search-container,
+  #settings-search-container,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  .search-box-capsule
+)::after,
+html.liquid-glass :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  [data-desktop-icon-item="true"],
+  [data-mobile-home-app],
+  [data-desktop-widget="true"],
+  [data-oobe-bg-picker="true"]
+)::after,
+html.liquid-glass #windows-calendar-flyout button[data-calendar-date="unselected"]::after,
+html.liquid-glass :is(button, [role="button"]):is(.hover\:underline, .underline)::after,
+html.liquid-glass :is(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]::after,
+html.liquid-glass :is(button, [role="button"]).bg-transparent.p-0::after,
+html.liquid-glass [data-liquid-glass-text="true"]::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* Remove Liquid Glass forced backdrop-filter / inset specular shadow on excluded inputs, search boxes & bare text inputs */
+html.liquid-glass.no-shiny-outline :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  #windows-widgets-board,
+  [data-desktop-widgets-layer="true"],
+  [data-desktop-widget="true"],
+  #windows-taskbar,
+  #sodium-reimagined-topbar,
+  #windows-mobile-topbar,
+  #sodium-charms-bar,
+  [data-desktop-icons-layer="true"],
+  [data-oobe-bg-picker="true"]
+) :is(
+  .app-search-box,
+  #spotlight-search-container,
+  #settings-search-container,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  .search-box-capsule,
+  input,
+  textarea,
+  select
+),
+html.liquid-glass.light-mode.no-shiny-outline :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  #windows-widgets-board,
+  [data-desktop-widgets-layer="true"],
+  [data-desktop-widget="true"],
+  #windows-taskbar,
+  #sodium-reimagined-topbar,
+  #windows-mobile-topbar,
+  #sodium-charms-bar,
+  [data-desktop-icons-layer="true"],
+  [data-oobe-bg-picker="true"]
+) :is(
+  .app-search-box,
+  #spotlight-search-container,
+  #settings-search-container,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  .search-box-capsule,
+  input,
+  textarea,
+  select
+),
+html.liquid-glass.no-shiny-outline :is(input, textarea):is(.bg-transparent, .\!bg-transparent),
+html.liquid-glass.light-mode.no-shiny-outline :is(input, textarea):is(.bg-transparent, .\!bg-transparent) {
+  box-shadow: revert-layer !important;
+  backdrop-filter: revert-layer !important;
+  -webkit-backdrop-filter: revert-layer !important;
+}
+
+/* Disable Liquid Glass hover bounce & press scale inside excluded zones, OOBE bg picker, & unselected calendar dates */
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) :is(
+  .fluent-context-menu-wrapper,
+  .fluent-context-menu,
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  #windows-widgets-board,
+  [data-desktop-widgets-layer="true"],
+  [data-desktop-widget="true"],
+  #windows-taskbar,
+  #sodium-reimagined-topbar,
+  #windows-mobile-topbar,
+  #sodium-charms-bar,
+  [data-desktop-icons-layer="true"],
+  [data-desktop-icon-item="true"],
+  [data-mobile-home-app],
+  [data-oobe-bg-picker="true"]
+) :is(button, [role="button"]):is(:hover, :active),
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  #windows-calendar-flyout
+  button[data-calendar-date="unselected"]:is(:hover, :active),
+html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
+  :is(button, [role="button"]):is(.hover\:underline, .underline):is(:hover, :active) {
+  animation: none !important;
+  scale: 1 !important;
+}
+
+/* ============================================================================
+   Liquid Glass Outer-Frame Outlines (ONLY outer border frame)
+   Applied to:
+   - Widget card outer frames (.liquid-glass-widget-frame)
+   - Start / Begin menu outer frame (#windows-start-menu)
+   - Search menu outer frame (#windows-taskbar-search-flyout)
+   Never applied to controls inside them.
+   ============================================================================ */
+
+html.liquid-glass :is(
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  .liquid-glass-widget-frame
+):not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+html.liquid-glass :is(
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  .liquid-glass-widget-frame
+)::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 50;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.22) 8%,
+    rgba(255, 255, 255, 0.82) 24%,
+    rgba(255, 255, 255, 0.94) 50%,
+    rgba(255, 255, 255, 0.82) 76%,
+    rgba(255, 255, 255, 0.22) 92%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.74 !important;
+  transition: opacity 0.2s ease;
+}
+
+html.liquid-glass.light-mode :is(
+  #windows-start-menu,
+  #windows-taskbar-search-flyout,
+  .liquid-glass-widget-frame
+)::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.22) 9%,
+    rgba(255, 255, 255, 0.92) 25%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(255, 255, 255, 0.92) 75%,
+    rgba(148, 163, 184, 0.22) 91%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.82 !important;
+}
+
+/* Prevent nested widget frames from drawing duplicate outlines */
+html.liquid-glass .liquid-glass-widget-frame .liquid-glass-widget-frame::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
 }

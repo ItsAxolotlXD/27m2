@@ -15,8 +15,14 @@ export interface PinState {
 
 export const DEFAULT_TASKBAR_PINS: readonly TaskbarPin[] = [
   { route: "/file-explorer", title: "Flow Explorer" },
-  { route: "/live-tv", title: "Watch" },
   { route: "/photos", title: "Photos" },
+  { route: "/notepad", title: "Notes" },
+  { route: "/live-tv", title: "TV" },
+  { route: "/weather", title: "Weather" },
+  { route: "/screensight", title: "Screensight" },
+  { route: "/feedback", title: "Feedback" },
+  { route: "/task-manager", title: "Task Monitor" },
+  { route: "/project-odion", title: "Preferences" },
 ];
 
 const TASKBAR_PINS_KEY = "sparkle_taskbar_pins_v1";
@@ -25,6 +31,8 @@ const TASKBAR_PINS_MIGRATED_V3_KEY = "sparkle_taskbar_pins_migrated_v3";
 const TASKBAR_PINS_MIGRATED_V4_KEY = "sparkle_taskbar_pins_migrated_v4";
 const TASKBAR_PINS_MIGRATED_V5_KEY = "sparkle_taskbar_pins_migrated_v5";
 const TASKBAR_PINS_MIGRATED_V6_KEY = "sparkle_taskbar_pins_migrated_v6";
+const TASKBAR_PINS_MIGRATED_V7_KEY = "sparkle_taskbar_pins_migrated_v7";
+const TASKBAR_ORDER_KEY = "sparkle_taskbar_order_v1";
 const START_UNPINNED_KEY = "sparkle_start_unpinned_v1";
 
 // ---------- pure helpers ----------
@@ -152,6 +160,12 @@ const loadState = (): PinState => {
         localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
       }
       localStorage.setItem(TASKBAR_PINS_MIGRATED_V6_KEY, "1");
+    }
+    if (!localStorage.getItem(TASKBAR_PINS_MIGRATED_V7_KEY)) {
+      taskbarPins = [...DEFAULT_TASKBAR_PINS];
+      localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
+      localStorage.removeItem(TASKBAR_ORDER_KEY);
+      localStorage.setItem(TASKBAR_PINS_MIGRATED_V7_KEY, "1");
     }
   } catch {
     // ignore storage errors

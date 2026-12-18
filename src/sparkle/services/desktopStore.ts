@@ -190,9 +190,9 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
   switch (viewSize) {
     case "large":
       return {
-        cellWidth: 112,
-        cellHeight: 118,
-        iconSize: 56,
+        cellWidth: 118,
+        cellHeight: 126,
+        iconSize: 68,
         padLeft: 14,
         padTop: 14,
         padRight: 14,
@@ -200,9 +200,9 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
       };
     case "small":
       return {
-        cellWidth: 78,
-        cellHeight: 84,
-        iconSize: 32,
+        cellWidth: 82,
+        cellHeight: 90,
+        iconSize: 40,
         padLeft: 12,
         padTop: 12,
         padRight: 12,
@@ -211,9 +211,9 @@ export function getDesktopGridMetrics(viewSize: DesktopViewSize): DesktopGridMet
     case "medium":
     default:
       return {
-        cellWidth: 94,
-        cellHeight: 102,
-        iconSize: 44,
+        cellWidth: 98,
+        cellHeight: 108,
+        iconSize: 54,
         padLeft: 14,
         padTop: 14,
         padRight: 14,

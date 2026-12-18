@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveFolderPalette } from "../utils/folderColors";
 
 export interface MacOSIconProps {
   className?: string;
@@ -2052,7 +2053,7 @@ export const MacOSDirectCommandIcon: React.FC<MacOSIconProps> = ({
     viewBox="0 0 32 32"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className={`fluent-3d-icon fluent-3d-app-icon fluent-3d-app-icon--full ${className} shrink-0`}
+    className={`fluent-3d-icon fluent-3d-app-icon fluent-3d-app-icon--full direct-command-dock-icon ${className} shrink-0`}
     style={style}
   >
     <defs>

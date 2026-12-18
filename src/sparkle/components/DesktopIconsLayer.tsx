@@ -104,6 +104,12 @@ import {
   isPhotosAssociatedFile,
   isSlateboardAssociatedFile,
 } from "../utils/fileAssociations";
+import {
+  FOLDER_COLOR_PRESETS,
+  resolveFolderPalette,
+  setFolderColor,
+  useFolderColors,
+} from "../utils/folderColors";
 import type { Channel } from "../types";
 
 interface DesktopIconsLayerProps {
@@ -234,61 +240,57 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
   return <Fluent3DSodverIcon className={cls} />;
 }
 
-const Win11FolderGraphic: React.FC<{ sizePx: number }> = ({ sizePx }) => (
-  <svg
-    viewBox="0 0 48 48"
-    fill="none"
-    style={{ width: sizePx, height: sizePx }}
-    className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
-  >
-    <defs>
-      <linearGradient
-        id="desk_win11_folder_back"
-        x1="6"
-        y1="9"
-        x2="42"
-        y2="38"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#F59E0B" />
-        <stop offset="100%" stopColor="#D97706" />
-      </linearGradient>
-      <linearGradient
-        id="desk_win11_folder_front"
-        x1="4"
-        y1="15"
-        x2="44"
-        y2="41"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#FDE047" />
-        <stop offset="50%" stopColor="#FBBF24" />
-        <stop offset="100%" stopColor="#F59E0B" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M5 12.5C5 10.2909 6.79086 8.5 9 8.5H17.8C19.1 8.5 20.3 9.1 21.1 10.1L23.2 12.8C23.7 13.4 24.4 13.8 25.2 13.8H39C41.2091 13.8 43 15.5909 43 17.8V35.5C43 37.7091 41.2091 39.5 39 39.5H9C6.79086 39.5 5 37.7091 5 35.5V12.5Z"
-      fill="url(#desk_win11_folder_back)"
-    />
-    <rect x="8" y="13" width="32" height="5" rx="1.5" fill="#FFFFFF" fillOpacity="0.9" />
-    <path
-      d="M4 18.5C4 16.567 5.567 15 7.5 15H40.5C42.433 15 44 16.567 44 18.5V36C44 38.2091 42.2091 40 40 40H8C5.79086 40 4 38.2091 4 36V18.5Z"
-      fill="url(#desk_win11_folder_front)"
-    />
-    <path
-      d="M6.5 16H41.5"
-      stroke="#FEF9C3"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-      opacity="0.75"
-    />
-  </svg>
-);
+const Win11FolderGraphic: React.FC<{ sizePx: number; folderColor?: string }> = ({
+  sizePx,
+  folderColor,
+}) => {
+  const uid = React.useId().replace(/:/g, "");
+  const palette = resolveFolderPalette(folderColor, "win11");
+  const backId = `desk_win11_folder_back_${uid}`;
+  const frontId = `desk_win11_folder_front_${uid}`;
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      style={{ width: sizePx, height: sizePx }}
+      className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
+    >
+      <defs>
+        <linearGradient id={backId} x1="6" y1="9" x2="42" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.backStart} />
+          <stop offset="100%" stopColor={palette.backEnd} />
+        </linearGradient>
+        <linearGradient id={frontId} x1="4" y1="15" x2="44" y2="41" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.frontStart} />
+          <stop offset="50%" stopColor={palette.frontMid} />
+          <stop offset="100%" stopColor={palette.frontEnd} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M5 12.5C5 10.2909 6.79086 8.5 9 8.5H17.8C19.1 8.5 20.3 9.1 21.1 10.1L23.2 12.8C23.7 13.4 24.4 13.8 25.2 13.8H39C41.2091 13.8 43 15.5909 43 17.8V35.5C43 37.7091 41.2091 39.5 39 39.5H9C6.79086 39.5 5 37.7091 5 35.5V12.5Z"
+        fill={`url(#${backId})`}
+      />
+      <rect x="8" y="13" width="32" height="5" rx="1.5" fill="#FFFFFF" fillOpacity="0.9" />
+      <path
+        d="M4 18.5C4 16.567 5.567 15 7.5 15H40.5C42.433 15 44 16.567 44 18.5V36C44 38.2091 42.2091 40 40 40H8C5.79086 40 4 38.2091 4 36V18.5Z"
+        fill={`url(#${frontId})`}
+      />
+      <path
+        d="M6.5 16H41.5"
+        stroke={palette.highlight}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+    </svg>
+  );
+};
 
 const Win11ComputerGraphic: React.FC<{ sizePx: number }> = ({ sizePx }) => (
   <svg
     viewBox="0 0 48 48"
     fill="none"
+    data-desktop-system-icon="true"
     style={{ width: sizePx, height: sizePx }}
     className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
   >
@@ -338,6 +340,7 @@ const Win11RecycleTrashGraphic: React.FC<{ sizePx: number; isEmpty: boolean }> =
   <svg
     viewBox="0 0 48 48"
     fill="none"
+    data-desktop-system-icon="true"
     style={{ width: sizePx, height: sizePx }}
     className="fluent-3d-icon fluent-3d-app-icon shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,0.35)] select-none pointer-events-none"
   >
@@ -450,6 +453,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
   const pinState = usePinState();
   const uninstalledAppIds = useUninstalledAppIds();
   const { setActiveNoteId } = useNotes();
+  const folderColors = useFolderColors();
 
   const [icons, setIcons] = useState<DesktopIconItem[]>(() => loadDesktopIcons());
   const [recycleTrash, setRecycleTrash] = useState<RecycleTrashItem[]>(() => loadRecycleTrash());
@@ -1078,22 +1082,30 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
       );
     }
 
+    const systemIconPx =
+      layoutConfig.viewSize === "large" ? 56 : layoutConfig.viewSize === "small" ? 32 : 44;
+
     if (item.kind === "system-computer") {
-      return <Win11ComputerGraphic sizePx={iconPx} />;
+      return <Win11ComputerGraphic sizePx={systemIconPx} />;
     }
 
     if (item.kind === "system-recycle-trash") {
-      return <Win11RecycleTrashGraphic sizePx={iconPx} isEmpty={recycleTrash.length === 0} />;
+      return <Win11RecycleTrashGraphic sizePx={systemIconPx} isEmpty={recycleTrash.length === 0} />;
     }
 
     if (item.kind === "folder") {
+      const folderColor =
+        folderColors[item.id] ??
+        (item.explorerEntryId ? folderColors[item.explorerEntryId] : undefined) ??
+        (item.targetDirId ? folderColors[item.targetDirId] : undefined);
       return settings.framedIcons ? (
         <MacOSFolderGraphic
+          folderColor={folderColor}
           style={{ width: iconPx, height: iconPx }}
           className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] select-none pointer-events-none"
         />
       ) : (
-        <Win11FolderGraphic sizePx={iconPx} />
+        <Win11FolderGraphic sizePx={iconPx} folderColor={folderColor} />
       );
     }
 
@@ -1440,6 +1452,45 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
             showAppToast(`Pinned ${item.name} to Dockbar`, { appName: "Dockbar" });
           }
         },
+      });
+    }
+
+    if (item.kind === "folder") {
+      const activeFolderColor =
+        folderColors[item.id] ??
+        (item.explorerEntryId ? folderColors[item.explorerEntryId] : undefined) ??
+        (item.targetDirId ? folderColors[item.targetDirId] : undefined) ??
+        "default";
+      const activePreset = resolveFolderPalette(
+        activeFolderColor,
+        settings.framedIcons ? "macos" : "win11",
+      );
+      list.push({
+        id: "desk-icon-folder-color",
+        label: "Folder color",
+        icon: (
+          <span
+            className="w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/25 inline-block shrink-0"
+            style={{ backgroundColor: activePreset.swatch }}
+          />
+        ),
+        submenu: FOLDER_COLOR_PRESETS.map((preset) => ({
+          id: `desk-folder-color-${preset.id}`,
+          label: preset.label,
+          checked: activeFolderColor === preset.id,
+          icon: (
+            <span
+              className="w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/25 inline-block shrink-0"
+              style={{
+                backgroundColor:
+                  preset.id === "default" && settings.framedIcons ? "#0EA5E9" : preset.swatch,
+              }}
+            />
+          ),
+          onSelect: () => {
+            setFolderColor([item.id, item.explorerEntryId, item.targetDirId], preset.id);
+          },
+        })),
       });
     }
 

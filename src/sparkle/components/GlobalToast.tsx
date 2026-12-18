@@ -103,7 +103,7 @@ export const GlobalToast: React.FC = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       setToast(customEvent.detail);
 
-      // Play Windows Notify System Generic sound
+      // Play notification toast sound (Funk)
       try {
         if (audioRef.current) {
           audioRef.current.currentTime = 0;

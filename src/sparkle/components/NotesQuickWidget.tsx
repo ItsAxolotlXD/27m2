@@ -167,8 +167,8 @@ export const NotesQuickWidget: React.FC<NotesQuickWidgetProps> = ({
   const isLarge = size === "large";
 
   const containerSurfaceClass = compactDesktop
-    ? "h-full flex flex-col rounded-[20px] overflow-hidden border-0 bg-white/95 dark:bg-[#1e222b]/90"
-    : "rounded-[20px] overflow-hidden border-0 bg-white/92 dark:bg-[#1e222b]/88 backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex flex-col relative transition-all";
+    ? "h-full flex flex-col rounded-[20px] overflow-hidden border-0 bg-transparent"
+    : "liquid-glass-widget-frame rounded-[20px] overflow-hidden border-0 bg-white/20 dark:bg-[#1e222b]/20 backdrop-blur-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex flex-col relative transition-all";
 
   return (
     <div data-widget-size={size} data-notes-widget="true" className={containerSurfaceClass}>

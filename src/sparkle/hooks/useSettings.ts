@@ -96,6 +96,8 @@ export interface SystemSettings {
   updatedFluentIconsVersion?: number;
   framedIcons: boolean;
   framedIconsVersion?: number;
+  liquidGlass: boolean;
+  liquidGlassVersion?: number;
   naturalLanguageSearchIndex: boolean;
   naturalLanguageSearchIndexVersion?: number;
   dynamicSearchPreviews: boolean;
@@ -232,6 +234,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   updatedFluentIconsVersion: 2,
   framedIcons: false,
   framedIconsVersion: 1,
+  liquidGlass: false,
+  liquidGlassVersion: 1,
   naturalLanguageSearchIndex: true,
   naturalLanguageSearchIndexVersion: 1,
   dynamicSearchPreviews: true,
@@ -568,6 +572,11 @@ export const getStoredSettings = (): SystemSettings => {
             ? parsed.framedIcons
             : DEFAULT_SETTINGS.framedIcons,
         framedIconsVersion: 1,
+        liquidGlass:
+          parsed.liquidGlassVersion === 1 && typeof parsed.liquidGlass === "boolean"
+            ? parsed.liquidGlass
+            : DEFAULT_SETTINGS.liquidGlass,
+        liquidGlassVersion: 1,
         naturalLanguageSearchIndex:
           parsed.naturalLanguageSearchIndexVersion === 1
             ? typeof parsed.naturalLanguageSearchIndex === "boolean"
@@ -868,6 +877,11 @@ export const applySystemSettings = (settings: SystemSettings) => {
   document.documentElement.classList.toggle("framed-icons", isFramedIcons);
   document.body?.classList.toggle("framed-icons", isFramedIcons);
   document.documentElement.dataset.framedIcons = String(isFramedIcons);
+
+  const isLiquidGlass = Boolean(settings.liquidGlass);
+  document.documentElement.classList.toggle("liquid-glass", isLiquidGlass);
+  document.body?.classList.toggle("liquid-glass", isLiquidGlass);
+  document.documentElement.dataset.liquidGlass = String(isLiquidGlass);
 
   document.documentElement.dataset.naturalLanguageSearchIndex = String(
     settings.naturalLanguageSearchIndex !== false,
@@ -1307,6 +1321,7 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
+    liquidGlassVersion: 1,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,
@@ -1414,6 +1429,7 @@ export const updateMultipleSettings = (newSettings: Partial<SystemSettings>) => 
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
+    liquidGlassVersion: 1,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,

@@ -64,6 +64,12 @@ const VIVE_FEATURE_DEFS: ViveFeatureDefinition[] = [
     description:
       "Places all app icons inside macOS/iOS-style rounded frames and slightly enlarges icon size.",
   },
+  {
+    key: "liquidGlass",
+    name: "Liquid Glass",
+    description:
+      "Turns buttons into pill shapes, adds thin fading glassmorphism shiny outlines around controls, inputs, and search boxes, and gently bounces buttons larger on hover.",
+  },
 ];
 
 const VIVE_IDS_STORAGE_KEY = "sparkle_vive_feature_ids_v1";
@@ -78,6 +84,7 @@ const FALLBACK_RANDOM_IDS: Record<string, string> = {
   dreamScene: "58291403",
   reimaginedDockbar: "67419283",
   framedIcons: "73910462",
+  liquidGlass: "81542937",
 };
 
 function generateRandom8DigitId(existing: Set<string>): string {

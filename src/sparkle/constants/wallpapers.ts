@@ -37,7 +37,7 @@ export const WINDOWS_WALLPAPERS: WallpaperOption[] = [
     id: "sodium-default-dark",
     label: "Sodium Night",
     mode: "dark",
-    image: "/assets/aistudio/image_a5ee2d91.png",
+    image: "/__l5e/assets-v1/6d43bd8b-5d34-4864-98e6-d54db09872d0/dark_0d3ad39a.jpg",
     accent: "#4cc2ff",
     taskbarBg: "bg-[#1c2026]/90",
   },

@@ -1650,7 +1650,10 @@ export const SparkleOOBE: React.FC<SparkleOOBEProps> = ({ isOpen, onComplete, na
                                 this at any time in Preferences.
                               </p>
 
-                              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                              <div
+                                data-oobe-bg-picker="true"
+                                className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+                              >
                                 {oobeWallpaperChoices.map((wp) => {
                                   const isSelected = activeWallpaperId === wp.id;
                                   return (

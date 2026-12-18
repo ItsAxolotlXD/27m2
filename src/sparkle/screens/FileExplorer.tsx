@@ -105,6 +105,12 @@ import {
   isPhotosAssociatedFile,
   isSlateboardAssociatedFile,
 } from "../utils/fileAssociations";
+import {
+  FOLDER_COLOR_PRESETS,
+  resolveFolderPalette,
+  setFolderColor,
+  useFolderColors,
+} from "../utils/folderColors";
 
 interface FileExplorerProps {
   navigate?: (route: string, state?: any) => void;
@@ -905,33 +911,35 @@ const explorerItemSlideUpVariant = {
 };
 
 // Colorful WinUI 3 Fluent file & folder icons (protected with fluent-3d-icon against light-mode overrides)
-const FluentFolder3D: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg viewBox="0 0 32 32" fill="none" className={`fluent-3d-icon ${className} shrink-0`}>
-    <defs>
-      <linearGradient id="fe_fld_back" x1="3" y1="5" x2="29" y2="26" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#F59E0B" />
-        <stop offset="100%" stopColor="#D97706" />
-      </linearGradient>
-      <linearGradient
-        id="fe_fld_front"
-        x1="3"
-        y1="10"
-        x2="29"
-        y2="27"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#FDE047" />
-        <stop offset="100%" stopColor="#F59E0B" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M3 8C3 6.34 4.34 5 6 5H11.6C12.4 5 13.15 5.32 13.71 5.88L15.4 7.57C15.77 7.94 16.28 8.15 16.81 8.15H26C27.66 8.15 29 9.49 29 11.15V24C29 25.66 27.66 27 26 27H6C4.34 27 3 25.66 3 24V8Z"
-      fill="url(#fe_fld_back)"
-    />
-    <rect x="3" y="10.5" width="26" height="16.5" rx="2.8" fill="url(#fe_fld_front)" />
-    <rect x="3" y="10.5" width="26" height="2" rx="1" fill="#FEF08A" opacity="0.65" />
-  </svg>
-);
+const FluentFolder3D: React.FC<{ className?: string; folderColor?: string }> = ({
+  className = "w-5 h-5",
+  folderColor,
+}) => {
+  const uid = React.useId().replace(/:/g, "");
+  const palette = resolveFolderPalette(folderColor, "win11");
+  const backId = `fe_fld_back_${uid}`;
+  const frontId = `fe_fld_front_${uid}`;
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className={`fluent-3d-icon ${className} shrink-0`}>
+      <defs>
+        <linearGradient id={backId} x1="3" y1="5" x2="29" y2="26" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.backStart} />
+          <stop offset="100%" stopColor={palette.backEnd} />
+        </linearGradient>
+        <linearGradient id={frontId} x1="3" y1="10" x2="29" y2="27" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.frontStart} />
+          <stop offset="100%" stopColor={palette.frontEnd} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M3 8C3 6.34 4.34 5 6 5H11.6C12.4 5 13.15 5.32 13.71 5.88L15.4 7.57C15.77 7.94 16.28 8.15 16.81 8.15H26C27.66 8.15 29 9.49 29 11.15V24C29 25.66 27.66 27 26 27H6C4.34 27 3 25.66 3 24V8Z"
+        fill={`url(#${backId})`}
+      />
+      <rect x="3" y="10.5" width="26" height="16.5" rx="2.8" fill={`url(#${frontId})`} />
+      <rect x="3" y="10.5" width="26" height="2" rx="1" fill={palette.highlight} opacity="0.65" />
+    </svg>
+  );
+};
 
 const FluentDrive3D: React.FC<{ isWindows?: boolean; className?: string }> = ({
   isWindows,
@@ -977,10 +985,13 @@ const ExplorerItemIcon: React.FC<{ entry: ExplorerEntry; size?: "sm" | "md" | "l
   entry,
   size = "sm",
 }) => {
+  const folderColors = useFolderColors();
   const dim = size === "lg" ? "w-11 h-11" : size === "md" ? "w-9 h-9" : "w-5 h-5";
 
   if (entry.kind === "folder") {
-    return <FluentFolder3D className={dim} />;
+    const colorId =
+      folderColors[entry.id] ?? (entry.targetDirId ? folderColors[entry.targetDirId] : undefined);
+    return <FluentFolder3D className={dim} folderColor={colorId} />;
   }
   if (entry.kind === "drive") {
     return <FluentDrive3D isWindows={entry.driveLetter === "C:"} className={dim} />;
@@ -1921,6 +1932,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ navigate, routeState
   const htmlDirtyRef = useRef(true);
 
   // Custom persisted entries & favorites
+  const folderColors = useFolderColors();
   const [customEntries, setCustomEntries] = useState<ExplorerEntry[]>(() => {
     try {
       const raw = localStorage.getItem(CUSTOM_FS_STORAGE_KEY);
@@ -4811,9 +4823,28 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ navigate, routeState
                             }}
                             onDrop={(e) => void handleDropIntoFolder(e, f.id)}
                             onClick={() => navigateToDir(f.id)}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setContextMenu({
+                                x: e.clientX,
+                                y: e.clientY,
+                                entry: {
+                                  id: f.id,
+                                  parentId: "dir-this-pc",
+                                  name: f.name,
+                                  kind: "folder",
+                                  modifiedAt: Date.now(),
+                                  locationLabel: "Computer",
+                                  pathLabel: f.name,
+                                  targetDirId: f.id,
+                                  linkedSource: "system",
+                                },
+                              });
+                            }}
                             className="p-2.5 rounded-[8px] border border-black/[0.06] dark:border-white/[0.07] bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] flex items-center gap-3 text-left cursor-pointer"
                           >
-                            <FluentFolder3D className="w-8 h-8" />
+                            <FluentFolder3D className="w-8 h-8" folderColor={folderColors[f.id]} />
                             <span className="text-[12.5px] font-medium truncate">{f.name}</span>
                           </button>
                         ))}
@@ -5621,60 +5652,110 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({ navigate, routeState
                             : "Pin to Favorites"}
                         </span>
                       </button>
+                      {contextMenu.entry.kind === "folder" &&
+                        (() => {
+                          const folderTarget = contextMenu.entry!;
+                          const activeColor =
+                            folderColors[folderTarget.id] ??
+                            (folderTarget.targetDirId
+                              ? folderColors[folderTarget.targetDirId]
+                              : undefined) ??
+                            "default";
+                          return (
+                            <div className="px-2.5 py-1.5 space-y-1.5">
+                              <div className="text-[11px] font-medium text-black/60 dark:text-white/60">
+                                Folder color
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {FOLDER_COLOR_PRESETS.map((preset) => {
+                                  const isActive = activeColor === preset.id;
+                                  return (
+                                    <button
+                                      key={preset.id}
+                                      type="button"
+                                      title={preset.label}
+                                      aria-label={`Set folder color to ${preset.label}`}
+                                      aria-pressed={isActive}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setFolderColor(
+                                          [folderTarget.id, folderTarget.targetDirId],
+                                          preset.id,
+                                        );
+                                        setContextMenu(null);
+                                      }}
+                                      className={`w-[18px] h-[18px] rounded-full border cursor-pointer flex items-center justify-center transition-transform hover:scale-110 ${
+                                        isActive
+                                          ? "border-black dark:border-white ring-1 ring-black/40 dark:ring-white/60"
+                                          : "border-black/20 dark:border-white/25"
+                                      }`}
+                                      style={{ backgroundColor: preset.swatch }}
+                                    >
+                                      {isActive && (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white shadow-xs" />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       <div className="my-1 h-[1px] bg-black/10 dark:bg-white/10" />
-                      {contextMenu.entry.kind !== "drive" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const target = contextMenu.entry!;
-                              setContextMenu(null);
-                              handleCopyOrCut("cut", target);
-                            }}
-                            className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
-                          >
-                            <Scissors className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
-                            <span>Cut</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const target = contextMenu.entry!;
-                              setContextMenu(null);
-                              handleCopyOrCut("copy", target);
-                            }}
-                            className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
-                          >
-                            <Copy className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
-                            <span>Copy</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const target = contextMenu.entry!;
-                              setContextMenu(null);
-                              startRename(target);
-                            }}
-                            className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
-                          >
-                            <Pencil className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
-                            <span>Rename</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const target = contextMenu.entry!;
-                              setContextMenu(null);
-                              handleDelete(target);
-                            }}
-                            className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
-                          >
-                            <Trash2 className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
-                            <span>Delete</span>
-                          </button>
-                          <div className="my-1 h-[1px] bg-black/10 dark:bg-white/10" />
-                        </>
-                      )}
+                      {contextMenu.entry.kind !== "drive" &&
+                        contextMenu.entry.linkedSource !== "system" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const target = contextMenu.entry!;
+                                setContextMenu(null);
+                                handleCopyOrCut("cut", target);
+                              }}
+                              className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
+                            >
+                              <Scissors className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
+                              <span>Cut</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const target = contextMenu.entry!;
+                                setContextMenu(null);
+                                handleCopyOrCut("copy", target);
+                              }}
+                              className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
+                            >
+                              <Copy className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
+                              <span>Copy</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const target = contextMenu.entry!;
+                                setContextMenu(null);
+                                startRename(target);
+                              }}
+                              className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
+                            >
+                              <Pencil className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
+                              <span>Rename</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const target = contextMenu.entry!;
+                                setContextMenu(null);
+                                handleDelete(target);
+                              }}
+                              className="w-full h-[30px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[12.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none bg-transparent cursor-pointer text-left"
+                            >
+                              <Trash2 className="w-[18px] h-[18px] shrink-0 text-[#111827] dark:text-white" />
+                              <span>Delete</span>
+                            </button>
+                            <div className="my-1 h-[1px] bg-black/10 dark:bg-white/10" />
+                          </>
+                        )}
                       <button
                         type="button"
                         onClick={() => {

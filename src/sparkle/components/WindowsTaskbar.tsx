@@ -111,7 +111,11 @@ import {
   Fluent3DFileExplorerIcon,
   Fluent3DClockIcon,
 } from "./Fluent3DIcons";
-import { MacOSDirectCommandIcon, MacOSTaskViewIcon } from "./MacOSFramedIcons";
+import {
+  MacOSDirectCommandIcon,
+  MacOSRecycleTrashGraphic,
+  MacOSTaskViewIcon,
+} from "./MacOSFramedIcons";
 import { FluentHomeIcon, FluentSearchIcon } from "./FluentIcons";
 import { FluentEmojiText } from "./FluentEmoji";
 import { Channel } from "../types";
@@ -140,6 +144,11 @@ import {
   taskbarPinId,
 } from "../services/pinStore";
 import { WindowsWidgetsBoard, CITY_WEATHER_DATA, loadWidgetsPrefs } from "./WindowsWidgetsBoard";
+import {
+  loadRecycleTrash,
+  RECYCLE_TRASH_KEY,
+  RECYCLE_TRASH_UPDATED_EVENT,
+} from "../services/desktopStore";
 import { setSodiumDragData, type SodiumDragPayload } from "../utils/sodiumDragData";
 import {
   buildAllExplorerFileAndFolderItems,
@@ -777,8 +786,24 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
   // Widgets Dashboard state & synced city weather
   const [isWidgetsOpen, setIsWidgetsOpen] = useState(false);
   const [widgetsPrefs, setWidgetsPrefs] = useState(() => loadWidgetsPrefs());
+  const [isDockTrashEmpty, setIsDockTrashEmpty] = useState<boolean>(
+    () => loadRecycleTrash().length === 0,
+  );
   const { data: liveCityWeather } = useCityWeather(widgetsPrefs.selectedCityId);
   const weatherHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const syncTrashState = () => setIsDockTrashEmpty(loadRecycleTrash().length === 0);
+    const onTrashStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === RECYCLE_TRASH_KEY) syncTrashState();
+    };
+    window.addEventListener(RECYCLE_TRASH_UPDATED_EVENT, syncTrashState);
+    window.addEventListener("storage", onTrashStorage);
+    return () => {
+      window.removeEventListener(RECYCLE_TRASH_UPDATED_EVENT, syncTrashState);
+      window.removeEventListener("storage", onTrashStorage);
+    };
+  }, []);
 
   useEffect(() => {
     const onPrefsChanged = (e: Event) => {
@@ -885,12 +910,18 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       : taskbarScale === "large"
         ? "w-[28px] h-[28px]"
         : "w-[24px] h-[24px]";
-  const appIconSizeClass =
+  const directCommandIconSizeClass =
     taskbarScale === "small"
       ? "w-[19px] h-[19px]"
       : taskbarScale === "large"
         ? "w-[27px] h-[27px]"
         : "w-[23px] h-[23px]";
+  const appIconSizeClass =
+    taskbarScale === "small"
+      ? "w-[23px] h-[23px]"
+      : taskbarScale === "large"
+        ? "w-[32px] h-[32px]"
+        : "w-[27px] h-[27px]";
   const searchBoxHeightClass = isFloating
     ? taskbarScale === "small"
       ? "h-[28px]"
@@ -2390,6 +2421,16 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         keywords: "framed icons framedicons macos ios squircle icon frame size vive velocity",
         type: "setting-toggle",
         settingKey: "framedIcons",
+        onSelect: () => onLaunchRoute("/project-odion"),
+      },
+      {
+        id: "flag-liquid-glass",
+        title: "Liquid Glass (Vive)",
+        subtitle: "Vive Feature",
+        keywords:
+          "liquid glass liquidglass pill button shiny outline glassmorphism hover bounce vive velocity",
+        type: "setting-toggle",
+        settingKey: "liquidGlass",
         onSelect: () => onLaunchRoute("/project-odion"),
       },
       {
@@ -4187,7 +4228,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                       src="/assets/aistudio/direct_command_6240d59d.png"
                       alt="Direct Command"
                       draggable={false}
-                      className="framed-dock-icon w-[18px] h-[18px] object-contain select-none pointer-events-none"
+                      className="framed-dock-icon direct-command-dock-icon w-[18px] h-[18px] object-contain select-none pointer-events-none"
                     />
                   )}
                 </span>
@@ -4457,13 +4498,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
               : "0px",
           backgroundColor: isReimaginedDockbar
             ? isLightMode
-              ? "rgba(226, 233, 243, 0.40)"
-              : "rgba(28, 30, 36, 0.40)"
+              ? "rgba(226, 233, 243, 0.30)"
+              : "rgba(28, 30, 36, 0.30)"
             : isLightMode
               ? "rgba(226, 233, 243, 0.76)"
               : "rgba(28, 30, 36, 0.80)",
-          backdropFilter: "blur(36px) saturate(165%)",
-          WebkitBackdropFilter: "blur(36px) saturate(165%)",
+          backdropFilter: "blur(8px) saturate(165%)",
+          WebkitBackdropFilter: "blur(8px) saturate(165%)",
           border: isReimaginedDockbar
             ? isLightMode
               ? "1px solid rgba(255, 255, 255, 0.55)"
@@ -6015,13 +6056,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                   >
                     <span className="taskbar-press-icon inline-flex items-center justify-center">
                       {settings.framedIcons ? (
-                        <MacOSDirectCommandIcon className={appIconSizeClass} />
+                        <MacOSDirectCommandIcon className={directCommandIconSizeClass} />
                       ) : (
                         <img
                           src="/assets/aistudio/direct_command_6240d59d.png"
                           alt="Direct Command"
                           draggable={false}
-                          className={`framed-dock-icon ${appIconSizeClass} object-contain select-none pointer-events-none`}
+                          className={`framed-dock-icon direct-command-dock-icon ${directCommandIconSizeClass} object-contain select-none pointer-events-none`}
                         />
                       )}
                     </span>
@@ -6592,6 +6633,190 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                 })}
               </AnimatePresence>
             )}
+
+            {/* Right dock group in Reimagined Dockbar: | Mission Control - Trashcan */}
+            {!isMobileMode && isReimaginedDockbar && (
+              <>
+                <div
+                  data-dock-divider="true"
+                  aria-hidden="true"
+                  className={
+                    isVertical
+                      ? "w-[22px] h-[1px] my-1 rounded-full bg-black dark:bg-white/90 shrink-0"
+                      : "w-[1px] h-[22px] mx-1 rounded-full bg-black dark:bg-white/90 shrink-0"
+                  }
+                />
+                {showTaskView && (
+                  <motion.div
+                    layout={animateDock ? "position" : false}
+                    transition={{ layout: taskbarLayoutTransition }}
+                    className="relative shrink-0"
+                  >
+                    <button
+                      id="btn-taskbar-taskview"
+                      type="button"
+                      data-dock-mag-item="true"
+                      onClick={() => {
+                        onCloseStartMenu();
+                        onCloseDirectCommand();
+                        setIsSearchOpen(false);
+                        setIsQuickSettingsOpen(false);
+                        setIsNotificationCenterOpen(false);
+                        setIsTrayOverflowOpen(false);
+                        setIsTaskViewOpen((prev) => !prev);
+                      }}
+                      onMouseEnter={(e) => showTooltip("Mission Control", e)}
+                      onMouseLeave={() => setHoverTooltip(null)}
+                      aria-label="Mission Control"
+                      className={`taskbar-press-btn ${btnSizeClass} rounded-[6px] flex items-center justify-center transition-colors duration-150 cursor-pointer border-none ${
+                        isTaskViewOpen
+                          ? "bg-white/55 dark:bg-white/[0.14]"
+                          : isDockMagnificationEnabled
+                            ? "bg-transparent"
+                            : "hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                      }`}
+                    >
+                      <span className="taskbar-press-icon inline-flex items-center justify-center">
+                        {settings.framedIcons ? (
+                          <MacOSTaskViewIcon className={appIconSizeClass} />
+                        ) : (
+                          <img
+                            src="/assets/aistudio/new_taskview_b01f63c9.png"
+                            alt=""
+                            draggable={false}
+                            className={`framed-dock-icon ${appIconSizeClass} object-contain select-none pointer-events-none`}
+                          />
+                        )}
+                      </span>
+                    </button>
+                  </motion.div>
+                )}
+                <motion.div
+                  layout={animateDock ? "position" : false}
+                  transition={{ layout: taskbarLayoutTransition }}
+                  className="relative shrink-0"
+                >
+                  <button
+                    id="btn-taskbar-trashcan"
+                    type="button"
+                    data-dock-mag-item="true"
+                    onClick={() => {
+                      onCloseStartMenu();
+                      onCloseDirectCommand();
+                      setIsSearchOpen(false);
+                      setIsQuickSettingsOpen(false);
+                      setIsNotificationCenterOpen(false);
+                      setIsTrayOverflowOpen(false);
+                      setIsTaskViewOpen(false);
+                      window.dispatchEvent(
+                        new CustomEvent("sodium:open-explorer-dir", {
+                          detail: { targetDirId: "dir-recycle-trash" },
+                        }),
+                      );
+                      onLaunchRoute("/file-explorer", { targetDirId: "dir-recycle-trash" });
+                    }}
+                    onMouseEnter={(e) => showTooltip("Trashcan", e)}
+                    onMouseLeave={() => setHoverTooltip(null)}
+                    aria-label="Trashcan"
+                    className={`taskbar-press-btn ${btnSizeClass} rounded-[6px] flex items-center justify-center transition-colors duration-150 cursor-pointer border-none ${
+                      isDockMagnificationEnabled
+                        ? "bg-transparent"
+                        : "hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                    }`}
+                  >
+                    <span className="taskbar-press-icon inline-flex items-center justify-center">
+                      {settings.framedIcons ? (
+                        <MacOSRecycleTrashGraphic
+                          isEmpty={isDockTrashEmpty}
+                          className={appIconSizeClass}
+                        />
+                      ) : (
+                        <svg
+                          viewBox="0 0 48 48"
+                          fill="none"
+                          data-desktop-system-icon="true"
+                          className={`fluent-3d-icon fluent-3d-app-icon ${appIconSizeClass} shrink-0 drop-shadow-[0_1px_3px_rgba(0,0,0,0.28)] select-none pointer-events-none`}
+                        >
+                          <defs>
+                            <linearGradient
+                              id="dock_trash_rim"
+                              x1="8"
+                              y1="8"
+                              x2="40"
+                              y2="15"
+                              gradientUnits="userSpaceOnUse"
+                            >
+                              <stop offset="0%" stopColor="#F8FAFC" />
+                              <stop offset="100%" stopColor="#CBD5E1" />
+                            </linearGradient>
+                            <linearGradient
+                              id="dock_trash_body"
+                              x1="10"
+                              y1="13"
+                              x2="38"
+                              y2="43"
+                              gradientUnits="userSpaceOnUse"
+                            >
+                              <stop offset="0%" stopColor="#E2E8F0" stopOpacity="0.92" />
+                              <stop offset="60%" stopColor="#CBD5E1" stopOpacity="0.88" />
+                              <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.95" />
+                            </linearGradient>
+                          </defs>
+                          {!isDockTrashEmpty && (
+                            <>
+                              <rect
+                                x="15"
+                                y="7"
+                                width="11"
+                                height="13"
+                                rx="1.8"
+                                transform="rotate(-14 15 7)"
+                                fill="#FFFFFF"
+                                stroke="#94A3B8"
+                                strokeWidth="1"
+                              />
+                              <rect
+                                x="22"
+                                y="6"
+                                width="11"
+                                height="13"
+                                rx="1.8"
+                                transform="rotate(11 22 6)"
+                                fill="#E0F2FE"
+                                stroke="#38BDF8"
+                                strokeWidth="1"
+                              />
+                            </>
+                          )}
+                          <path
+                            d="M10.5 13.5H37.5L34.2 40C33.9 41.7 32.4 43 30.7 43H17.3C15.6 43 14.1 41.7 13.8 40L10.5 13.5Z"
+                            fill="url(#dock_trash_body)"
+                            stroke="#94A3B8"
+                            strokeWidth="1.2"
+                          />
+                          <ellipse
+                            cx="24"
+                            cy="13"
+                            rx="14.5"
+                            ry="3.4"
+                            fill="url(#dock_trash_rim)"
+                            stroke="#94A3B8"
+                            strokeWidth="1.1"
+                          />
+                          <path
+                            d="M21 23L24 19.5L27 23M20.5 29.5L18.5 32.5L22.2 33.2M27.8 29.5L29.8 32.5L26 33.2"
+                            stroke="#0284C7"
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                  </button>
+                </motion.div>
+              </>
+            )}
           </div>
         </LayoutGroup>
 
@@ -6818,13 +7043,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                 >
                   <span className="taskbar-press-icon inline-flex items-center justify-center">
                     {settings.framedIcons ? (
-                      <MacOSDirectCommandIcon className={appIconSizeClass} />
+                      <MacOSDirectCommandIcon className={directCommandIconSizeClass} />
                     ) : (
                       <img
                         src="/assets/aistudio/direct_command_6240d59d.png"
                         alt="Direct Command"
                         draggable={false}
-                        className={`framed-dock-icon ${appIconSizeClass} object-contain select-none pointer-events-none`}
+                        className={`framed-dock-icon direct-command-dock-icon ${directCommandIconSizeClass} object-contain select-none pointer-events-none`}
                       />
                     )}
                   </span>
@@ -7970,6 +8195,9 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                   year: "numeric",
                                 })}
                                 aria-pressed={isSelected}
+                                data-calendar-date={
+                                  isToday || isSelected ? "selected" : "unselected"
+                                }
                                 className={`w-8 h-8 mx-auto rounded-full flex items-center justify-center text-[12px] tabular-nums transition-colors border-none cursor-pointer ${
                                   isToday
                                     ? "bg-[#0067b8] dark:bg-[#4cc2ff] text-white dark:text-[#0b1220] font-semibold"
