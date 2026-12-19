@@ -242,14 +242,18 @@ type ControlCenterItemId =
   | "mobile-mode"
   | "screensight";
 
+type ControlCenterItemSize = "small" | "wide" | "large";
+
 const CONTROL_CENTER_LAYOUT_KEY = "sparkle_control_center_layout_v1";
+const CONTROL_CENTER_SIZES_KEY = "sparkle_control_center_sizes_v1";
 const CC_MOBILE_TILE_MIGRATED_KEY = "sparkle_cc_mobile_tile_migrated_v1";
 const CC_SCREENSIGHT_TILE_MIGRATED_KEY = "sparkle_cc_screensight_tile_migrated_v1";
 const CC_SIX_ROWS_MIGRATED_KEY = "sparkle_cc_6rows_migrated_v1";
+const CC_SWAP_THEME_BT_MIGRATED_KEY = "sparkle_cc_swap_theme_bt_v1";
 const CONTROL_CENTER_PINNED_TRAY_KEY = "sparkle_cc_pinned_tray_v1";
 
 const DEFAULT_CONTROL_CENTER_IDS: ControlCenterItemId[] = [
-  "theme",
+  "bluetooth",
   "night-light",
   "airplane-mode",
   "energy-saver",
@@ -258,8 +262,6 @@ const DEFAULT_CONTROL_CENTER_IDS: ControlCenterItemId[] = [
   "mobile-mode",
   "screensight",
   "speedtest",
-  "wifi",
-  "bluetooth",
   "personalization",
   "file-explorer",
   "notes",
@@ -298,13 +300,32 @@ const ALL_CONTROL_CENTER_ITEMS: ReadonlyArray<{
 
 const VALID_CONTROL_CENTER_SET = new Set<string>(ALL_CONTROL_CENTER_ITEMS.map((item) => item.id));
 
+function readControlCenterSizes(): Partial<Record<ControlCenterItemId, ControlCenterItemSize>> {
+  try {
+    const raw = localStorage.getItem(CONTROL_CENTER_SIZES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const cleaned: Partial<Record<ControlCenterItemId, ControlCenterItemSize>> = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (VALID_CONTROL_CENTER_SET.has(k) && (v === "small" || v === "wide" || v === "large")) {
+            cleaned[k as ControlCenterItemId] = v;
+          }
+        }
+        return cleaned;
+      }
+    }
+  } catch {}
+  return {};
+}
+
 function readControlCenterLayout(): ControlCenterItemId[] {
   try {
     const raw = localStorage.getItem(CONTROL_CENTER_LAYOUT_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const cleaned = parsed.filter(
+        let cleaned = parsed.filter(
           (id, idx): id is ControlCenterItemId =>
             typeof id === "string" &&
             VALID_CONTROL_CENTER_SET.has(id) &&
@@ -333,6 +354,24 @@ function readControlCenterLayout(): ControlCenterItemId[] {
             }
           }
           localStorage.setItem(CC_SIX_ROWS_MIGRATED_KEY, "1");
+          didMigrate = true;
+        }
+        if (!localStorage.getItem(CC_SWAP_THEME_BT_MIGRATED_KEY)) {
+          const themeIdx = cleaned.indexOf("theme");
+          if (themeIdx >= 0) {
+            if (!cleaned.includes("bluetooth")) {
+              cleaned[themeIdx] = "bluetooth";
+            } else {
+              cleaned.splice(themeIdx, 1);
+            }
+          } else if (!cleaned.includes("bluetooth")) {
+            cleaned.unshift("bluetooth");
+          }
+          // Remove Wi-Fi from grid since it lives in the top-left wide pill stack
+          cleaned = cleaned.filter((item) => item !== "wifi");
+          if (!cleaned.includes("nearby-sharing")) cleaned.splice(1, 0, "nearby-sharing");
+          if (!cleaned.includes("night-light")) cleaned.splice(2, 0, "night-light");
+          localStorage.setItem(CC_SWAP_THEME_BT_MIGRATED_KEY, "1");
           didMigrate = true;
         }
         if (didMigrate) {
@@ -663,7 +702,7 @@ const ControlCenterWinUISlider: React.FC<{
 }> = ({ value, min, max, label, onChange }) => {
   const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
   return (
-    <div className="relative flex items-center flex-1 h-6 group">
+    <div className="relative flex items-center flex-1 h-6">
       <div className="w-full h-[4px] rounded-full bg-black/15 dark:bg-white/25 overflow-hidden pointer-events-none">
         <div
           className="h-full rounded-full bg-[#0067b8] dark:bg-[#4cc2ff] transition-[width] duration-75"
@@ -675,7 +714,7 @@ const ControlCenterWinUISlider: React.FC<{
         className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-white dark:bg-[#2b2f37] border border-black/20 dark:border-white/30 shadow-sm flex items-center justify-center pointer-events-none transition-[left] duration-75"
         style={{ left: `${pct}%` }}
       >
-        <span className="w-[10px] h-[10px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff] group-hover:scale-110 transition-transform" />
+        <span className="w-[10px] h-[10px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
       </div>
       <input
         type="range"
@@ -1176,11 +1215,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
   });
   const [isCustomizingControls, setIsCustomizingControls] = useState(false);
   const [isQuickSettingsCollapsed, setIsQuickSettingsCollapsed] = useState(false);
-  const [showBrightnessSlider, setShowBrightnessSlider] = useState(false);
-  const [controlCenterPage, setControlCenterPage] = useState(0);
   const [controlCenterIds, setControlCenterIds] = useState<ControlCenterItemId[]>(() =>
     readControlCenterLayout(),
   );
+  const [controlCenterSizes, setControlCenterSizes] = useState<
+    Partial<Record<ControlCenterItemId, ControlCenterItemSize>>
+  >(() => readControlCenterSizes());
   const [pinnedTrayControlIds, setPinnedTrayControlIds] = useState<ControlCenterItemId[]>(() =>
     readPinnedTrayControlIds(),
   );
@@ -1188,7 +1228,6 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
   const draggedControlIdRef = useRef<ControlCenterItemId | null>(null);
   const lastMovedTargetRef = useRef<ControlCenterItemId | null>(null);
   const justDraggedControlRef = useRef(false);
-  const controlWheelLockRef = useRef(0);
   const [isTrayOverflowOpen, setIsTrayOverflowOpen] = useState(false);
   const [isTaskViewOpen, setIsTaskViewOpen] = useState(false);
 
@@ -1209,7 +1248,6 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       draggedControlIdRef.current = null;
       lastMovedTargetRef.current = null;
       justDraggedControlRef.current = false;
-      setControlCenterPage(0);
       setControlContextMenu((prev) => (prev?.source === "control-center" ? null : prev));
     }
   }, [isQuickSettingsOpen]);
@@ -1233,21 +1271,6 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
   const calendarClockParts = useMemo(
     () => formatOsClockParts(odionQuickState, calendarClockNow),
     [odionQuickState, calendarClockNow],
-  );
-
-  const QUICK_SETTINGS_PAGE_SIZE = 9;
-  const totalControlPages = Math.max(
-    1,
-    Math.ceil(controlCenterIds.length / QUICK_SETTINGS_PAGE_SIZE),
-  );
-  const activeControlPage = Math.min(controlCenterPage, totalControlPages - 1);
-  const pagedControlIds = useMemo(
-    () =>
-      controlCenterIds.slice(
-        activeControlPage * QUICK_SETTINGS_PAGE_SIZE,
-        (activeControlPage + 1) * QUICK_SETTINGS_PAGE_SIZE,
-      ),
-    [activeControlPage, controlCenterIds],
   );
 
   const calendarGridData = useMemo(() => {
@@ -1334,8 +1357,27 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
     [controlCenterIds, persistControlCenterIds],
   );
 
+  const setControlSize = useCallback((id: ControlCenterItemId, size: ControlCenterItemSize) => {
+    setControlCenterSizes((prev) => {
+      const next = { ...prev };
+      if (size === "small") {
+        delete next[id];
+      } else {
+        next[id] = size;
+      }
+      try {
+        localStorage.setItem(CONTROL_CENTER_SIZES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const resetControlLayout = useCallback(() => {
     persistControlCenterIds([...DEFAULT_CONTROL_CENTER_IDS]);
+    setControlCenterSizes({});
+    try {
+      localStorage.removeItem(CONTROL_CENTER_SIZES_KEY);
+    } catch {}
   }, [persistControlCenterIds]);
 
   useEffect(() => {
@@ -5561,6 +5603,15 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                                       ? item.customToggle.checked
                                                       : Boolean(settings[item.settingKey!])
                                                   }
+                                                  aria-disabled={
+                                                    (item.settingKey === "liquidGlass" &&
+                                                      Boolean(settings.liquidGlass)) ||
+                                                    undefined
+                                                  }
+                                                  disabled={
+                                                    item.settingKey === "liquidGlass" &&
+                                                    Boolean(settings.liquidGlass)
+                                                  }
                                                   onClick={(e) => {
                                                     e.stopPropagation();
                                                     if (item.customToggle) {
@@ -5569,6 +5620,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                                       const currentVal = Boolean(
                                                         settings[item.settingKey],
                                                       );
+                                                      if (
+                                                        item.settingKey === "liquidGlass" &&
+                                                        currentVal
+                                                      ) {
+                                                        return;
+                                                      }
                                                       const nextVal = !currentVal;
                                                       updateSetting(item.settingKey, nextVal);
                                                       showAppToast(
@@ -5579,15 +5636,23 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                                       );
                                                     }
                                                   }}
-                                                  className="toggle-switch-btn shrink-0"
+                                                  className={`toggle-switch-btn shrink-0 ${
+                                                    item.settingKey === "liquidGlass" &&
+                                                    Boolean(settings.liquidGlass)
+                                                      ? "opacity-50 cursor-not-allowed"
+                                                      : ""
+                                                  }`}
                                                   title={
-                                                    (
-                                                      item.customToggle
-                                                        ? item.customToggle.checked
-                                                        : Boolean(settings[item.settingKey!])
-                                                    )
-                                                      ? "Turn off"
-                                                      : "Turn on"
+                                                    item.settingKey === "liquidGlass" &&
+                                                    Boolean(settings.liquidGlass)
+                                                      ? 'Use Direct Command: "force disable liquid-glass"'
+                                                      : (
+                                                            item.customToggle
+                                                              ? item.customToggle.checked
+                                                              : Boolean(settings[item.settingKey!])
+                                                          )
+                                                        ? "Turn off"
+                                                        : "Turn on"
                                                   }
                                                 >
                                                   <span className="toggle-switch-thumb" />
@@ -7160,22 +7225,11 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                 >
                   <section
                     aria-label="Quick settings"
-                    style={{
-                      backgroundColor: isReimaginedDockbar
-                        ? isLightMode
-                          ? "rgba(226, 233, 243, 0.40)"
-                          : "rgba(28, 30, 36, 0.40)"
-                        : isLightMode
-                          ? "rgba(226, 233, 243, 0.76)"
-                          : "rgba(28, 30, 36, 0.80)",
-                      backdropFilter: "blur(36px) saturate(165%)",
-                      WebkitBackdropFilter: "blur(36px) saturate(165%)",
-                    }}
-                    className="w-full rounded-[12px] border border-black/10 dark:border-white/[0.12] shadow-[0_16px_42px_rgba(0,0,0,0.28)] overflow-hidden"
+                    className="w-full bg-transparent border-0 shadow-none overflow-visible"
                   >
-                    <div className="p-3.5 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13.5px] font-semibold tracking-tight">
+                    <div className="p-1 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <span className="text-[12.5px] font-semibold tracking-tight text-[#111827]/90 dark:text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]">
                           Quick settings
                         </span>
                         <button
@@ -7200,7 +7254,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                       {!isQuickSettingsCollapsed && (
                         <>
                           {isCustomizingControls ? (
-                            <div className="space-y-3">
+                            <div className="cc-glass-card rounded-[22px] p-3.5 space-y-3">
                               <div className="flex items-center justify-between gap-2 pb-1 border-b border-black/[0.07] dark:border-white/[0.08]">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <Pencil className="w-4 h-4 opacity-80 shrink-0" />
@@ -7308,7 +7362,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                         setDraggedControlId(null);
                                       }}
                                       onDragEnd={() => setDraggedControlId(null)}
-                                      className={`relative h-[68px] p-1.5 rounded-[8px] bg-black/[0.05] dark:bg-white/[0.08] border-none flex flex-col items-center justify-between cursor-grab active:cursor-grabbing transition-opacity ${
+                                      className={`relative min-h-[82px] p-1.5 rounded-[8px] bg-black/[0.05] dark:bg-white/[0.08] border-none flex flex-col items-center justify-between cursor-grab active:cursor-grabbing transition-opacity ${
                                         draggedControlId === id ? "opacity-45" : "opacity-100"
                                       }`}
                                     >
@@ -7344,7 +7398,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                           </button>
                                         )}
                                       </div>
-                                      <div className="flex flex-col items-center justify-center gap-0.5 pb-0.5 w-full min-w-0">
+                                      <div className="flex flex-col items-center justify-center gap-0.5 w-full min-w-0">
                                         {renderCustomIcon()}
                                         <span className="text-[10px] font-medium leading-[1.15] text-center line-clamp-1 max-w-full px-0.5">
                                           {id === "theme"
@@ -7353,6 +7407,33 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                               : "Night"
                                             : meta.label}
                                         </span>
+                                      </div>
+                                      <div className="flex items-center gap-0.5 mt-0.5">
+                                        {(["small", "wide", "large"] as const).map((sz) => {
+                                          const currentSz = controlCenterSizes[id] || "small";
+                                          const isSelected = currentSz === sz;
+                                          const shortLabel =
+                                            sz === "small" ? "S" : sz === "wide" ? "W" : "L";
+                                          return (
+                                            <button
+                                              key={sz}
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setControlSize(id, sz);
+                                              }}
+                                              aria-label={`Resize ${meta.label} to ${sz}`}
+                                              title={`Size: ${sz}`}
+                                              className={`h-[15px] min-w-[17px] px-1 rounded-[4px] text-[9px] font-semibold border-none cursor-pointer transition-colors ${
+                                                isSelected
+                                                  ? "bg-[#2170cc] text-white"
+                                                  : "bg-black/10 dark:bg-white/15 hover:bg-black/20 dark:hover:bg-white/25 text-inherit"
+                                              }`}
+                                            >
+                                              {shortLabel}
+                                            </button>
+                                          );
+                                        })}
                                       </div>
                                     </div>
                                   );
@@ -7386,23 +7467,166 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                             </div>
                           ) : (
                             <>
-                              {/* Volume Slider (and expandable Brightness slider) matching Settings WinUI 3 slider */}
-                              <div className="space-y-2 pb-1">
-                                <div className="flex items-center gap-2">
+                              {/* Top modular Control Center capsules (Wi-Fi / Theme Mode + System Audio) */}
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <div className="flex flex-col gap-2">
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      updatePcQuickState({ soundMuted: !pcQuickState.soundMuted })
+                                      updatePcQuickState({
+                                        wifiEnabled: !pcQuickState.wifiEnabled,
+                                        airplaneMode: pcQuickState.wifiEnabled
+                                          ? pcQuickState.airplaneMode
+                                          : false,
+                                      })
                                     }
-                                    aria-label={isMuted ? "Unmute" : "Mute"}
-                                    className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent shrink-0"
+                                    className="cc-glass-card h-[50px] px-2.5 rounded-full flex items-center gap-2.5 cursor-pointer text-left transition-transform active:scale-[0.98]"
                                   >
-                                    {isMuted ? (
-                                      <VolumeX className="w-[18px] h-[18px]" />
-                                    ) : (
-                                      <Volume2 className="w-[18px] h-[18px]" />
-                                    )}
+                                    <span
+                                      className={`w-[32px] h-[32px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                                        pcQuickState.wifiEnabled && !pcQuickState.airplaneMode
+                                          ? "bg-white text-[#2170cc] shadow-sm"
+                                          : "bg-black/10 dark:bg-white/15 text-[#111827] dark:text-white"
+                                      }`}
+                                    >
+                                      <Wifi className="w-[16px] h-[16px]" aria-hidden="true" />
+                                    </span>
+                                    <span className="min-w-0 leading-tight">
+                                      <span className="block text-[12px] font-semibold truncate">
+                                        Wi-Fi
+                                      </span>
+                                      <span className="block text-[10px] opacity-70 truncate">
+                                        {pcQuickState.wifiEnabled && !pcQuickState.airplaneMode
+                                          ? "Connected"
+                                          : "Off"}
+                                      </span>
+                                    </span>
                                   </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateSetting(
+                                        "theme",
+                                        settings.theme === "light" ? "dark" : "light",
+                                      )
+                                    }
+                                    aria-label="Theme Mode"
+                                    className="cc-glass-card h-[50px] px-2.5 rounded-full flex items-center gap-2.5 cursor-pointer text-left transition-transform active:scale-[0.98]"
+                                  >
+                                    <span
+                                      className={`w-[32px] h-[32px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                                        settings.theme === "light"
+                                          ? "bg-white text-[#2170cc] shadow-sm"
+                                          : "bg-[#2170cc] text-white shadow-sm"
+                                      }`}
+                                    >
+                                      {settings.theme === "light" ? (
+                                        <Sun className="w-[16px] h-[16px]" aria-hidden="true" />
+                                      ) : (
+                                        <Moon className="w-[16px] h-[16px]" aria-hidden="true" />
+                                      )}
+                                    </span>
+                                    <span className="min-w-0 leading-tight">
+                                      <span className="block text-[12px] font-semibold truncate">
+                                        {settings.theme === "light" ? "Day mode" : "Night mode"}
+                                      </span>
+                                      <span className="block text-[10px] opacity-70 truncate">
+                                        {settings.theme === "light" ? "Light theme" : "Dark theme"}
+                                      </span>
+                                    </span>
+                                  </button>
+                                </div>
+
+                                <div className="cc-glass-card h-[108px] p-3 rounded-[22px] flex flex-col justify-between">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <span className="w-[34px] h-[34px] rounded-[10px] bg-white/75 dark:bg-white/15 flex items-center justify-center shrink-0">
+                                      {isMuted ? (
+                                        <VolumeX
+                                          className="w-[18px] h-[18px] opacity-80"
+                                          aria-hidden="true"
+                                        />
+                                      ) : (
+                                        <Volume2
+                                          className="w-[18px] h-[18px] text-[#2170cc] dark:text-white"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updatePcQuickState({
+                                          soundMuted: !pcQuickState.soundMuted,
+                                        })
+                                      }
+                                      aria-label={isMuted ? "Unmute" : "Mute"}
+                                      className={`h-[26px] px-2.5 rounded-full text-[10.5px] font-semibold border-0 cursor-pointer transition-colors ${
+                                        isMuted
+                                          ? "bg-[#2170cc] text-white"
+                                          : "bg-black/[0.08] dark:bg-white/[0.14] text-[#111827] dark:text-white hover:bg-black/[0.14] dark:hover:bg-white/[0.22]"
+                                      }`}
+                                    >
+                                      {isMuted ? "Muted" : "Mute"}
+                                    </button>
+                                  </div>
+                                  <div className="leading-tight">
+                                    <div className="text-[12px] font-semibold truncate">
+                                      System Audio
+                                    </div>
+                                    <div className="text-[10.5px] opacity-70 truncate">
+                                      {isMuted ? "Output muted" : "Speakers active"}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Separate frosted glass Display card with Settings-style slider */}
+                              <div className="cc-glass-card rounded-[20px] px-3 py-2.5 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11.5px] font-semibold opacity-90">
+                                    Display
+                                  </span>
+                                  <span className="text-[10.5px] tabular-nums opacity-75">
+                                    {pcQuickState.brightness}%
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Sun
+                                    className="w-[14px] h-[14px] opacity-75 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <ControlCenterWinUISlider
+                                    label="Brightness"
+                                    min={20}
+                                    max={100}
+                                    value={pcQuickState.brightness}
+                                    onChange={(nextBrightness) =>
+                                      updatePcQuickState({ brightness: nextBrightness })
+                                    }
+                                  />
+                                  <Sun
+                                    className="w-[16px] h-[16px] opacity-90 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Separate frosted glass Sound card with Settings-style slider */}
+                              <div className="cc-glass-card rounded-[20px] px-3 py-2.5 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11.5px] font-semibold opacity-90">
+                                    Sound
+                                  </span>
+                                  <span className="text-[10.5px] tabular-nums opacity-75">
+                                    {isMuted ? 0 : volume}%
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <VolumeX
+                                    className="w-[14px] h-[14px] opacity-75 shrink-0"
+                                    aria-hidden="true"
+                                  />
                                   <ControlCenterWinUISlider
                                     label="Volume"
                                     min={0}
@@ -7415,88 +7639,23 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                       })
                                     }
                                   />
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowBrightnessSlider((prev) => !prev)}
-                                    aria-label={
-                                      showBrightnessSlider
-                                        ? "Hide brightness slider"
-                                        : "Show brightness slider"
-                                    }
-                                    aria-expanded={showBrightnessSlider}
-                                    title="Brightness"
-                                    className="w-6 h-6 rounded-[5px] flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent shrink-0 opacity-75 hover:opacity-100"
-                                  >
-                                    <ChevronRight
-                                      className={`w-3.5 h-3.5 transition-transform ${
-                                        showBrightnessSlider ? "rotate-90" : ""
-                                      }`}
-                                      aria-hidden="true"
-                                    />
-                                  </button>
+                                  <Volume2
+                                    className="w-[15px] h-[15px] opacity-85 shrink-0"
+                                    aria-hidden="true"
+                                  />
                                 </div>
-
-                                {showBrightnessSlider && (
-                                  <div className="flex items-center gap-2">
-                                    <div
-                                      className="w-7 h-7 rounded-[5px] flex items-center justify-center shrink-0"
-                                      aria-hidden="true"
-                                    >
-                                      <Sun className="w-[18px] h-[18px] opacity-85" />
-                                    </div>
-                                    <ControlCenterWinUISlider
-                                      label="Brightness"
-                                      min={20}
-                                      max={100}
-                                      value={pcQuickState.brightness}
-                                      onChange={(nextBrightness) =>
-                                        updatePcQuickState({ brightness: nextBrightness })
-                                      }
-                                    />
-                                    <span className="text-[11px] w-7 text-right tabular-nums opacity-75">
-                                      {pcQuickState.brightness}%
-                                    </span>
-                                  </div>
-                                )}
                               </div>
 
-                              {/* Paginated 3x3 Quick Action Tiles with immediate drag-and-drop rearrangement */}
-                              <div
-                                onWheel={(e) => {
-                                  if (totalControlPages <= 1) return;
-                                  const nowTs = Date.now();
-                                  if (nowTs - controlWheelLockRef.current < 220) return;
-                                  const delta =
-                                    Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-                                  if (Math.abs(delta) < 12) return;
-                                  controlWheelLockRef.current = nowTs;
-                                  setControlCenterPage((prev) =>
-                                    delta > 0
-                                      ? Math.min(totalControlPages - 1, prev + 1)
-                                      : Math.max(0, prev - 1),
-                                  );
-                                }}
-                                className="space-y-2"
-                              >
+                              {/* Scrollable 4-column dense resizable Quick Action Buttons (Small circle / Wide pill / Large card) */}
+                              <div className="max-h-[244px] overflow-y-auto no-scrollbar py-0.5">
                                 <div
                                   aria-label="Quick settings controls"
-                                  data-page={activeControlPage + 1}
-                                  data-total-pages={totalControlPages}
-                                  className="grid grid-cols-3 gap-x-2.5 gap-y-2.5 min-h-[206px] content-start"
+                                  className="grid grid-cols-4 grid-flow-dense gap-2.5 content-start items-center"
                                 >
-                                  {pagedControlIds.map((id) => {
-                                    const tileBaseClass = `cc-control-tile relative h-[62px] flex flex-col items-center justify-start gap-1.5 text-[11px] font-normal cursor-pointer border-0 outline-none shadow-none no-underline bg-transparent p-0 transition-[opacity,transform] duration-150 ${
-                                      draggedControlId === id ? "opacity-45 scale-[0.97]" : ""
-                                    }`;
+                                  {controlCenterIds.map((id) => {
+                                    const size: ControlCenterItemSize =
+                                      controlCenterSizes[id] || "small";
                                     const isPinnedToTray = pinnedTrayControlIds.includes(id);
-                                    const showSubChevron =
-                                      id === "wifi" ||
-                                      id === "bluetooth" ||
-                                      id === "pc-settings" ||
-                                      id === "personalization" ||
-                                      id === "screensight" ||
-                                      id === "nearby-sharing" ||
-                                      id === "touch-keyboard";
 
                                     const handleTileContextMenu = (
                                       e: React.MouseEvent<HTMLElement>,
@@ -7583,7 +7742,160 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                       }, 120);
                                     };
 
-                                    if (id === "speedtest") {
+                                    const isSpeedtest = id === "speedtest";
+                                    const opt = isSpeedtest
+                                      ? {
+                                          label: "Speedtest",
+                                          icon: (
+                                            <SpeedtestDefaultGauge
+                                              aria-hidden="true"
+                                              className="w-[18px] h-[18px] shrink-0"
+                                            />
+                                          ),
+                                          isColored: false,
+                                          ariaPressed: undefined as boolean | undefined,
+                                          onTrigger: () => setIsQuickSettingsOpen(false),
+                                        }
+                                      : getControlCenterOption(
+                                          id,
+                                          "w-[18px] h-[18px]",
+                                          "control-center",
+                                        );
+
+                                    const getStatusText = () => {
+                                      if (id === "bluetooth") return opt.isColored ? "On" : "Off";
+                                      if (id === "wifi") return opt.isColored ? "Connected" : "Off";
+                                      if (id === "nearby-sharing")
+                                        return opt.isColored ? "Everyone" : "Off";
+                                      if (id === "night-light")
+                                        return opt.isColored ? "Active" : "Off";
+                                      if (id === "airplane-mode")
+                                        return opt.isColored ? "On" : "Off";
+                                      if (id === "energy-saver")
+                                        return opt.isColored ? "Saving power" : "Off";
+                                      if (id === "touch-keyboard")
+                                        return opt.isColored ? "Enabled" : "Off";
+                                      if (id === "mobile-mode") return opt.isColored ? "On" : "Off";
+                                      if (id === "mute-audio")
+                                        return opt.isColored ? "Muted" : "Unmuted";
+                                      if (id === "theme")
+                                        return settings.theme === "light"
+                                          ? "Light theme"
+                                          : "Dark theme";
+                                      if (isSpeedtest) return "speedtest.net";
+                                      return "Open";
+                                    };
+
+                                    const statusText = getStatusText();
+                                    const dragClass =
+                                      draggedControlId === id ? "opacity-45 scale-[0.97]" : "";
+
+                                    const tileContent =
+                                      size === "wide" ? (
+                                        <>
+                                          <span
+                                            className={`w-[32px] h-[32px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                                              opt.isColored
+                                                ? "bg-white text-[#2170cc] shadow-sm"
+                                                : "bg-black/10 dark:bg-white/15 text-[#111827] dark:text-white"
+                                            }`}
+                                          >
+                                            <span
+                                              aria-hidden="true"
+                                              className="inline-flex items-center justify-center"
+                                            >
+                                              {opt.icon}
+                                            </span>
+                                          </span>
+                                          <span className="min-w-0 leading-tight flex-1">
+                                            <span className="block text-[11.5px] font-semibold truncate">
+                                              {opt.label}
+                                            </span>
+                                            <span className="block text-[10px] opacity-70 truncate">
+                                              {statusText}
+                                            </span>
+                                          </span>
+                                          {isPinnedToTray && (
+                                            <Pin
+                                              aria-hidden="true"
+                                              className="w-3 h-3 opacity-60 shrink-0 pointer-events-none"
+                                            />
+                                          )}
+                                        </>
+                                      ) : size === "large" ? (
+                                        <>
+                                          <div className="flex items-start justify-between gap-2 w-full">
+                                            <span
+                                              className={`w-[34px] h-[34px] rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
+                                                opt.isColored
+                                                  ? "bg-[#2170cc] text-white shadow-sm"
+                                                  : "bg-white/75 dark:bg-white/15 text-[#111827] dark:text-white"
+                                              }`}
+                                            >
+                                              <span
+                                                aria-hidden="true"
+                                                className="inline-flex items-center justify-center"
+                                              >
+                                                {opt.icon}
+                                              </span>
+                                            </span>
+                                            <span
+                                              className={`h-[24px] px-2 rounded-full text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 ${
+                                                opt.isColored
+                                                  ? "bg-[#2170cc] text-white"
+                                                  : "bg-black/[0.08] dark:bg-white/[0.14] text-[#111827] dark:text-white"
+                                              }`}
+                                            >
+                                              {isPinnedToTray && (
+                                                <Pin
+                                                  aria-hidden="true"
+                                                  className="w-2.5 h-2.5 pointer-events-none"
+                                                />
+                                              )}
+                                              {opt.ariaPressed !== undefined
+                                                ? opt.isColored
+                                                  ? "On"
+                                                  : "Off"
+                                                : "Open"}
+                                            </span>
+                                          </div>
+                                          <div className="leading-tight w-full min-w-0">
+                                            <div className="text-[12px] font-semibold truncate">
+                                              {opt.label}
+                                            </div>
+                                            <div className="text-[10.5px] opacity-70 truncate">
+                                              {statusText}
+                                            </div>
+                                          </div>
+                                        </>
+                                      ) : (
+                                        <div
+                                          className="cc-control-tile-box w-[50px] h-[50px] rounded-full flex items-center justify-center relative transition-colors shrink-0"
+                                          data-colored={opt.isColored ? "true" : "false"}
+                                        >
+                                          {isPinnedToTray && (
+                                            <Pin
+                                              aria-hidden="true"
+                                              className="w-2.5 h-2.5 opacity-70 absolute -top-0.5 -right-0.5 pointer-events-none"
+                                            />
+                                          )}
+                                          <span
+                                            aria-hidden="true"
+                                            className="inline-flex items-center justify-center"
+                                          >
+                                            {opt.icon}
+                                          </span>
+                                        </div>
+                                      );
+
+                                    const sizeClass =
+                                      size === "wide"
+                                        ? `col-span-2 row-span-1 cc-glass-card h-[50px] px-2.5 rounded-full flex items-center gap-2.5 cursor-pointer text-left text-[#111827] dark:text-white no-underline transition-[opacity,transform] duration-150 active:scale-[0.98] ${dragClass}`
+                                        : size === "large"
+                                          ? `col-span-2 row-span-2 cc-glass-card cc-control-large h-[110px] p-3 rounded-[22px] flex flex-col justify-between cursor-pointer text-left text-[#111827] dark:text-white no-underline transition-[opacity,transform] duration-150 active:scale-[0.98] ${dragClass}`
+                                          : `col-span-1 row-span-1 cc-control-tile relative flex items-center justify-center cursor-pointer border-0 outline-none shadow-none no-underline bg-transparent p-0 transition-[opacity,transform] duration-150 mx-auto ${dragClass}`;
+
+                                    if (isSpeedtest) {
                                       return (
                                         <a
                                           key={id}
@@ -7592,7 +7904,9 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                           rel="noopener noreferrer"
                                           draggable
                                           aria-label="Speedtest"
+                                          title="Speedtest"
                                           data-control-center-item={id}
+                                          data-control-size={size}
                                           data-colored="false"
                                           onDragStart={handleTileDragStart}
                                           onDragEnter={handleTileDragEnter}
@@ -7607,35 +7921,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                             setIsQuickSettingsOpen(false);
                                           }}
                                           onContextMenu={handleTileContextMenu}
-                                          className={tileBaseClass}
+                                          className={sizeClass}
                                         >
-                                          <div
-                                            className="cc-control-tile-box w-full h-[42px] rounded-[6px] flex items-center justify-center relative transition-colors"
-                                            data-colored="false"
-                                          >
-                                            {isPinnedToTray && (
-                                              <Pin
-                                                aria-hidden="true"
-                                                className="w-2.5 h-2.5 opacity-60 absolute top-1 left-1.5 pointer-events-none"
-                                              />
-                                            )}
-                                            <SpeedtestDefaultGauge
-                                              aria-hidden="true"
-                                              className="w-[18px] h-[18px] shrink-0"
-                                            />
-                                          </div>
-                                          <span className="leading-[1.2] text-center line-clamp-1 max-w-full text-[#111827] dark:text-white px-0.5">
-                                            Speedtest
-                                          </span>
+                                          {tileContent}
                                         </a>
                                       );
                                     }
-
-                                    const opt = getControlCenterOption(
-                                      id,
-                                      "w-[18px] h-[18px]",
-                                      "control-center",
-                                    );
 
                                     return (
                                       <button
@@ -7643,7 +7934,9 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                         type="button"
                                         draggable
                                         aria-label={opt.label}
+                                        title={opt.label}
                                         data-control-center-item={id}
+                                        data-control-size={size}
                                         aria-pressed={opt.ariaPressed}
                                         data-colored={opt.isColored ? "true" : "false"}
                                         onDragStart={handleTileDragStart}
@@ -7656,112 +7949,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                           opt.onTrigger();
                                         }}
                                         onContextMenu={handleTileContextMenu}
-                                        className={tileBaseClass}
+                                        className={sizeClass}
                                       >
-                                        <div
-                                          className="cc-control-tile-box w-full h-[42px] rounded-[6px] flex items-center justify-center relative transition-colors"
-                                          data-colored={opt.isColored ? "true" : "false"}
-                                        >
-                                          {isPinnedToTray && (
-                                            <Pin
-                                              aria-hidden="true"
-                                              className="w-2.5 h-2.5 opacity-60 absolute top-1 left-1.5 pointer-events-none"
-                                            />
-                                          )}
-                                          <span
-                                            aria-hidden="true"
-                                            className="inline-flex items-center justify-center"
-                                          >
-                                            {opt.icon}
-                                          </span>
-                                          {showSubChevron && (
-                                            <ChevronRight
-                                              aria-hidden="true"
-                                              className="w-3 h-3 opacity-65 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
-                                            />
-                                          )}
-                                        </div>
-                                        <span className="leading-[1.2] text-center line-clamp-1 max-w-full text-[#111827] dark:text-white px-0.5">
-                                          {opt.label}
-                                        </span>
+                                        {tileContent}
                                       </button>
                                     );
                                   })}
                                 </div>
-
-                                {totalControlPages > 1 && (
-                                  <div
-                                    aria-label="Quick settings pages"
-                                    className="flex items-center justify-center gap-2 pt-0.5"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setControlCenterPage((prev) => Math.max(0, prev - 1))
-                                      }
-                                      onDragEnter={(e) => {
-                                        e.preventDefault();
-                                        if (draggedControlIdRef.current || draggedControlId) {
-                                          setControlCenterPage((prev) => Math.max(0, prev - 1));
-                                        }
-                                      }}
-                                      onDragOver={(e) => e.preventDefault()}
-                                      disabled={activeControlPage === 0}
-                                      aria-label="Previous controls page"
-                                      className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 disabled:cursor-default border-none bg-transparent cursor-pointer"
-                                    >
-                                      <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                                    </button>
-                                    <div className="flex items-center gap-1.5">
-                                      {Array.from({ length: totalControlPages }, (_, pageIdx) => {
-                                        const isCurrent = pageIdx === activeControlPage;
-                                        return (
-                                          <button
-                                            key={pageIdx}
-                                            type="button"
-                                            onClick={() => setControlCenterPage(pageIdx)}
-                                            onDragEnter={(e) => {
-                                              e.preventDefault();
-                                              if (draggedControlIdRef.current || draggedControlId) {
-                                                setControlCenterPage(pageIdx);
-                                              }
-                                            }}
-                                            onDragOver={(e) => e.preventDefault()}
-                                            aria-label={`Page ${pageIdx + 1} of ${totalControlPages}`}
-                                            aria-current={isCurrent ? "page" : undefined}
-                                            className={`h-1.5 rounded-full border-none cursor-pointer transition-all ${
-                                              isCurrent
-                                                ? "w-4 bg-[#0067b8] dark:bg-[#4cc2ff]"
-                                                : "w-1.5 bg-black/20 dark:bg-white/25 hover:bg-black/35 dark:hover:bg-white/45"
-                                            }`}
-                                          />
-                                        );
-                                      })}
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setControlCenterPage((prev) =>
-                                          Math.min(totalControlPages - 1, prev + 1),
-                                        )
-                                      }
-                                      onDragEnter={(e) => {
-                                        e.preventDefault();
-                                        if (draggedControlIdRef.current || draggedControlId) {
-                                          setControlCenterPage((prev) =>
-                                            Math.min(totalControlPages - 1, prev + 1),
-                                          );
-                                        }
-                                      }}
-                                      onDragOver={(e) => e.preventDefault()}
-                                      disabled={activeControlPage >= totalControlPages - 1}
-                                      aria-label="Next controls page"
-                                      className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 disabled:cursor-default border-none bg-transparent cursor-pointer"
-                                    >
-                                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                )}
                               </div>
                             </>
                           )}
@@ -7769,8 +7963,8 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                       )}
                     </div>
 
-                    {/* Footer status & utility icons */}
-                    <div className="h-[42px] px-3.5 bg-black/[0.025] dark:bg-black/20 border-t border-black/[0.07] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                    {/* Floating glass footer utility bar */}
+                    <div className="cc-glass-card mt-1 h-[42px] px-3 rounded-full flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-[11.5px] font-medium tabular-nums text-[#111827]/85 dark:text-white/85">
                         {pcQuickState.energySaver && (
                           <Leaf className="w-3.5 h-3.5 text-[#107c10] dark:text-[#6ccb5f]" />
@@ -8615,8 +8809,48 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         {controlContextMenu &&
           (() => {
             const isPinned = pinnedTrayControlIds.includes(controlContextMenu.id);
+            const currentSize: ControlCenterItemSize =
+              controlCenterSizes[controlContextMenu.id] || "small";
             const meta = ALL_CONTROL_CENTER_ITEMS.find((i) => i.id === controlContextMenu.id);
             const label = meta?.label || controlContextMenu.id;
+            const ctxItems = [
+              {
+                id: isPinned ? "cc-unpin-tray" : "cc-pin-tray",
+                label: isPinned ? "Unpin from Dockbar tray" : "Pin to Dockbar tray",
+                icon: isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />,
+                onSelect: () => togglePinControlToTray(controlContextMenu.id),
+              },
+              ...(controlContextMenu.source === "control-center"
+                ? [
+                    { id: "cc-resize-divider", divider: true },
+                    {
+                      id: "cc-resize-submenu",
+                      label: "Resize button",
+                      icon: <Square className="w-4 h-4" />,
+                      submenu: [
+                        {
+                          id: "cc-size-small",
+                          label: "Small button",
+                          checked: currentSize === "small",
+                          onSelect: () => setControlSize(controlContextMenu.id, "small"),
+                        },
+                        {
+                          id: "cc-size-wide",
+                          label: "Wide button",
+                          checked: currentSize === "wide",
+                          onSelect: () => setControlSize(controlContextMenu.id, "wide"),
+                        },
+                        {
+                          id: "cc-size-large",
+                          label: "Large button",
+                          checked: currentSize === "large",
+                          onSelect: () => setControlSize(controlContextMenu.id, "large"),
+                        },
+                      ],
+                    },
+                  ]
+                : []),
+            ];
             return (
               <WindowsContextMenu
                 key={`cc-ctx-${controlContextMenu.id}-${controlContextMenu.x}-${controlContextMenu.y}`}
@@ -8624,14 +8858,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                 y={controlContextMenu.y}
                 ariaLabel={`${label} options`}
                 onClose={() => setControlContextMenu(null)}
-                items={[
-                  {
-                    id: isPinned ? "cc-unpin-tray" : "cc-pin-tray",
-                    label: isPinned ? "Unpin from Dockbar tray" : "Pin to Dockbar tray",
-                    icon: isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />,
-                    onSelect: () => togglePinControlToTray(controlContextMenu.id),
-                  },
-                ]}
+                items={ctxItems}
               />
             );
           })()}

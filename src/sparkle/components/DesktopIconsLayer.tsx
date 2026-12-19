@@ -128,6 +128,7 @@ interface DesktopIconsLayerProps {
 
 const ORIGINAL_APP_ICON_IDS = new Set([
   "app-file-explorer",
+  "app-flower",
   "app-calculator",
   "app-notes",
   "app-sodver",
@@ -150,6 +151,9 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
 
   if (id === "app-file-explorer" || r.startsWith("/file-explorer")) {
     return <Fluent3DFileExplorerIcon className={cls} />;
+  }
+  if (id === "app-flower" || r.startsWith("/flower")) {
+    return START_APP_ICONS["app-flower"](cls);
   }
   if (id === "app-home" || r === "/" || r === "/home") {
     return <Fluent3DHomeIcon className={cls} />;

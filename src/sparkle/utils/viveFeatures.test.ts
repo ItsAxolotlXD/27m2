@@ -105,11 +105,11 @@ describe("Framed Icons Vive feature", () => {
 });
 
 describe("Liquid Glass Vive feature", () => {
-  it("is registered with an 8-digit ID and disabled by default", () => {
+  it("is registered with an 8-digit ID and enabled by default", () => {
     const id = getViveFeatureId("liquidGlass");
     expect(id).toMatch(/^\d{8}$/);
     expect(findViveFeatureById(id ?? "")?.name).toBe("Liquid Glass");
-    expect(DEFAULT_SETTINGS.liquidGlass).toBe(false);
+    expect(DEFAULT_SETTINGS.liquidGlass).toBe(true);
   });
 
   it("toggles liquid-glass class and dataset flag on documentElement", () => {

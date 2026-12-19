@@ -1537,69 +1537,13 @@ export const MacOSSodverIcon: React.FC<MacOSIconProps> = ({ className = "w-5 h-5
 );
 
 export const MacOSClockIcon: React.FC<MacOSIconProps> = ({ className = "w-5 h-5", style }) => (
-  <svg
-    viewBox="0 0 32 32"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={`fluent-3d-icon fluent-3d-app-icon fluent-3d-app-icon--full ${className} shrink-0`}
+  <img
+    src="/assets/aistudio/image_e7a92e6e.png"
+    alt=""
+    draggable={false}
+    className={`fluent-3d-icon fluent-3d-app-icon fluent-3d-app-icon--full object-contain select-none pointer-events-none ${className} shrink-0`}
     style={style}
-  >
-    <defs>
-      <linearGradient
-        id="mac3d_clock_bg"
-        x1="0"
-        y1="0"
-        x2="32"
-        y2="32"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#26292E" />
-        <stop offset="100%" stopColor="#141619" />
-      </linearGradient>
-      <linearGradient
-        id="mac3d_clock_dial"
-        x1="6"
-        y1="4"
-        x2="26"
-        y2="28"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#F1F5F9" />
-      </linearGradient>
-      <linearGradient
-        id="mac3d_clock_sheen"
-        x1="16"
-        y1="0"
-        x2="16"
-        y2="16"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
-        <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    <path d={FULL_SQUARE_PATH} fill="url(#mac3d_clock_bg)" />
-    <circle cx="16" cy="16" r="12.6" fill="url(#mac3d_clock_dial)" />
-    <circle cx="16" cy="6.2" r="0.85" fill="#1E293B" />
-    <circle cx="25.8" cy="16" r="0.85" fill="#1E293B" />
-    <circle cx="16" cy="25.8" r="0.85" fill="#1E293B" />
-    <circle cx="6.2" cy="16" r="0.85" fill="#1E293B" />
-    <circle cx="20.9" cy="7.5" r="0.65" fill="#475569" />
-    <circle cx="24.5" cy="11.1" r="0.65" fill="#475569" />
-    <circle cx="24.5" cy="20.9" r="0.65" fill="#475569" />
-    <circle cx="20.9" cy="24.5" r="0.65" fill="#475569" />
-    <circle cx="11.1" cy="24.5" r="0.65" fill="#475569" />
-    <circle cx="7.5" cy="20.9" r="0.65" fill="#475569" />
-    <circle cx="7.5" cy="11.1" r="0.65" fill="#475569" />
-    <circle cx="11.1" cy="7.5" r="0.65" fill="#475569" />
-    <path d="M16 16L11 12.6" stroke="#111827" strokeWidth="2.1" strokeLinecap="round" />
-    <path d="M16 16L22.6 11.4" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M16 16V25.2" stroke="#F59E0B" strokeWidth="1.15" strokeLinecap="round" />
-    <circle cx="16" cy="16" r="1.5" fill="#111827" />
-    <circle cx="16" cy="16" r="0.7" fill="#F59E0B" />
-    <MacOSBevelOverlay id="mac3d_clock_sheen" dark />
-  </svg>
+  />
 );
 
 export const MacOSProjectOdionIcon: React.FC<MacOSIconProps> = ({

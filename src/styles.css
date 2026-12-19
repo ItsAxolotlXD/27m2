@@ -11952,7 +11952,28 @@ html.sparkle-busy-cursor input {
   cursor: wait !important;
 }
 
-/* Control Center quick action tiles: outer button has transparent bg and label below; inner box has surface/active accent */
+/* Control Center floating Liquid Glass capsule surfaces (matches widget blur 10% / opacity 30%) */
+#windows-control-center .cc-glass-card {
+  background-color: rgba(30, 34, 43, 0.3);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+html.light-mode #windows-control-center .cc-glass-card {
+  background-color: rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+/* Control Center quick action tiles: outer button has transparent bg and label below; inner circle has frosted surface/active accent */
 #windows-control-center .cc-control-tile {
   background-color: transparent !important;
   border: none !important;
@@ -11961,48 +11982,68 @@ html.sparkle-busy-cursor input {
   filter: none !important;
 }
 
+#windows-control-center .cc-control-tile::after {
+  content: none !important;
+  display: none !important;
+}
+
+#windows-control-center .cc-control-large {
+  border-radius: 22px !important;
+}
+
+#windows-control-center .cc-control-large::after {
+  content: none !important;
+  display: none !important;
+}
+
 #windows-control-center .cc-control-tile-box {
-  border: none !important;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   outline: none !important;
   filter: none !important;
 }
 
 #windows-control-center .cc-control-tile-box[data-colored="false"] {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border: none !important;
+  background-color: rgba(30, 34, 43, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
   outline: none !important;
 }
 
 #windows-control-center .cc-control-tile:hover .cc-control-tile-box[data-colored="false"] {
-  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.2) !important;
 }
 
 html.light-mode #windows-control-center .cc-control-tile-box[data-colored="false"] {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  border: none !important;
+  background-color: rgba(255, 255, 255, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.58) !important;
   outline: none !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 4px 12px rgba(15, 23, 42, 0.08) !important;
 }
 
 html.light-mode
   #windows-control-center
   .cc-control-tile:hover
   .cc-control-tile-box[data-colored="false"] {
-  background-color: rgba(255, 255, 255, 0.98) !important;
+  background-color: rgba(255, 255, 255, 0.45) !important;
 }
 
 #windows-control-center .cc-control-tile-box[data-colored="true"] {
-  background-color: #4cc2ff !important;
-  color: #000000 !important;
-  border: none !important;
+  background-color: #2170cc !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
   outline: none !important;
-  box-shadow: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 6px 16px rgba(33, 112, 204, 0.32) !important;
 }
 
 #windows-control-center .cc-control-tile-box[data-colored="true"] *,
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg,
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg * {
-  color: #000000 !important;
+  color: #ffffff !important;
 }
 
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg path:not([fill="none"]),
@@ -12010,21 +12051,23 @@ html.light-mode
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg rect:not([fill="none"]),
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg polygon:not([fill="none"]),
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg ellipse:not([fill="none"]) {
-  fill: #000000 !important;
+  fill: #ffffff !important;
 }
 
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg.lucide,
 #windows-control-center .cc-control-tile-box[data-colored="true"] svg.lucide * {
-  color: #000000 !important;
-  stroke: #000000 !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }
 
 html.light-mode #windows-control-center .cc-control-tile-box[data-colored="true"] {
-  background-color: var(--ui-accent, #0067b8) !important;
+  background-color: var(--ui-accent, #2170cc) !important;
   color: #ffffff !important;
-  border: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
   outline: none !important;
-  box-shadow: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 6px 16px rgba(33, 112, 204, 0.28) !important;
 }
 
 html.light-mode #windows-control-center .cc-control-tile-box[data-colored="true"] *,
@@ -14038,15 +14081,6 @@ html.liquid-glass :is(
   .taskbar-press-btn,
   .glass-player-btn,
   .video-player-glass-btn,
-  .app-search-box,
-  #spotlight-search-container,
-  #settings-search-container,
-  #immersive-search-capsule,
-  #floating-search-bar-pill,
-  #screensight-find-box,
-  .spotlight-bubble-box,
-  .spotlight-input-container,
-  .search-box-capsule,
   input,
   textarea,
   select
@@ -14093,16 +14127,7 @@ html.liquid-glass :is(
   [data-oobe-bg-picker="true"]
 ) :is(
   button,
-  [role="button"],
-  .app-search-box,
-  #spotlight-search-container,
-  #settings-search-container,
-  #immersive-search-capsule,
-  #floating-search-bar-pill,
-  #screensight-find-box,
-  .spotlight-bubble-box,
-  .spotlight-input-container,
-  .search-box-capsule
+  [role="button"]
 )::after,
 html.liquid-glass :is(
   .fluent-context-menu-wrapper,
@@ -14224,15 +14249,13 @@ html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
    Applied to:
    - Widget card outer frames (.liquid-glass-widget-frame)
    - Start / Begin menu outer frame (#windows-start-menu)
-   - Search menu outer frame (#windows-taskbar-search-flyout)
    - Menubar search capsule (#topbar-center-pill) & classic taskbar search box (#windows-taskbar-search-box)
    - Dock outer frame (#windows-taskbar)
-   Never applied to controls inside them or to the menubar itself.
+   Never applied to controls inside them, the menubar itself, or the search menu outer frame.
    ============================================================================ */
 
 html.liquid-glass :is(
   #windows-start-menu,
-  #windows-taskbar-search-flyout,
   .liquid-glass-widget-frame,
   #topbar-center-pill,
   #windows-taskbar-search-box,
@@ -14243,7 +14266,6 @@ html.liquid-glass :is(
 
 html.liquid-glass :is(
   #windows-start-menu,
-  #windows-taskbar-search-flyout,
   .liquid-glass-widget-frame,
   #topbar-center-pill,
   #windows-taskbar-search-box,
@@ -14281,7 +14303,6 @@ html.liquid-glass :is(
 
 html.liquid-glass.light-mode :is(
   #windows-start-menu,
-  #windows-taskbar-search-flyout,
   .liquid-glass-widget-frame,
   #topbar-center-pill,
   #windows-taskbar-search-box,
@@ -14663,3 +14684,1814 @@ html.liquid-glass.light-mode :is(
   background-color: #1b5fad !important;
   color: #ffffff !important;
 }
+
+/* ============================================================================
+   Liquid Glass Search Bars / Search Boxes / Input Boxes (Menubar Capsule Style)
+   Matches #topbar-center-pill:
+   - Pill-shaped (border-radius: 9999px; 18px for multi-line textarea)
+   - Background: rgba(255, 255, 255, 0.15) dark / rgba(255, 255, 255, 0.6) light
+   - Borderless, no box-shadow, no outline
+   - Thin shiny glassmorphism ::after outline fading smoothly to 0% left & right
+   ============================================================================ */
+
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+):not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+) {
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html.liquid-glass.light-mode :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+) {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Suppress legacy 1px focus underline ::before on search/input capsules in Liquid Glass */
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+)::before,
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+):focus-within::before {
+  content: none !important;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+}
+
+/* Keep the menubar capsule shiny fading glassmorphism ::after outline on search/input containers.
+   Explicitly reset legacy 1px underline / 0x0 rules (top/right/bottom/left/width/height/border-radius/background-color). */
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+)::after,
+html.liquid-glass.light-mode :is(
+  #windows-flyout-search-box,
+  #windows-start-search-box,
+  #topbar-search-box,
+  #sidebar-search-box
+)::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  border-radius: inherit !important;
+  padding: 1.15px !important;
+  pointer-events: none !important;
+  transform: none !important;
+  z-index: 50 !important;
+  background-color: transparent !important;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0) !important;
+  mask-composite: exclude !important;
+  opacity: 0.58 !important;
+  transition: opacity 0.2s ease;
+}
+
+html.liquid-glass.light-mode :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+)::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.28) 4%,
+    rgba(255, 255, 255, 0.94) 14%,
+    rgba(255, 255, 255, 0.99) 50%,
+    rgba(255, 255, 255, 0.94) 86%,
+    rgba(148, 163, 184, 0.28) 96%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  opacity: 0.82 !important;
+}
+
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+):is(:hover, :focus-within)::after {
+  opacity: 0.78 !important;
+}
+
+html.liquid-glass.light-mode :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+):is(:hover, :focus-within)::after {
+  opacity: 1 !important;
+}
+
+/* Prevent nested pill/border on inputs living inside any search/input capsule */
+html.liquid-glass :is(
+  .app-search-box,
+  .fluent-search-box,
+  .fluent-input-box,
+  .search-box,
+  .search-box-capsule,
+  .spotlight-bubble-box,
+  .spotlight-input-container,
+  #spotlight-search-container,
+  #settings-search-container,
+  #settings-search-box,
+  #channels-search-box,
+  #fe-search-box,
+  #odion-settings-search-box,
+  #topbar-search-box,
+  #sidebar-search-box,
+  #immersive-search-capsule,
+  #floating-search-bar-pill,
+  #screensight-find-box,
+  #find-words-bar,
+  #windows-taskbar-search-box,
+  #windows-start-search-box,
+  #windows-flyout-search-box
+) :is(input, textarea, select) {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Standalone inputs, selects, and textareas (skip transparent inline inputs & inputs inside wrappers) */
+html.liquid-glass :is(
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="url"],
+  input:not([type]),
+  select,
+  textarea
+):not(.bg-transparent):not(.\!bg-transparent):not(
+  :is(
+    .app-search-box,
+    .fluent-search-box,
+    .fluent-input-box,
+    .search-box,
+    .search-box-capsule,
+    .spotlight-bubble-box,
+    .spotlight-input-container,
+    #spotlight-search-container,
+    #settings-search-container,
+    #settings-search-box,
+    #channels-search-box,
+    #fe-search-box,
+    #odion-settings-search-box,
+    #topbar-search-box,
+    #sidebar-search-box,
+    #immersive-search-capsule,
+    #floating-search-bar-pill,
+    #screensight-find-box,
+    #find-words-bar,
+    #windows-taskbar-search-box,
+    #windows-start-search-box,
+    #windows-flyout-search-box
+  ) *
+) {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+html.liquid-glass.light-mode :is(
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="url"],
+  input:not([type]),
+  select,
+  textarea
+):not(.bg-transparent):not(.\!bg-transparent):not(
+  :is(
+    .app-search-box,
+    .fluent-search-box,
+    .fluent-input-box,
+    .search-box,
+    .search-box-capsule,
+    .spotlight-bubble-box,
+    .spotlight-input-container,
+    #spotlight-search-container,
+    #settings-search-container,
+    #settings-search-box,
+    #channels-search-box,
+    #fe-search-box,
+    #odion-settings-search-box,
+    #topbar-search-box,
+    #sidebar-search-box,
+    #immersive-search-capsule,
+    #floating-search-bar-pill,
+    #screensight-find-box,
+    #find-words-bar,
+    #windows-taskbar-search-box,
+    #windows-start-search-box,
+    #windows-flyout-search-box
+  ) *
+) {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.56) !important;
+}
+
+html.liquid-glass :is(
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="url"],
+  input:not([type]),
+  select
+):not(.bg-transparent):not(.\!bg-transparent) {
+  border-radius: 9999px !important;
+}
+
+html.liquid-glass textarea:not(.bg-transparent):not(.\!bg-transparent) {
+  border-radius: 18px !important;
+}
+
+/* ============================================================================
+   Calculator App — macOS Liquid Glass Layout
+   - Basic (4x5): true 1:1 round circles
+   - Scientific (10x5) & Programmer (6x5): sleek stadium/pill buttons
+   - 3-tier neutral frosted keys + vibrant orange (#ff9f0a) operator column
+   - Top bar circular icon buttons + floating mode switcher menu
+   ============================================================================ */
+
+#windows-calculator-app {
+  background-color: #1c1d21;
+}
+
+#windows-calculator-app[data-calc-theme="light"] {
+  background-color: #f2f4f8;
+}
+
+html.liquid-glass #windows-calculator-app {
+  background-color: rgba(28, 29, 33, 0.88);
+}
+
+html.liquid-glass #windows-calculator-app[data-calc-theme="light"] {
+  background-color: rgba(242, 244, 248, 0.88);
+}
+
+#windows-calculator-app [data-calc-keypad="true"][data-calc-mode="standard"] {
+  container-type: size;
+  place-items: center;
+  gap: 8px !important;
+  --calc-btn-size: min(calc((100cqw - 24px) / 4), calc((100cqh - 32px) / 5));
+}
+
+#windows-calculator-app [data-calc-keypad="true"][data-calc-mode="standard"] button {
+  width: var(--calc-btn-size) !important;
+  height: var(--calc-btn-size) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  justify-self: center !important;
+  align-self: center !important;
+}
+
+#windows-calculator-app [data-calc-keypad="true"][data-calc-mode="scientific"] button,
+#windows-calculator-app [data-calc-keypad="true"][data-calc-mode="programmer"] button {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+}
+
+#windows-calculator-app [data-calc-btn="header"] {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 9999px !important;
+  padding: 0 !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+#windows-calculator-app [data-calc-btn="header"]:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="header"] {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="header"]:hover {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Tier 1: Scientific left-side keys (darker frosted charcoal) */
+#windows-calculator-app [data-calc-btn="sci"] {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+#windows-calculator-app [data-calc-btn="sci"]:hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+#windows-calculator-app [data-calc-btn="sci"]:active {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="sci"] {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+  color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  box-shadow: none !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="sci"]:hover {
+  background-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+#windows-calculator-app [data-calc-btn="sci-active"] {
+  background-color: #ffffff !important;
+  color: #1c1d21 !important;
+  border: 1px solid transparent !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="sci-active"] {
+  background-color: #1c1d21 !important;
+  color: #ffffff !important;
+}
+
+/* Tier 2: Top function keys (Backspace, AC/C, %) — lighter frosted gray */
+#windows-calculator-app [data-calc-btn="func"] {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+}
+
+#windows-calculator-app [data-calc-btn="func"]:hover {
+  background-color: rgba(255, 255, 255, 0.36) !important;
+}
+
+#windows-calculator-app [data-calc-btn="func"]:active {
+  background-color: rgba(255, 255, 255, 0.44) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="func"] {
+  background-color: rgba(15, 23, 42, 0.14) !important;
+  color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="func"]:hover {
+  background-color: rgba(15, 23, 42, 0.22) !important;
+}
+
+/* Tier 3: Digit keys (0-9, +/-, .) */
+#windows-calculator-app [data-calc-btn="digit"] {
+  background-color: rgba(255, 255, 255, 0.17) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+#windows-calculator-app [data-calc-btn="digit"]:hover {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+}
+
+#windows-calculator-app [data-calc-btn="digit"]:active {
+  background-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="digit"] {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+  color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-btn="digit"]:hover {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+/* Tier 4: Vibrant orange operator column (÷, ×, −, +, =) */
+#windows-calculator-app [data-calc-btn="op"] {
+  background-color: #ff9f0a !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+#windows-calculator-app [data-calc-btn="op"]:hover {
+  background-color: #ffb340 !important;
+}
+
+#windows-calculator-app [data-calc-btn="op"]:active {
+  background-color: #e08a00 !important;
+}
+
+#windows-calculator-app [data-calc-btn="op"][data-calc-op-active="true"] {
+  background-color: #ffffff !important;
+  color: #ff9f0a !important;
+}
+
+/* Floating Mode Switcher Dropdown (macOS Liquid Glass style) */
+#windows-calculator-app [data-calc-mode-menu="true"] {
+  background-color: rgba(44, 45, 50, 0.84);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+}
+
+#windows-calculator-app[data-calc-theme="light"] [data-calc-mode-menu="true"] {
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  color: #111827;
+}
+
+#windows-calculator-app [data-calc-menu-item="true"] {
+  background-color: transparent !important;
+  color: inherit !important;
+  border: none !important;
+  box-shadow: none !important;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+#windows-calculator-app [data-calc-menu-item="true"]::after {
+  content: none !important;
+  display: none !important;
+}
+
+#windows-calculator-app [data-calc-menu-item="true"]:hover {
+  background-color: #ff9f0a !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   Liquid Glass Normal Buttons — White Frosted Glass (Matches Menubar Search Box)
+   Matches #topbar-center-pill inside #sodium-reimagined-topbar:
+   - Night/Dark mode: rgba(255, 255, 255, 0.15)
+   - Day/Light mode:  rgba(255, 255, 255, 0.6)
+   - Blur: blur(36px) saturate(165%) (-webkit- prefixed BEFORE unprefixed for LightningCSS)
+   Excludes colored primary buttons (#2170cc / #1D62B3 / semantic palettes),
+   transparent ghost/text buttons, traffic lights, switches, and excluded shell zones.
+   ============================================================================ */
+
+html.liquid-glass
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [data-calc-btn],
+      [data-calc-menu-item],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ) {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(36px) saturate(165%) !important;
+  backdrop-filter: blur(36px) saturate(165%) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html.liquid-glass
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ):hover {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+html.liquid-glass
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ):active {
+  background-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html.liquid-glass.light-mode
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ) {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(165%) !important;
+  backdrop-filter: blur(36px) saturate(165%) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html.liquid-glass.light-mode
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ):hover {
+  background-color: rgba(255, 255, 255, 0.76) !important;
+}
+
+html.liquid-glass.light-mode
+  :is(
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"],
+    .fluent-btn-secondary,
+    .btn-normal,
+    .tools-font-btn,
+    .glass-player-btn,
+    .video-player-glass-btn
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      .hover\:underline,
+      .underline,
+      [data-liquid-glass-ignore],
+      [data-liquid-glass-text="true"],
+      [data-desktop-icon],
+      [data-mobile-home-app],
+      [data-window-frame],
+      [data-dock-mag-item="true"],
+      [data-odion-block],
+      [data-colored="true"],
+      [aria-pressed="true"],
+      .channel-card,
+      .news-card,
+      .hero-carousel-slide,
+      [role="switch"],
+      .odion-winui-switch,
+      .toggle-switch-btn,
+      .odion-winui-switch-thumb,
+      [role="menuitem"],
+      [role="option"],
+      [role="tab"],
+      .fluent-btn-primary,
+      #btn-top-settings-apply-checkbox,
+      #btn-settings-save,
+      #btn-settings-subpage-save,
+      #btn-changelogs-read,
+      #btn-test-vplay-switch,
+      #btn-welcome-close,
+      #btn-under-construction-close,
+      #btn-devmode-close,
+      #btn-hero-watch-now,
+      #btn-add-stream-submit,
+      #windows-calendar-flyout button[data-calendar-date="unselected"],
+      [class^="bg-[#1d62b3" i],
+      [class*=" bg-[#1d62b3" i],
+      [class*=" !bg-[#1d62b3" i],
+      [class^="bg-[#2170" i],
+      [class*=" bg-[#2170" i],
+      [class*=" !bg-[#2170" i],
+      [class^="bg-[#0057a2" i],
+      [class*=" bg-[#0057a2" i],
+      [class^="bg-[#43aae0" i],
+      [class*=" bg-[#43aae0" i],
+      [class^="bg-[#0067b8" i],
+      [class*=" bg-[#0067b8" i],
+      [class*=" !bg-[#0067b8" i],
+      [class^="bg-[#0067c0" i],
+      [class*=" bg-[#0067c0" i],
+      [class*=" !bg-[#0067c0" i],
+      [class^="bg-[#0063b8" i],
+      [class*=" bg-[#0063b8" i],
+      [class^="bg-[#005fb8" i],
+      [class*=" bg-[#005fb8" i],
+      [class^="bg-[#0078d4" i],
+      [class*=" bg-[#0078d4" i],
+      [class^="bg-[#4cc2ff" i],
+      [class*=" bg-[#4cc2ff" i],
+      [class*=" dark:bg-[#4cc2ff" i],
+      [class*=" dark:!bg-[#4cc2ff" i],
+      [class^="bg-[#60cdff" i],
+      [class*=" bg-[#60cdff" i],
+      [class*=" dark:bg-[#60cdff" i],
+      [class*=" dark:bg-[#43aae0" i],
+      [class^="bg-[#e50914" i],
+      [class*=" bg-[#e50914" i],
+      [class^="bg-[#e6005a" i],
+      [class*=" bg-[#e6005a" i],
+      [class^="bg-red-"],
+      [class*=" bg-red-"],
+      [class^="bg-rose-"],
+      [class*=" bg-rose-"],
+      [class^="bg-pink-"],
+      [class*=" bg-pink-"],
+      [class^="bg-orange-"],
+      [class*=" bg-orange-"],
+      [class^="bg-amber-"],
+      [class*=" bg-amber-"],
+      [class^="bg-yellow-"],
+      [class*=" bg-yellow-"],
+      [class^="bg-green-"],
+      [class*=" bg-green-"],
+      [class^="bg-emerald-"],
+      [class*=" bg-emerald-"],
+      [class^="bg-teal-"],
+      [class*=" bg-teal-"],
+      [class^="bg-cyan-"],
+      [class*=" bg-cyan-"],
+      [class^="bg-sky-"],
+      [class*=" bg-sky-"],
+      [class^="bg-blue-"],
+      [class*=" bg-blue-"],
+      [class^="bg-indigo-"],
+      [class*=" bg-indigo-"],
+      [class^="bg-violet-"],
+      [class*=" bg-violet-"],
+      [class^="bg-purple-"],
+      [class*=" bg-purple-"],
+      [class^="bg-fuchsia-"],
+      [class*=" bg-fuchsia-"],
+      [style*="background-color: rgb(29, 98, 179)"],
+      [style*="background-color: rgb(33, 112, 204)"],
+      [style*="background-color: rgb(0, 87, 162)"],
+      [style*="background-color: rgb(67, 170, 224)"],
+      [style*="background-color: rgb(76, 194, 255)"],
+      [style*="background-color: rgb(0, 103, 184)"],
+      [style*="background-color: rgb(0, 99, 184)"],
+      [style*="background-color: rgb(0, 95, 184)"],
+      [style*="background-color: rgb(0, 103, 192)"],
+      [style*="background-color: rgb(0, 120, 212)"]
+    )
+  ):not(:where(a, span, p, h1, h2, h3, h4, h5, h6, label)[role="button"]):not(
+    :where(
+      .fluent-context-menu-wrapper,
+      .fluent-context-menu,
+      [role="menu"],
+      [role="listbox"],
+      #windows-start-menu,
+      #windows-taskbar-search-flyout,
+      #windows-widgets-board,
+      [data-desktop-widgets-layer="true"],
+      [data-desktop-widget="true"],
+      [data-widgets-pane-backdrop="true"],
+      #windows-taskbar,
+      #sodium-reimagined-topbar,
+      #windows-mobile-topbar,
+      #sodium-charms-bar,
+      #windows-control-center,
+      [data-desktop-icons-layer="true"],
+      [data-desktop-icon-item="true"],
+      [data-mobile-home-app],
+      [data-oobe-bg-picker="true"],
+      .group\/traffic,
+      #windows-calculator-app,
+      #flower-explorer-app
+    ) *
+  ):active {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+/* ── Flower (new) — macOS Liquid Glass Finder alternative ── */
+.windows-mica-frame[data-flower-window="true"],
+html.dark .windows-mica-frame[data-flower-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-flower-window="true"],
+html.light-mode .windows-mica-frame[data-flower-window="true"],
+.windows-mica-frame[data-flower-window="true"][data-window-active="true"],
+.windows-mica-frame[data-flower-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-flower-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-flower-window="true"][data-window-active="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#flower-explorer-app .flower-canvas-surface {
+  background-color: #1c1d21;
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-canvas-surface {
+  background-color: #ffffff;
+}
+
+html.liquid-glass #flower-explorer-app .flower-canvas-surface {
+  background-color: rgba(26, 27, 32, 0.82);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+
+html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas-surface {
+  background-color: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+
+/* Sidebar: no inner box background; direct 30% opacity black/white with 20px blur */
+#flower-explorer-app .flower-sidebar-surface {
+  background-color: rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-sidebar-surface {
+  background-color: rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: none;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+#flower-explorer-app .flower-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.68);
+  color: #1d1d1f;
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+/* Shiny Liquid Glass specular outline on Flower toolbar pills & standalone buttons */
+#flower-explorer-app .flower-toolbar-pill::after,
+#flower-explorer-app [data-flower-shiny-btn="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.68;
+  transition: opacity 0.2s ease;
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-toolbar-pill::after,
+#flower-explorer-app[data-flower-theme="light"] [data-flower-shiny-btn="true"]::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#flower-explorer-app .flower-toolbar-pill:hover::after,
+#flower-explorer-app [data-flower-shiny-btn="true"]:hover::after {
+  opacity: 1;
+}
+
+#flower-explorer-app .flower-list-header {
+  background-color: rgba(28, 29, 33, 0.92);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-list-header {
+  background-color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+#flower-explorer-app .flower-pathbar-surface {
+  background-color: rgba(28, 29, 33, 0.72);
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-pathbar-surface {
+  background-color: rgba(248, 249, 251, 0.85);
+}
+
+#flower-explorer-app .flower-popover,
+.flower-popover {
+  background-color: rgba(42, 43, 48, 0.86);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-popover {
+  background-color: rgba(255, 255, 255, 0.88);
+  color: #1d1d1f;
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+#flower-explorer-app [data-flower-menu-item="true"],
+[data-flower-menu-item="true"] {
+  background-color: transparent;
+  color: inherit;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+#flower-explorer-app [data-flower-menu-item="true"]:hover,
+[data-flower-menu-item="true"]:hover {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+#flower-explorer-app [data-flower-pill-btn="true"]:not(.flower-toolbar-pill):not([data-flower-shiny-btn="true"])::after,
+#flower-explorer-app [data-flower-sidebar-item="true"]::after,
+#flower-explorer-app [data-flower-menu-item="true"]::after,
+[data-flower-menu-item="true"]::after {
+  display: none !important;
+}
+
+

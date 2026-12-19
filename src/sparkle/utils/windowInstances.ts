@@ -30,6 +30,7 @@ export function getAppGroup(route: string): string {
   )
     return "project-odion";
   if (b === "/file-explorer" || b.startsWith("/file-explorer/")) return "file-explorer";
+  if (b === "/flower" || b.startsWith("/flower/")) return "flower";
   if (b === "/calculator" || b.startsWith("/calculator/")) return "calculator";
   if (b === "/weather" || b.startsWith("/weather/")) return "weather";
   if (b === "/clock" || b.startsWith("/clock/")) return "clock";
@@ -51,6 +52,7 @@ const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   "html-writer": "/html-writer",
   "project-odion": "/project-odion",
   "file-explorer": "/file-explorer",
+  flower: "/flower",
   calculator: "/calculator",
   weather: "/weather",
   clock: "/clock",

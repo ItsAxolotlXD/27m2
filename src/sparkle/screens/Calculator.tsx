@@ -1,15 +1,12 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Calculator as CalculatorIcon,
+  Check,
   ChevronDown,
   ChevronUp,
   Delete,
   ExternalLink,
-  FlaskConical,
-  History,
   Info,
-  Menu,
   Trash2,
 } from "@/sparkle/components/FluentRegularIcons";
 import { Fluent3DCalculatorIcon } from "../components/Fluent3DIcons";
@@ -23,8 +20,24 @@ import {
 import { useSettings } from "../hooks/useSettings";
 import { showAppToast } from "../utils/toast";
 
-type CalcMode = "standard" | "scientific";
-type BinaryOp = "+" | "-" | "*" | "/" | "pow" | "mod";
+type CalcMode = "standard" | "scientific" | "programmer";
+type BinaryOp =
+  | "+"
+  | "-"
+  | "*"
+  | "/"
+  | "pow"
+  | "yroot"
+  | "logbase"
+  | "ee"
+  | "mod"
+  | "and"
+  | "or"
+  | "xor"
+  | "lsh"
+  | "rsh";
+type ProgBase = 16 | 10 | 8 | 2;
+type ConvertCategory = "length" | "weight" | "temperature" | "speed" | "volume" | "data";
 
 interface HistoryEntry {
   id: string;
@@ -38,14 +51,103 @@ interface MemoryItem {
   value: number;
 }
 
+interface ParenFrame {
+  accumulator: number | null;
+  pendingOp: BinaryOp | null;
+  prefixExpr: string;
+}
+
 interface CalculatorProps {
   navigate?: (path: string, state?: unknown) => void;
 }
 
 const MAX_DIGITS = 16;
 
+const CONVERT_UNITS: Record<
+  ConvertCategory,
+  { label: string; units: { id: string; label: string; factor: number }[] }
+> = {
+  length: {
+    label: "Length",
+    units: [
+      { id: "m", label: "Meters (m)", factor: 1 },
+      { id: "km", label: "Kilometers (km)", factor: 1000 },
+      { id: "cm", label: "Centimeters (cm)", factor: 0.01 },
+      { id: "mm", label: "Millimeters (mm)", factor: 0.001 },
+      { id: "mi", label: "Miles (mi)", factor: 1609.344 },
+      { id: "ft", label: "Feet (ft)", factor: 0.3048 },
+      { id: "in", label: "Inches (in)", factor: 0.0254 },
+    ],
+  },
+  weight: {
+    label: "Weight",
+    units: [
+      { id: "kg", label: "Kilograms (kg)", factor: 1 },
+      { id: "g", label: "Grams (g)", factor: 0.001 },
+      { id: "mg", label: "Milligrams (mg)", factor: 0.000001 },
+      { id: "lb", label: "Pounds (lb)", factor: 0.45359237 },
+      { id: "oz", label: "Ounces (oz)", factor: 0.028349523 },
+    ],
+  },
+  temperature: {
+    label: "Temperature",
+    units: [
+      { id: "c", label: "Celsius (°C)", factor: 1 },
+      { id: "f", label: "Fahrenheit (°F)", factor: 1 },
+      { id: "k", label: "Kelvin (K)", factor: 1 },
+    ],
+  },
+  speed: {
+    label: "Speed",
+    units: [
+      { id: "mps", label: "m/s", factor: 1 },
+      { id: "kmh", label: "km/h", factor: 1 / 3.6 },
+      { id: "mph", label: "mph", factor: 0.44704 },
+      { id: "knot", label: "knots", factor: 0.514444 },
+    ],
+  },
+  volume: {
+    label: "Volume",
+    units: [
+      { id: "l", label: "Liters (L)", factor: 1 },
+      { id: "ml", label: "Milliliters (mL)", factor: 0.001 },
+      { id: "gal", label: "US Gallons", factor: 3.785411784 },
+      { id: "cup", label: "US Cups", factor: 0.236588236 },
+    ],
+  },
+  data: {
+    label: "Data",
+    units: [
+      { id: "b", label: "Bytes (B)", factor: 1 },
+      { id: "kb", label: "KB", factor: 1024 },
+      { id: "mb", label: "MB", factor: 1024 ** 2 },
+      { id: "gb", label: "GB", factor: 1024 ** 3 },
+      { id: "tb", label: "TB", factor: 1024 ** 4 },
+    ],
+  },
+};
+
+function convertValue(value: number, category: ConvertCategory, fromId: string, toId: string) {
+  if (!Number.isFinite(value)) return NaN;
+  if (fromId === toId) return value;
+  if (category === "temperature") {
+    let celsius = value;
+    if (fromId === "f") celsius = ((value - 32) * 5) / 9;
+    else if (fromId === "k") celsius = value - 273.15;
+    if (toId === "c") return celsius;
+    if (toId === "f") return (celsius * 9) / 5 + 32;
+    if (toId === "k") return celsius + 273.15;
+    return value;
+  }
+  const units = CONVERT_UNITS[category].units;
+  const from = units.find((u) => u.id === fromId);
+  const to = units.find((u) => u.id === toId);
+  if (!from || !to) return NaN;
+  return (value * from.factor) / to.factor;
+}
+
 function formatNumberDisplay(num: number): string {
-  if (!Number.isFinite(num)) return "Cannot divide by zero";
+  if (!Number.isFinite(num)) return "Error";
   if (Object.is(num, -0) || num === 0) return "0";
   const abs = Math.abs(num);
   if ((abs >= 1e15 || (abs > 0 && abs < 1e-10)) && Number.isFinite(num)) {
@@ -58,6 +160,7 @@ function formatNumberDisplay(num: number): string {
 function formatWithCommas(str: string): string {
   if (
     !str ||
+    str === "Error" ||
     str === "Cannot divide by zero" ||
     str === "Invalid input" ||
     str === "Result is undefined" ||
@@ -88,8 +191,24 @@ function opSymbol(op: BinaryOp): string {
       return "÷";
     case "pow":
       return "^";
+    case "yroot":
+      return "√";
+    case "logbase":
+      return "log";
+    case "ee":
+      return "e";
     case "mod":
-      return "Mod";
+      return "mod";
+    case "and":
+      return "AND";
+    case "or":
+      return "OR";
+    case "xor":
+      return "XOR";
+    case "lsh":
+      return "≪";
+    case "rsh":
+      return "≫";
   }
 }
 
@@ -106,17 +225,41 @@ function computeBinary(a: number, b: number, op: BinaryOp): { value?: number; er
       result = a * b;
       break;
     case "/":
-      if (b === 0) {
-        return { error: a === 0 ? "Result is undefined" : "Cannot divide by zero" };
-      }
+      if (b === 0) return { error: a === 0 ? "Result is undefined" : "Cannot divide by zero" };
       result = a / b;
       break;
     case "pow":
       result = Math.pow(a, b);
       break;
+    case "yroot":
+      if (b === 0) return { error: "Invalid input" };
+      result = a < 0 && Math.abs(b % 2) === 1 ? -Math.pow(-a, 1 / b) : Math.pow(a, 1 / b);
+      break;
+    case "logbase":
+      if (a <= 0 || b <= 0 || b === 1) return { error: "Invalid input" };
+      result = Math.log(a) / Math.log(b);
+      break;
+    case "ee":
+      result = a * Math.pow(10, b);
+      break;
     case "mod":
       if (b === 0) return { error: "Result is undefined" };
       result = a % b;
+      break;
+    case "and":
+      result = Math.trunc(a) & Math.trunc(b);
+      break;
+    case "or":
+      result = Math.trunc(a) | Math.trunc(b);
+      break;
+    case "xor":
+      result = Math.trunc(a) ^ Math.trunc(b);
+      break;
+    case "lsh":
+      result = Math.trunc(a) << Math.trunc(b);
+      break;
+    case "rsh":
+      result = Math.trunc(a) >> Math.trunc(b);
       break;
   }
   if (!Number.isFinite(result)) return { error: "Overflow" };
@@ -131,13 +274,101 @@ function factorial(n: number): { value?: number; error?: string } {
   return { value: res };
 }
 
+/** Crisp macOS-style Sidebar toggle icon */
+const SidebarToggleIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2.5" y="4" width="15" height="12" rx="2.5" />
+    <line x1="7.5" y1="4.5" x2="7.5" y2="15.5" />
+    <line x1="4.7" y1="7.5" x2="5.5" y2="7.5" />
+    <line x1="4.7" y1="10" x2="5.5" y2="10" />
+    <line x1="4.7" y1="12.5" x2="5.5" y2="12.5" />
+  </svg>
+);
+
+/** Crisp macOS-style Calculator mode switcher icon */
+const MiniCalcIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M5.5 2A2.5 2.5 0 0 0 3 4.5v11A2.5 2.5 0 0 0 5.5 18h9a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 14.5 2h-9ZM5.5 4.2a.8.8 0 0 1 .8-.8h7.4a.8.8 0 0 1 .8.8v2.3a.8.8 0 0 1-.8.8H6.3a.8.8 0 0 1-.8-.8V4.2Zm1.1 5.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-6.8 3.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3.4 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"
+    />
+  </svg>
+);
+
+const BasicOpsIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 18 18"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M4 5h4M6 3v4" />
+    <path d="M11 5h3" />
+    <path d="M4.2 11.2l3.6 3.6M7.8 11.2l-3.6 3.6" />
+    <path d="M11 13h3" />
+    <circle cx="12.5" cy="10.7" r="0.6" fill="currentColor" stroke="none" />
+    <circle cx="12.5" cy="15.3" r="0.6" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+const ConvertIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 18 18"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3.5 6.5h11m-2.5-2.5 2.5 2.5L12 9" />
+    <path d="M14.5 11.5h-11m2.5-2.5-2.5 2.5L6 14" />
+  </svg>
+);
+
+const ProgrammerChipIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 18 18"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="5" y="5" width="8" height="8" rx="1.6" />
+    <rect x="7.5" y="7.5" width="3" height="3" rx="0.5" fill="currentColor" stroke="none" />
+    <path d="M7 2.8V5M11 2.8V5M7 13v2.2M11 13v2.2M2.8 7H5M2.8 11H5M13 7h2.2M13 11h2.2" />
+  </svg>
+);
+
 export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
   const rootRef = useRef<HTMLDivElement>(null);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<CalcMode>("standard");
-  const [angleUnit, setAngleUnit] = useState<"DEG" | "RAD">("DEG");
+  const [angleUnit, setAngleUnit] = useState<"DEG" | "RAD">("RAD");
   const [isSecondFn, setIsSecondFn] = useState(false);
   const [isSettingsView, setIsSettingsView] = useState(false);
+  const [isConvertOpen, setIsConvertOpen] = useState(false);
+  const [convertCategory, setConvertCategory] = useState<ConvertCategory>("length");
+  const [convertFrom, setConvertFrom] = useState("m");
+  const [convertTo, setConvertTo] = useState("ft");
   const [aboutExpanded, setAboutExpanded] = useState(true);
 
   const [display, setDisplay] = useState("0");
@@ -148,21 +379,39 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
   const [pendingOp, setPendingOp] = useState<BinaryOp | null>(null);
   const [waitingForOperand, setWaitingForOperand] = useState(false);
   const [lastRepeatOp, setLastRepeatOp] = useState<{ op: BinaryOp; operand: number } | null>(null);
+  const [parenStack, setParenStack] = useState<ParenFrame[]>([]);
+
+  const [progBase, setProgBase] = useState<ProgBase>(10);
 
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [memoryStack, setMemoryStack] = useState<MemoryItem[]>([]);
 
-  const [isModeDrawerOpen, setIsModeDrawerOpen] = useState(false);
+  const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isMemoryDrawerOpen, setIsMemoryDrawerOpen] = useState(false);
-  const [isCompactOverlay, setIsCompactOverlay] = useState(false);
 
   const numericValue = useMemo(() => {
+    if (mode === "programmer") {
+      const cleaned = display.trim();
+      if (!cleaned || cleaned === "Error") return 0;
+      const parsed = parseInt(cleaned, progBase);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
     const n = Number(display);
     return Number.isFinite(n) ? n : 0;
-  }, [display]);
+  }, [display, mode, progBase]);
 
   const hasMemory = memoryStack.length > 0;
+  const showClearEntry = display !== "0" && !waitingForOperand && !errorMsg;
+
+  const setProgrammerDisplayFromInt = useCallback((val: number, base: ProgBase) => {
+    const intVal = Math.trunc(val);
+    if (!Number.isFinite(intVal)) {
+      setErrorMsg("Overflow");
+      return;
+    }
+    setDisplay(intVal.toString(base).toUpperCase());
+  }, []);
 
   const clearAll = useCallback(() => {
     setDisplay("0");
@@ -172,6 +421,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     setPendingOp(null);
     setWaitingForOperand(false);
     setLastRepeatOp(null);
+    setParenStack([]);
   }, []);
 
   const clearEntry = useCallback(() => {
@@ -179,17 +429,26 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       clearAll();
       return;
     }
-    setDisplay("0");
-    setWaitingForOperand(false);
-  }, [errorMsg, clearAll]);
+    if (showClearEntry) {
+      setDisplay("0");
+      setWaitingForOperand(false);
+    } else {
+      clearAll();
+    }
+  }, [errorMsg, showClearEntry, clearAll]);
 
   const inputDigit = useCallback(
     (digit: string) => {
+      if (mode === "programmer") {
+        const val = parseInt(digit, 16);
+        if (Number.isNaN(val) || val >= progBase) return;
+      }
       if (errorMsg) {
         setErrorMsg(null);
         setExpression("");
         setAccumulator(null);
         setPendingOp(null);
+        setParenStack([]);
         setDisplay(digit);
         setWaitingForOperand(false);
         return;
@@ -203,10 +462,11 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       if (rawDigits.length >= MAX_DIGITS) return;
       setDisplay((prev) => (prev === "0" ? digit : `${prev}${digit}`));
     },
-    [errorMsg, waitingForOperand, display],
+    [mode, progBase, errorMsg, waitingForOperand, display],
   );
 
   const inputDecimal = useCallback(() => {
+    if (mode === "programmer") return;
     if (errorMsg) {
       setErrorMsg(null);
       setExpression("");
@@ -224,7 +484,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     if (!display.includes(".")) {
       setDisplay((prev) => `${prev}.`);
     }
-  }, [errorMsg, waitingForOperand, display]);
+  }, [mode, errorMsg, waitingForOperand, display]);
 
   const handleBackspace = useCallback(() => {
     if (errorMsg) {
@@ -240,8 +500,12 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
 
   const toggleSign = useCallback(() => {
     if (errorMsg || display === "0") return;
+    if (mode === "programmer") {
+      setProgrammerDisplayFromInt(-numericValue, progBase);
+      return;
+    }
     setDisplay((prev) => (prev.startsWith("-") ? prev.slice(1) : `-${prev}`));
-  }, [errorMsg, display]);
+  }, [errorMsg, display, mode, numericValue, progBase, setProgrammerDisplayFromInt]);
 
   const pushHistory = useCallback((exprText: string, rawVal: number) => {
     const formatted = formatWithCommas(formatNumberDisplay(rawVal));
@@ -258,6 +522,38 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     );
   }, []);
 
+  const handleOpenParen = useCallback(() => {
+    if (errorMsg) {
+      clearAll();
+    }
+    setParenStack((prev) => [...prev, { accumulator, pendingOp, prefixExpr: expression }]);
+    setExpression((prev) => (waitingForOperand && prev ? `${prev}(` : `${prev}(`));
+    setAccumulator(null);
+    setPendingOp(null);
+    setWaitingForOperand(true);
+  }, [errorMsg, clearAll, accumulator, pendingOp, expression, waitingForOperand]);
+
+  const handleCloseParen = useCallback(() => {
+    if (parenStack.length === 0 || errorMsg) return;
+    let groupVal = numericValue;
+    if (accumulator !== null && pendingOp) {
+      const res = computeBinary(accumulator, numericValue, pendingOp);
+      if (res.error || res.value === undefined) {
+        setErrorMsg(res.error || "Error");
+        setWaitingForOperand(true);
+        return;
+      }
+      groupVal = res.value;
+    }
+    const frame = parenStack[parenStack.length - 1];
+    setParenStack((prev) => prev.slice(0, -1));
+    setAccumulator(frame.accumulator);
+    setPendingOp(frame.pendingOp);
+    setDisplay(formatNumberDisplay(groupVal));
+    setExpression(`${frame.prefixExpr}(${formatNumberDisplay(groupVal)})`);
+    setWaitingForOperand(true);
+  }, [parenStack, errorMsg, numericValue, accumulator, pendingOp]);
+
   const handleOperator = useCallback(
     (nextOp: BinaryOp) => {
       if (errorMsg) return;
@@ -272,20 +568,36 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
           setWaitingForOperand(true);
           return;
         }
-        const nextStr = formatNumberDisplay(res.value);
-        setDisplay(nextStr);
+        if (mode === "programmer") {
+          setProgrammerDisplayFromInt(res.value, progBase);
+        } else {
+          setDisplay(formatNumberDisplay(res.value));
+        }
         setAccumulator(res.value);
-        setExpression(`${formatNumberDisplay(res.value)} ${opSymbol(nextOp)}`);
+        setExpression(`${formatNumberDisplay(res.value)}${opSymbol(nextOp)}`);
       } else {
         setAccumulator(current);
-        setExpression(`${formatNumberDisplay(current)} ${opSymbol(nextOp)}`);
+        const curText =
+          mode === "programmer"
+            ? current.toString(progBase).toUpperCase()
+            : formatNumberDisplay(current);
+        setExpression(`${curText}${opSymbol(nextOp)}`);
       }
 
       setPendingOp(nextOp);
       setWaitingForOperand(true);
       setLastRepeatOp(null);
     },
-    [errorMsg, numericValue, accumulator, pendingOp, waitingForOperand],
+    [
+      errorMsg,
+      numericValue,
+      accumulator,
+      pendingOp,
+      waitingForOperand,
+      mode,
+      progBase,
+      setProgrammerDisplayFromInt,
+    ],
   );
 
   const handleEquals = useCallback(() => {
@@ -293,10 +605,33 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       clearAll();
       return;
     }
-    const current = numericValue;
+    let current = numericValue;
+    let acc = accumulator;
+    let op = pendingOp;
 
-    if (accumulator !== null && pendingOp) {
-      const res = computeBinary(accumulator, current, pendingOp);
+    // Close any open parentheses before evaluating
+    if (parenStack.length > 0) {
+      for (let i = parenStack.length - 1; i >= 0; i--) {
+        if (acc !== null && op) {
+          const inner = computeBinary(acc, current, op);
+          if (inner.error || inner.value === undefined) {
+            setErrorMsg(inner.error || "Error");
+            setParenStack([]);
+            setAccumulator(null);
+            setPendingOp(null);
+            setWaitingForOperand(true);
+            return;
+          }
+          current = inner.value;
+        }
+        acc = parenStack[i].accumulator;
+        op = parenStack[i].pendingOp;
+      }
+      setParenStack([]);
+    }
+
+    if (acc !== null && op) {
+      const res = computeBinary(acc, current, op);
       if (res.error || res.value === undefined) {
         setErrorMsg(res.error || "Error");
         setAccumulator(null);
@@ -304,11 +639,23 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
         setWaitingForOperand(true);
         return;
       }
-      const exprText = `${formatNumberDisplay(accumulator)} ${opSymbol(pendingOp)} ${formatNumberDisplay(current)} =`;
+      const aStr =
+        mode === "programmer"
+          ? Math.trunc(acc).toString(progBase).toUpperCase()
+          : formatNumberDisplay(acc);
+      const bStr =
+        mode === "programmer"
+          ? Math.trunc(current).toString(progBase).toUpperCase()
+          : formatNumberDisplay(current);
+      const exprText = `${aStr}${opSymbol(op)}${bStr}`;
       setExpression(exprText);
-      setDisplay(formatNumberDisplay(res.value));
+      if (mode === "programmer") {
+        setProgrammerDisplayFromInt(res.value, progBase);
+      } else {
+        setDisplay(formatNumberDisplay(res.value));
+      }
       pushHistory(exprText, res.value);
-      setLastRepeatOp({ op: pendingOp, operand: current });
+      setLastRepeatOp({ op, operand: current });
       setAccumulator(null);
       setPendingOp(null);
       setWaitingForOperand(true);
@@ -322,18 +669,33 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
         setWaitingForOperand(true);
         return;
       }
-      const exprText = `${formatNumberDisplay(current)} ${opSymbol(lastRepeatOp.op)} ${formatNumberDisplay(lastRepeatOp.operand)} =`;
+      const exprText = `${formatNumberDisplay(current)}${opSymbol(lastRepeatOp.op)}${formatNumberDisplay(lastRepeatOp.operand)}`;
       setExpression(exprText);
-      setDisplay(formatNumberDisplay(res.value));
+      if (mode === "programmer") {
+        setProgrammerDisplayFromInt(res.value, progBase);
+      } else {
+        setDisplay(formatNumberDisplay(res.value));
+      }
       pushHistory(exprText, res.value);
       setWaitingForOperand(true);
       return;
     }
 
-    const exprText = `${formatNumberDisplay(current)} =`;
-    setExpression(exprText);
+    setExpression(formatNumberDisplay(current));
     setWaitingForOperand(true);
-  }, [errorMsg, clearAll, numericValue, accumulator, pendingOp, lastRepeatOp, pushHistory]);
+  }, [
+    errorMsg,
+    clearAll,
+    numericValue,
+    accumulator,
+    pendingOp,
+    parenStack,
+    lastRepeatOp,
+    pushHistory,
+    mode,
+    progBase,
+    setProgrammerDisplayFromInt,
+  ]);
 
   const applyUnary = useCallback(
     (
@@ -351,17 +713,30 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       }
       const exprLabel = `${fnLabel}(${formatNumberDisplay(val)})`;
       if (pendingOp && accumulator !== null) {
-        setExpression(`${formatNumberDisplay(accumulator)} ${opSymbol(pendingOp)} ${exprLabel}`);
+        setExpression(`${formatNumberDisplay(accumulator)}${opSymbol(pendingOp)}${exprLabel}`);
       } else {
         setExpression(exprLabel);
       }
-      setDisplay(formatNumberDisplay(res.value));
+      if (mode === "programmer") {
+        setProgrammerDisplayFromInt(res.value, progBase);
+      } else {
+        setDisplay(formatNumberDisplay(res.value));
+      }
       setWaitingForOperand(true);
       if (recordHistory) {
-        pushHistory(`${exprLabel} =`, res.value);
+        pushHistory(exprLabel, res.value);
       }
     },
-    [errorMsg, numericValue, pendingOp, accumulator, pushHistory],
+    [
+      errorMsg,
+      numericValue,
+      pendingOp,
+      accumulator,
+      pushHistory,
+      mode,
+      progBase,
+      setProgrammerDisplayFromInt,
+    ],
   );
 
   const handlePercent = useCallback(() => {
@@ -373,20 +748,33 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
           : numericValue / 100;
       const formatted = formatNumberDisplay(pctVal);
       setDisplay(formatted);
-      setExpression(`${formatNumberDisplay(accumulator)} ${opSymbol(pendingOp)} ${formatted}`);
+      setExpression(`${formatNumberDisplay(accumulator)}${opSymbol(pendingOp)}${formatted}`);
       setWaitingForOperand(true);
     } else {
-      setDisplay("0");
-      setExpression("0");
+      const pctVal = numericValue / 100;
+      setDisplay(formatNumberDisplay(pctVal));
+      setExpression(`${formatNumberDisplay(numericValue)}%`);
       setWaitingForOperand(true);
     }
   }, [errorMsg, accumulator, pendingOp, numericValue]);
 
-  const handleConstant = useCallback((val: number) => {
-    setErrorMsg(null);
-    setDisplay(formatNumberDisplay(val));
-    setWaitingForOperand(true);
-  }, []);
+  const handleConstant = useCallback(
+    (val: number, label?: string) => {
+      setErrorMsg(null);
+      setDisplay(formatNumberDisplay(val));
+      if (label) {
+        setExpression((prev) =>
+          pendingOp && accumulator !== null
+            ? `${formatNumberDisplay(accumulator)}${opSymbol(pendingOp)}${label}`
+            : prev && waitingForOperand
+              ? `${prev}${label}`
+              : label,
+        );
+      }
+      setWaitingForOperand(true);
+    },
+    [pendingOp, accumulator, waitingForOperand],
+  );
 
   // Memory operations
   const handleMemoryClear = () => {
@@ -402,16 +790,11 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     setWaitingForOperand(true);
   };
 
-  const handleMemoryStore = () => {
-    if (errorMsg) return;
-    setMemoryStack((prev) => [{ id: `mem-${Date.now()}`, value: numericValue }, ...prev]);
-    setWaitingForOperand(true);
-  };
-
   const handleMemoryAdd = () => {
     if (errorMsg) return;
     if (!hasMemory) {
-      handleMemoryStore();
+      setMemoryStack([{ id: `mem-${Date.now()}`, value: numericValue }]);
+      setWaitingForOperand(true);
       return;
     }
     setMemoryStack((prev) =>
@@ -433,12 +816,51 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     setWaitingForOperand(true);
   };
 
+  const switchProgBase = (nextBase: ProgBase) => {
+    const currentInt = Math.trunc(numericValue);
+    setProgBase(nextBase);
+    setDisplay(currentInt.toString(nextBase).toUpperCase());
+  };
+
+  const switchMode = (nextMode: CalcMode) => {
+    if (nextMode === "programmer" && mode !== "programmer") {
+      const intVal = Math.trunc(numericValue);
+      setProgBase(10);
+      setDisplay(intVal.toString(10));
+    } else if (nextMode !== "programmer" && mode === "programmer") {
+      setDisplay(String(numericValue));
+    }
+    setMode(nextMode);
+    setIsSettingsView(false);
+    setIsModeMenuOpen(false);
+    setPendingOp(null);
+    setAccumulator(null);
+    setParenStack([]);
+    setWaitingForOperand(false);
+    setErrorMsg(null);
+  };
+
+  // Close mode dropdown on outside click
+  useEffect(() => {
+    if (!isModeMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+        setIsModeMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [isModeMenuOpen]);
+
   // Keyboard support scoped to focused calculator container
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const k = e.key;
     if (k >= "0" && k <= "9") {
       e.preventDefault();
       inputDigit(k);
+    } else if (mode === "programmer" && /^[a-fA-F]$/.test(k)) {
+      e.preventDefault();
+      inputDigit(k.toUpperCase());
     } else if (k === ".") {
       e.preventDefault();
       inputDecimal();
@@ -457,6 +879,12 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     } else if (k === "%") {
       e.preventDefault();
       handlePercent();
+    } else if (k === "(" && mode === "scientific") {
+      e.preventDefault();
+      handleOpenParen();
+    } else if (k === ")" && mode === "scientific") {
+      e.preventDefault();
+      handleCloseParen();
     } else if (k === "Enter" || k === "=") {
       e.preventDefault();
       handleEquals();
@@ -468,7 +896,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       clearEntry();
     } else if (k === "Escape") {
       e.preventDefault();
-      if (isModeDrawerOpen) setIsModeDrawerOpen(false);
+      if (isModeMenuOpen) setIsModeMenuOpen(false);
       else if (isHistoryOpen) setIsHistoryOpen(false);
       else if (isMemoryDrawerOpen) setIsMemoryDrawerOpen(false);
       else clearAll();
@@ -482,30 +910,48 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
   const toRad = (v: number) => (angleUnit === "DEG" ? (v * Math.PI) / 180 : v);
   const fromRad = (v: number) => (angleUnit === "DEG" ? (v * 180) / Math.PI : v);
 
-  const formattedDisplay = errorMsg ? errorMsg : formatWithCommas(display);
+  const formattedDisplay = errorMsg
+    ? errorMsg
+    : mode === "programmer"
+      ? display
+      : formatWithCommas(display);
+
   const displayFontSizeClass = errorMsg
-    ? "text-[24px] sm:text-[26px]"
-    : formattedDisplay.length > 17
-      ? "text-[24px]"
+    ? "text-[26px] sm:text-[30px]"
+    : formattedDisplay.length > 18
+      ? "text-[24px] sm:text-[26px]"
       : formattedDisplay.length > 13
-        ? "text-[30px]"
+        ? "text-[30px] sm:text-[34px]"
         : formattedDisplay.length > 10
-          ? "text-[36px]"
-          : isCompactOverlay
-            ? "text-[38px]"
-            : "text-[44px] sm:text-[46px]";
+          ? "text-[38px] sm:text-[42px]"
+          : mode === "scientific"
+            ? "text-[42px] sm:text-[48px]"
+            : "text-[48px] sm:text-[56px]";
 
-  const funcBtnClass =
-    "h-full min-h-[42px] rounded-[5px] bg-[#f9f9f9] hover:bg-[#f0f0f0] active:bg-[#e5e5e5] dark:bg-[#323232] dark:hover:bg-[#3b3b3b] dark:active:bg-[#2a2a2a] border border-black/[0.06] dark:border-white/[0.06] text-[#111827] dark:text-white text-[14px] font-normal flex items-center justify-center transition-colors cursor-pointer select-none shadow-[0_1px_0_rgba(0,0,0,0.03)]";
+  const convertedOutput = useMemo(() => {
+    if (!isConvertOpen || errorMsg) return "";
+    const out = convertValue(numericValue, convertCategory, convertFrom, convertTo);
+    if (!Number.isFinite(out)) return "—";
+    return formatWithCommas(formatNumberDisplay(out));
+  }, [isConvertOpen, errorMsg, numericValue, convertCategory, convertFrom, convertTo]);
 
-  const digitBtnClass =
-    "h-full min-h-[42px] rounded-[5px] bg-white hover:bg-[#f9f9f9] active:bg-[#efefef] dark:bg-[#3b3b3b] dark:hover:bg-[#343434] dark:active:bg-[#2d2d2d] border border-black/[0.06] dark:border-white/[0.06] text-[#111827] dark:text-white text-[17px] font-medium flex items-center justify-center transition-colors cursor-pointer select-none shadow-[0_1px_0_rgba(0,0,0,0.03)]";
+  const handleCategoryChange = (cat: ConvertCategory) => {
+    setConvertCategory(cat);
+    const list = CONVERT_UNITS[cat].units;
+    setConvertFrom(list[0].id);
+    setConvertTo(list[1]?.id || list[0].id);
+  };
 
-  const equalsBtnClass =
-    "h-full min-h-[42px] rounded-[5px] bg-[#0067c0] hover:bg-[#005fb8] active:bg-[#0053a6] dark:bg-[#4cc2ff] dark:hover:bg-[#47b1e8] dark:active:bg-[#3da0d4] text-white dark:text-[#0b1220] text-[19px] font-normal flex items-center justify-center transition-colors cursor-pointer select-none border border-transparent";
+  const baseKeyClass =
+    "flex items-center justify-center rounded-full cursor-pointer select-none border-0 outline-none transition-colors";
+  const sciKeyClass = `${baseKeyClass} text-[13px] sm:text-[14px] font-medium`;
+  const funcKeyClass = `${baseKeyClass} text-[16px] sm:text-[18px] font-medium`;
+  const digitKeyClass = `${baseKeyClass} text-[19px] sm:text-[22px] font-normal`;
+  const opKeyClass = `${baseKeyClass} text-[22px] sm:text-[24px] font-medium`;
 
   const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
   const { settings } = useSettings();
+  const isLightMode = settings.theme === "light";
 
   return (
     <div
@@ -513,102 +959,156 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       id="windows-calculator-app"
+      data-calc-theme={isLightMode ? "light" : "dark"}
       style={{
         ...(isInsideWindowFrame
           ? getWindowMainContentSurfaceStyle(settings.theme)
           : getWindowFrameSurfaceStyle(settings.theme)),
-        fontFamily: "'Segoe UI Variable Text', 'Segoe UI', 'Be Vietnam Pro', system-ui, sans-serif",
+        fontFamily:
+          "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
       }}
-      className={`relative w-full h-full min-h-[420px] flex flex-col ${
+      className={`relative w-full h-full min-h-[380px] flex flex-col ${
         isInsideWindowFrame ? "bg-transparent" : ""
       } text-[#111827] dark:text-white select-none outline-none overflow-hidden`}
     >
-      {/* Top Calculator Header matching Windows 11 Calculator */}
-      <header className="h-[44px] px-2.5 flex items-center justify-between shrink-0 z-10">
-        <div className="flex items-center gap-1 min-w-0">
+      {/* Top macOS Liquid Glass Calculator Header */}
+      <header className="h-[48px] px-3 flex items-center justify-between shrink-0 z-20">
+        <button
+          type="button"
+          id="btn-calc-history"
+          data-calc-btn="header"
+          onClick={() => {
+            setIsHistoryOpen((p) => !p);
+            setIsModeMenuOpen(false);
+            setIsMemoryDrawerOpen(false);
+          }}
+          aria-label="History"
+          title="History"
+          className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <SidebarToggleIcon className="w-[18px] h-[18px]" />
+        </button>
+
+        {isSettingsView && (
+          <span className="text-[14px] font-semibold tracking-tight opacity-90">Settings</span>
+        )}
+
+        <div ref={modeMenuRef} className="relative">
           <button
             type="button"
             id="btn-calc-mode-menu"
+            data-calc-btn="header"
             onClick={() => {
-              setIsModeDrawerOpen((p) => !p);
+              setIsModeMenuOpen((p) => !p);
               setIsHistoryOpen(false);
               setIsMemoryDrawerOpen(false);
             }}
-            aria-label="Open Navigation"
-            className="w-9 h-8 rounded-[5px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:bg-black/10 dark:active:bg-white/15 transition-colors cursor-pointer border-none"
+            aria-label="Calculator Mode"
+            aria-expanded={isModeMenuOpen}
+            title="Switch calculator mode"
+            className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors"
           >
-            <Menu className="w-4 h-4 stroke-[1.75]" />
+            <MiniCalcIcon className="w-[17px] h-[17px]" />
           </button>
 
-          <h1 className="text-[18px] font-semibold tracking-tight px-1 truncate">
-            {isSettingsView ? "Settings" : mode === "standard" ? "Standard" : "Scientific"}
-          </h1>
-
-          {!isSettingsView && (
-            <button
-              type="button"
-              onClick={() => setIsCompactOverlay((p) => !p)}
-              title={isCompactOverlay ? "Exit Always on Top size" : "Keep on top view"}
-              aria-label={isCompactOverlay ? "Exit Always on Top size" : "Keep on top view"}
-              className={`w-8 h-8 rounded-[5px] flex items-center justify-center transition-colors cursor-pointer border-none ${
-                isCompactOverlay
-                  ? "bg-black/[0.08] dark:bg-white/[0.12]"
-                  : "hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
-              }`}
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.25"
+          {/* Floating Mode Dropdown Menu (macOS Liquid Glass style) */}
+          <AnimatePresence>
+            {isModeMenuOpen && (
+              <motion.div
+                data-calc-mode-menu="true"
+                initial={{ opacity: 0, scale: 0.94, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute right-0 top-[44px] w-[198px] rounded-[16px] p-1.5 z-50 flex flex-col gap-0.5"
               >
-                <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
-                <rect
-                  x="7.5"
-                  y="7"
-                  width="5.5"
-                  height="5"
-                  rx="1"
-                  fill="currentColor"
-                  opacity="0.2"
-                />
-                <path
-                  d="M5 5.5h3M5 5.5v3M5 5.5l2.5 2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          )}
-        </div>
+                <button
+                  type="button"
+                  data-calc-menu-item="true"
+                  onClick={() => switchMode("standard")}
+                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                >
+                  <span className="w-3.5 flex items-center justify-center shrink-0">
+                    {!isSettingsView && mode === "standard" && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                  <BasicOpsIcon className="w-4 h-4 shrink-0 opacity-90" />
+                  <span>Basic</span>
+                </button>
 
-        {!isSettingsView && (
-          <button
-            type="button"
-            id="btn-calc-history"
-            onClick={() => {
-              setIsHistoryOpen((p) => !p);
-              setIsModeDrawerOpen(false);
-              setIsMemoryDrawerOpen(false);
-            }}
-            aria-label="History"
-            title="History"
-            className={`w-9 h-8 rounded-[5px] flex items-center justify-center transition-colors cursor-pointer border-none ${
-              isHistoryOpen
-                ? "bg-black/[0.08] dark:bg-white/[0.12]"
-                : "hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
-            }`}
-          >
-            <History className="w-4 h-4 stroke-[1.75]" />
-          </button>
-        )}
+                <button
+                  type="button"
+                  data-calc-menu-item="true"
+                  onClick={() => switchMode("scientific")}
+                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                >
+                  <span className="w-3.5 flex items-center justify-center shrink-0">
+                    {!isSettingsView && mode === "scientific" && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                  <span className="w-4 text-center italic font-serif text-[13.5px] leading-none shrink-0">
+                    ƒ(x)
+                  </span>
+                  <span>Scientific</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-calc-menu-item="true"
+                  onClick={() => switchMode("programmer")}
+                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                >
+                  <span className="w-3.5 flex items-center justify-center shrink-0">
+                    {!isSettingsView && mode === "programmer" && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                  <ProgrammerChipIcon className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                  <span>Programmer</span>
+                </button>
+
+                <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
+
+                <button
+                  type="button"
+                  data-calc-menu-item="true"
+                  onClick={() => {
+                    setIsConvertOpen((p) => !p);
+                    setIsSettingsView(false);
+                    setIsModeMenuOpen(false);
+                  }}
+                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                >
+                  <span className="w-3.5 flex items-center justify-center shrink-0">
+                    {isConvertOpen && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                  <ConvertIcon className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                  <span>Convert</span>
+                </button>
+
+                <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
+
+                <button
+                  type="button"
+                  data-calc-menu-item="true"
+                  onClick={() => {
+                    setIsSettingsView(true);
+                    setIsModeMenuOpen(false);
+                  }}
+                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                >
+                  <span className="w-3.5 flex items-center justify-center shrink-0">
+                    {isSettingsView && <Check className="w-3.5 h-3.5" />}
+                  </span>
+                  <FluentSettingsIcon className="w-3.5 h-3.5 shrink-0 text-current" />
+                  <span>Settings</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
       {isSettingsView ? (
         <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-2 space-y-4">
           <div className="max-w-[760px] mx-auto space-y-3">
-            <div className="rounded-[8px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.04] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <Fluent3DCalculatorIcon className="w-6 h-6 shrink-0" />
                 <div className="min-w-0">
@@ -623,12 +1123,9 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                   <button
                     key={unit}
                     type="button"
+                    data-calc-btn={angleUnit === unit ? "op" : "sci"}
                     onClick={() => setAngleUnit(unit)}
-                    className={`h-7 px-3 rounded-[6px] border text-[12px] font-medium cursor-pointer transition-colors ${
-                      angleUnit === unit
-                        ? "bg-[#0063B8] dark:bg-[#4CC2FF] text-white dark:text-black border-transparent"
-                        : "bg-white dark:bg-white/[0.08] hover:bg-black/[0.04] dark:hover:bg-white/[0.12] border-black/15 dark:border-white/15"
-                    }`}
+                    className="h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors"
                   >
                     {unit}
                   </button>
@@ -636,7 +1133,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
               </div>
             </div>
 
-            <div className="rounded-[8px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.04] px-3.5 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-[13px] font-medium">Calculation history</div>
                 <div className="text-[11px] text-black/60 dark:text-white/60 tabular-nums">
@@ -645,11 +1142,12 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
               </div>
               <button
                 type="button"
+                data-calc-btn="func"
                 onClick={() => {
                   setHistory([]);
                   showAppToast("Calculator history cleared", { appName: "Calculator" });
                 }}
-                className="h-7 px-3 rounded-[6px] border border-black/15 dark:border-white/15 bg-white dark:bg-white/[0.08] hover:bg-black/[0.04] dark:hover:bg-white/[0.12] text-[12px] font-medium cursor-pointer"
+                className="h-7 px-3.5 rounded-full text-[12px] font-medium cursor-pointer"
               >
                 Clear
               </button>
@@ -657,9 +1155,10 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
 
             <div className="pt-1 space-y-2">
               <h3 className="text-[12.5px] font-semibold">About</h3>
-              <div className="rounded-[8px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.04] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]">
+              <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                 <button
                   type="button"
+                  data-calc-btn="plain"
                   onClick={() => setAboutExpanded((v) => !v)}
                   className="w-full px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
                 >
@@ -682,6 +1181,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                   <>
                     <button
                       type="button"
+                      data-calc-btn="plain"
                       onClick={() => navigate?.("/project-odion")}
                       className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
                     >
@@ -690,10 +1190,11 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                     </button>
                     <button
                       type="button"
+                      data-calc-btn="plain"
                       onClick={() => {
                         setMode("standard");
-                        setAngleUnit("DEG");
-                        setIsCompactOverlay(false);
+                        setAngleUnit("RAD");
+                        setIsConvertOpen(false);
                         showAppToast("Calculator preferences restored", { appName: "Calculator" });
                       }}
                       className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
@@ -709,36 +1210,626 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
         </div>
       ) : (
         /* Main Calculator Body */
-        <div className="flex-1 min-h-0 flex flex-col px-1.5 pb-1.5">
-          {/* Expression + Number Display */}
+        <div className="flex-1 min-h-0 flex flex-col px-3 pb-3 gap-2">
+          {/* Optional Inline Unit Converter Bar */}
+          {isConvertOpen && (
+            <div className="rounded-[12px] px-2.5 py-2 bg-black/[0.04] dark:bg-white/[0.06] flex flex-wrap items-center gap-2 shrink-0 text-[11.5px]">
+              <select
+                aria-label="Conversion category"
+                value={convertCategory}
+                onChange={(e) => handleCategoryChange(e.target.value as ConvertCategory)}
+                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+              >
+                {Object.entries(CONVERT_UNITS).map(([key, cfg]) => (
+                  <option key={key} value={key} className="text-black">
+                    {cfg.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="From unit"
+                value={convertFrom}
+                onChange={(e) => setConvertFrom(e.target.value)}
+                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+              >
+                {CONVERT_UNITS[convertCategory].units.map((u) => (
+                  <option key={u.id} value={u.id} className="text-black">
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+              <span className="opacity-60">→</span>
+              <select
+                aria-label="To unit"
+                value={convertTo}
+                onChange={(e) => setConvertTo(e.target.value)}
+                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+              >
+                {CONVERT_UNITS[convertCategory].units.map((u) => (
+                  <option key={u.id} value={u.id} className="text-black">
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+              <span className="ml-auto font-semibold tabular-nums text-[#ff9f0a]">
+                = {convertedOutput}
+              </span>
+            </div>
+          )}
+
+          {/* Expression + Main Display */}
           <div
-            className={`px-3 ${
-              isCompactOverlay ? "pt-1 pb-2" : "pt-2 pb-3"
-            } flex flex-col items-end justify-end shrink-0 min-h-[82px]`}
+            className={`px-1 flex flex-col items-end justify-end shrink-0 ${
+              mode === "scientific" ? "min-h-[68px] pt-1 pb-1" : "min-h-[92px] pt-2 pb-1"
+            }`}
           >
-            <div className="w-full text-right text-[13px] text-[#5e5e5e] dark:text-[#a6a6a6] min-h-[20px] truncate tabular-nums">
+            {mode === "programmer" && (
+              <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2 text-[11px] font-mono tabular-nums">
+                {([16, 10, 8, 2] as const).map((b) => {
+                  const label = b === 16 ? "HEX" : b === 10 ? "DEC" : b === 8 ? "OCT" : "BIN";
+                  const valText = Math.trunc(numericValue).toString(b).toUpperCase();
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      data-calc-btn={progBase === b ? "sci-active" : "sci"}
+                      onClick={() => switchProgBase(b)}
+                      className="px-2 py-1 rounded-[8px] flex items-center justify-between gap-2 text-left cursor-pointer border-0"
+                    >
+                      <span className="opacity-70 font-semibold">{label}</span>
+                      <span className="truncate font-medium">{valText}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="w-full text-right text-[18px] sm:text-[22px] font-normal text-black/45 dark:text-white/50 min-h-[26px] truncate tabular-nums">
               {expression}
+              {parenStack.length > 0 && (
+                <span className="opacity-45">{")".repeat(parenStack.length)}</span>
+              )}
             </div>
             <div
               data-testid="calculator-display"
-              className={`w-full text-right font-semibold tracking-tight leading-[1.1] tabular-nums truncate ${displayFontSizeClass}`}
+              className={`w-full text-right font-light tracking-tight leading-[1.08] tabular-nums truncate ${displayFontSizeClass}`}
             >
               {formattedDisplay}
             </div>
           </div>
 
-          {/* Scientific Mode angle unit & quick trig bar */}
-          {mode === "scientific" && (
-            <div className="px-1.5 pb-1 flex items-center gap-1 shrink-0">
+          {/* Keypad Grids */}
+          {mode === "standard" ? (
+            <div
+              data-calc-keypad="true"
+              data-calc-mode="standard"
+              className="flex-1 min-h-0 grid grid-cols-4 grid-rows-5 gap-2"
+            >
+              {/* Row 1 */}
               <button
                 type="button"
-                onClick={() => setAngleUnit((u) => (u === "DEG" ? "RAD" : "DEG"))}
-                className="h-7 px-2.5 rounded-[4px] text-[11px] font-semibold hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none"
+                data-calc-btn="func"
+                onClick={handleBackspace}
+                aria-label="Backspace"
+                className={funcKeyClass}
               >
-                {angleUnit}
+                <Delete className="w-5 h-5 stroke-[1.75]" />
               </button>
               <button
                 type="button"
+                data-calc-btn="func"
+                onClick={clearEntry}
+                className={funcKeyClass}
+              >
+                {showClearEntry ? "C" : "AC"}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
+                onClick={handlePercent}
+                className={funcKeyClass}
+              >
+                %
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "/" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("/")}
+                aria-label="Divide"
+                className={opKeyClass}
+              >
+                ÷
+              </button>
+
+              {/* Row 2 */}
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("7")}
+                className={digitKeyClass}
+              >
+                7
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("8")}
+                className={digitKeyClass}
+              >
+                8
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("9")}
+                className={digitKeyClass}
+              >
+                9
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "*" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("*")}
+                aria-label="Multiply"
+                className={opKeyClass}
+              >
+                ×
+              </button>
+
+              {/* Row 3 */}
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("4")}
+                className={digitKeyClass}
+              >
+                4
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("5")}
+                className={digitKeyClass}
+              >
+                5
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("6")}
+                className={digitKeyClass}
+              >
+                6
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "-" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("-")}
+                aria-label="Subtract"
+                className={opKeyClass}
+              >
+                −
+              </button>
+
+              {/* Row 4 */}
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("1")}
+                className={digitKeyClass}
+              >
+                1
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("2")}
+                className={digitKeyClass}
+              >
+                2
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("3")}
+                className={digitKeyClass}
+              >
+                3
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "+" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("+")}
+                aria-label="Add"
+                className={opKeyClass}
+              >
+                +
+              </button>
+
+              {/* Row 5 */}
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={toggleSign}
+                aria-label="Negate"
+                className={`${digitKeyClass} text-[18px]`}
+              >
+                ⁺∕₋
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("0")}
+                className={digitKeyClass}
+              >
+                0
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={inputDecimal}
+                className={digitKeyClass}
+              >
+                .
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={handleEquals}
+                aria-label="Equals"
+                className={opKeyClass}
+              >
+                =
+              </button>
+            </div>
+          ) : mode === "scientific" ? (
+            <div
+              data-calc-keypad="true"
+              data-calc-mode="scientific"
+              className="flex-1 min-h-0 grid grid-cols-10 grid-rows-5 gap-1.5"
+            >
+              {/* Row 1 */}
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleOpenParen}
+                className={sciKeyClass}
+              >
+                (
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleCloseParen}
+                className={sciKeyClass}
+              >
+                )
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleMemoryClear}
+                className={sciKeyClass}
+              >
+                mc
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleMemoryAdd}
+                className={sciKeyClass}
+              >
+                m+
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleMemorySubtract}
+                className={sciKeyClass}
+              >
+                m-
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={handleMemoryRecall}
+                className={sciKeyClass}
+              >
+                mr
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
+                onClick={handleBackspace}
+                aria-label="Backspace"
+                className={funcKeyClass}
+              >
+                <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
+                onClick={clearEntry}
+                className={funcKeyClass}
+              >
+                {showClearEntry ? "C" : "AC"}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
+                onClick={handlePercent}
+                className={funcKeyClass}
+              >
+                %
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "/" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("/")}
+                aria-label="Divide"
+                className={opKeyClass}
+              >
+                ÷
+              </button>
+
+              {/* Row 2 */}
+              <button
+                type="button"
+                data-calc-btn={isSecondFn ? "sci-active" : "sci"}
+                onClick={() => setIsSecondFn((p) => !p)}
+                className={sciKeyClass}
+              >
+                <span>
+                  2<sup>nd</sup>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => applyUnary("sqr", (v) => ({ value: v * v }))}
+                className={sciKeyClass}
+              >
+                <span>
+                  x<sup>2</sup>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => applyUnary("cube", (v) => ({ value: v * v * v }))}
+                className={sciKeyClass}
+              >
+                <span>
+                  x<sup>3</sup>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleOperator("pow")}
+                className={sciKeyClass}
+              >
+                <span>
+                  x<sup>y</sup>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  isSecondFn
+                    ? handleOperator("pow")
+                    : applyUnary("exp", (v) => ({ value: Math.exp(v) }))
+                }
+                className={sciKeyClass}
+              >
+                {isSecondFn ? (
+                  <span>
+                    y<sup>x</sup>
+                  </span>
+                ) : (
+                  <span>
+                    <i>e</i>
+                    <sup>x</sup>
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary(isSecondFn ? "2^" : "10^", (v) => ({
+                    value: isSecondFn ? Math.pow(2, v) : Math.pow(10, v),
+                  }))
+                }
+                className={sciKeyClass}
+              >
+                {isSecondFn ? (
+                  <span>
+                    2<sup>x</sup>
+                  </span>
+                ) : (
+                  <span>
+                    10<sup>x</sup>
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("7")}
+                className={digitKeyClass}
+              >
+                7
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("8")}
+                className={digitKeyClass}
+              >
+                8
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("9")}
+                className={digitKeyClass}
+              >
+                9
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "*" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("*")}
+                aria-label="Multiply"
+                className={opKeyClass}
+              >
+                ×
+              </button>
+
+              {/* Row 3 */}
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary("1/", (v) =>
+                    v === 0 ? { error: "Cannot divide by zero" } : { value: 1 / v },
+                  )
+                }
+                className={sciKeyClass}
+              >
+                ¹⁄ₓ
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary("√", (v) =>
+                    v < 0 ? { error: "Invalid input" } : { value: Math.sqrt(v) },
+                  )
+                }
+                className={sciKeyClass}
+              >
+                <span>
+                  <sup>2</sup>√x
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => applyUnary("∛", (v) => ({ value: Math.cbrt(v) }))}
+                className={sciKeyClass}
+              >
+                <span>
+                  <sup>3</sup>√x
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleOperator("yroot")}
+                className={sciKeyClass}
+              >
+                <span>
+                  <sup>y</sup>√x
+                </span>
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  isSecondFn
+                    ? handleOperator("logbase")
+                    : applyUnary("ln", (v) =>
+                        v <= 0 ? { error: "Invalid input" } : { value: Math.log(v) },
+                      )
+                }
+                className={sciKeyClass}
+              >
+                {isSecondFn ? (
+                  <span>
+                    log<sub>y</sub>
+                  </span>
+                ) : (
+                  "ln"
+                )}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary(isSecondFn ? "log₂" : "log₁₀", (v) =>
+                    v <= 0
+                      ? { error: "Invalid input" }
+                      : { value: isSecondFn ? Math.log2(v) : Math.log10(v) },
+                  )
+                }
+                className={sciKeyClass}
+              >
+                {isSecondFn ? (
+                  <span>
+                    log<sub>2</sub>
+                  </span>
+                ) : (
+                  <span>
+                    log<sub>10</sub>
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("4")}
+                className={digitKeyClass}
+              >
+                4
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("5")}
+                className={digitKeyClass}
+              >
+                5
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("6")}
+                className={digitKeyClass}
+              >
+                6
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "-" && waitingForOperand ? "true" : undefined}
+                onClick={() => handleOperator("-")}
+                aria-label="Subtract"
+                className={opKeyClass}
+              >
+                −
+              </button>
+
+              {/* Row 4 */}
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => applyUnary("fact", factorial)}
+                className={sciKeyClass}
+              >
+                x!
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
                 onClick={() =>
                   applyUnary(isSecondFn ? "sin⁻¹" : "sin", (v) =>
                     isSecondFn
@@ -748,12 +1839,19 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                       : { value: Math.sin(toRad(v)) },
                   )
                 }
-                className="h-7 px-2 rounded-[4px] text-[11.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none"
+                className={sciKeyClass}
               >
-                {isSecondFn ? "sin⁻¹" : "sin"}
+                {isSecondFn ? (
+                  <span>
+                    sin<sup>-1</sup>
+                  </span>
+                ) : (
+                  "sin"
+                )}
               </button>
               <button
                 type="button"
+                data-calc-btn="sci"
                 onClick={() =>
                   applyUnary(isSecondFn ? "cos⁻¹" : "cos", (v) =>
                     isSecondFn
@@ -763,467 +1861,477 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                       : { value: Math.cos(toRad(v)) },
                   )
                 }
-                className="h-7 px-2 rounded-[4px] text-[11.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none"
+                className={sciKeyClass}
               >
-                {isSecondFn ? "cos⁻¹" : "cos"}
+                {isSecondFn ? (
+                  <span>
+                    cos<sup>-1</sup>
+                  </span>
+                ) : (
+                  "cos"
+                )}
               </button>
               <button
                 type="button"
+                data-calc-btn="sci"
                 onClick={() =>
                   applyUnary(isSecondFn ? "tan⁻¹" : "tan", (v) =>
                     isSecondFn ? { value: fromRad(Math.atan(v)) } : { value: Math.tan(toRad(v)) },
                   )
                 }
-                className="h-7 px-2 rounded-[4px] text-[11.5px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none"
+                className={sciKeyClass}
               >
-                {isSecondFn ? "tan⁻¹" : "tan"}
-              </button>
-            </div>
-          )}
-
-          {/* Memory Bar (MC, MR, M+, M-, MS, M▾) */}
-          <div className="grid grid-cols-6 gap-0.5 h-8 mb-1 shrink-0">
-            <button
-              type="button"
-              disabled={!hasMemory}
-              onClick={handleMemoryClear}
-              className={`rounded-[4px] text-[12px] font-medium flex items-center justify-center border-none transition-colors ${
-                hasMemory
-                  ? "hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white"
-                  : "text-black/30 dark:text-white/30 cursor-default"
-              }`}
-            >
-              MC
-            </button>
-            <button
-              type="button"
-              disabled={!hasMemory}
-              onClick={handleMemoryRecall}
-              className={`rounded-[4px] text-[12px] font-medium flex items-center justify-center border-none transition-colors ${
-                hasMemory
-                  ? "hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white"
-                  : "text-black/30 dark:text-white/30 cursor-default"
-              }`}
-            >
-              MR
-            </button>
-            <button
-              type="button"
-              onClick={handleMemoryAdd}
-              className="rounded-[4px] text-[12px] font-medium flex items-center justify-center border-none hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white transition-colors"
-            >
-              M+
-            </button>
-            <button
-              type="button"
-              onClick={handleMemorySubtract}
-              className="rounded-[4px] text-[12px] font-medium flex items-center justify-center border-none hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white transition-colors"
-            >
-              M−
-            </button>
-            <button
-              type="button"
-              onClick={handleMemoryStore}
-              className="rounded-[4px] text-[12px] font-medium flex items-center justify-center border-none hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white transition-colors"
-            >
-              MS
-            </button>
-            <button
-              type="button"
-              disabled={!hasMemory}
-              onClick={() => {
-                if (!hasMemory) return;
-                setIsMemoryDrawerOpen((p) => !p);
-                setIsHistoryOpen(false);
-              }}
-              className={`rounded-[4px] text-[12px] font-medium flex items-center justify-center gap-0.5 border-none transition-colors ${
-                hasMemory
-                  ? "hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer text-[#111827] dark:text-white"
-                  : "text-black/30 dark:text-white/30 cursor-default"
-              }`}
-            >
-              <span>M</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Keypad Grid */}
-          {mode === "standard" ? (
-            <div className="flex-1 min-h-0 grid grid-cols-4 grid-rows-6 gap-1">
-              {/* Row 1 */}
-              <button type="button" onClick={handlePercent} className={funcBtnClass}>
-                %
-              </button>
-              <button type="button" onClick={clearEntry} className={funcBtnClass}>
-                CE
-              </button>
-              <button type="button" onClick={clearAll} className={funcBtnClass}>
-                C
+                {isSecondFn ? (
+                  <span>
+                    tan<sup>-1</sup>
+                  </span>
+                ) : (
+                  "tan"
+                )}
               </button>
               <button
                 type="button"
-                onClick={handleBackspace}
-                aria-label="Backspace"
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                onClick={() => handleConstant(Math.E, "e")}
+                className={`${sciKeyClass} italic`}
               >
-                <Delete className="w-4 h-4 stroke-[1.6]" />
-              </button>
-
-              {/* Row 2 */}
-              <button
-                type="button"
-                onClick={() =>
-                  applyUnary("1/", (v) =>
-                    v === 0 ? { error: "Cannot divide by zero" } : { value: 1 / v },
-                  )
-                }
-                className={funcBtnClass}
-              >
-                <span className="italic font-serif text-[13.5px]">¹⁄ₓ</span>
+                e
               </button>
               <button
                 type="button"
-                onClick={() => applyUnary("sqr", (v) => ({ value: v * v }))}
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                onClick={() => handleOperator("ee")}
+                className={sciKeyClass}
               >
-                <span className="italic font-serif text-[14px]">
-                  x<sup className="not-italic text-[10px] ml-0.5">2</sup>
-                </span>
+                EE
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  applyUnary("√", (v) =>
-                    v < 0 ? { error: "Invalid input" } : { value: Math.sqrt(v) },
-                  )
-                }
-                className={funcBtnClass}
+                data-calc-btn="digit"
+                onClick={() => inputDigit("1")}
+                className={digitKeyClass}
               >
-                <span className="font-serif text-[14px]">
-                  <sup className="text-[9.5px] mr-0.5">2</sup>√<span className="italic">x</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOperator("/")}
-                aria-label="Divide"
-                className={`${funcBtnClass} text-[18px]`}
-              >
-                ÷
-              </button>
-
-              {/* Row 3 */}
-              <button type="button" onClick={() => inputDigit("7")} className={digitBtnClass}>
-                7
-              </button>
-              <button type="button" onClick={() => inputDigit("8")} className={digitBtnClass}>
-                8
-              </button>
-              <button type="button" onClick={() => inputDigit("9")} className={digitBtnClass}>
-                9
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOperator("*")}
-                aria-label="Multiply"
-                className={`${funcBtnClass} text-[18px]`}
-              >
-                ×
-              </button>
-
-              {/* Row 4 */}
-              <button type="button" onClick={() => inputDigit("4")} className={digitBtnClass}>
-                4
-              </button>
-              <button type="button" onClick={() => inputDigit("5")} className={digitBtnClass}>
-                5
-              </button>
-              <button type="button" onClick={() => inputDigit("6")} className={digitBtnClass}>
-                6
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOperator("-")}
-                aria-label="Subtract"
-                className={`${funcBtnClass} text-[18px]`}
-              >
-                −
-              </button>
-
-              {/* Row 5 */}
-              <button type="button" onClick={() => inputDigit("1")} className={digitBtnClass}>
                 1
               </button>
-              <button type="button" onClick={() => inputDigit("2")} className={digitBtnClass}>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("2")}
+                className={digitKeyClass}
+              >
                 2
               </button>
-              <button type="button" onClick={() => inputDigit("3")} className={digitBtnClass}>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("3")}
+                className={digitKeyClass}
+              >
                 3
               </button>
               <button
                 type="button"
+                data-calc-btn="op"
+                data-calc-op-active={pendingOp === "+" && waitingForOperand ? "true" : undefined}
                 onClick={() => handleOperator("+")}
                 aria-label="Add"
-                className={`${funcBtnClass} text-[18px]`}
+                className={opKeyClass}
               >
                 +
               </button>
 
-              {/* Row 6 */}
+              {/* Row 5 */}
               <button
                 type="button"
-                onClick={toggleSign}
-                aria-label="Negate"
-                className={`${digitBtnClass} text-[15px] font-normal`}
+                data-calc-btn="sci"
+                onClick={() => handleConstant(Math.random())}
+                className={sciKeyClass}
               >
-                +/−
-              </button>
-              <button type="button" onClick={() => inputDigit("0")} className={digitBtnClass}>
-                0
-              </button>
-              <button type="button" onClick={inputDecimal} className={digitBtnClass}>
-                .
+                Rand
               </button>
               <button
                 type="button"
-                onClick={handleEquals}
-                aria-label="Equals"
-                className={equalsBtnClass}
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary(isSecondFn ? "sinh⁻¹" : "sinh", (v) => ({
+                    value: isSecondFn ? Math.asinh(v) : Math.sinh(v),
+                  }))
+                }
+                className={sciKeyClass}
               >
-                =
+                {isSecondFn ? (
+                  <span>
+                    sinh<sup>-1</sup>
+                  </span>
+                ) : (
+                  "sinh"
+                )}
               </button>
-            </div>
-          ) : (
-            <div className="flex-1 min-h-0 grid grid-cols-5 grid-rows-7 gap-1">
-              {/* Row 1 */}
               <button
                 type="button"
-                onClick={() => setIsSecondFn((p) => !p)}
-                className={`${funcBtnClass} text-[12.5px] ${
-                  isSecondFn
-                    ? "!bg-[#0067c0] !text-white dark:!bg-[#4cc2ff] dark:!text-[#0b1220]"
-                    : ""
-                }`}
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary(isSecondFn ? "cosh⁻¹" : "cosh", (v) =>
+                    isSecondFn
+                      ? v < 1
+                        ? { error: "Invalid input" }
+                        : { value: Math.acosh(v) }
+                      : { value: Math.cosh(v) },
+                  )
+                }
+                className={sciKeyClass}
               >
-                2<sup>nd</sup>
+                {isSecondFn ? (
+                  <span>
+                    cosh<sup>-1</sup>
+                  </span>
+                ) : (
+                  "cosh"
+                )}
               </button>
               <button
                 type="button"
-                onClick={() => handleConstant(Math.PI)}
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                onClick={() =>
+                  applyUnary(isSecondFn ? "tanh⁻¹" : "tanh", (v) =>
+                    isSecondFn
+                      ? v <= -1 || v >= 1
+                        ? { error: "Invalid input" }
+                        : { value: Math.atanh(v) }
+                      : { value: Math.tanh(v) },
+                  )
+                }
+                className={sciKeyClass}
+              >
+                {isSecondFn ? (
+                  <span>
+                    tanh<sup>-1</sup>
+                  </span>
+                ) : (
+                  "tanh"
+                )}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleConstant(Math.PI, "π")}
+                className={sciKeyClass}
               >
                 π
               </button>
               <button
                 type="button"
-                onClick={() => handleConstant(Math.E)}
-                className={`${funcBtnClass} italic`}
+                data-calc-btn="sci"
+                onClick={() => setAngleUnit((u) => (u === "RAD" ? "DEG" : "RAD"))}
+                className={sciKeyClass}
+                title="Toggle angle unit"
               >
-                e
-              </button>
-              <button type="button" onClick={clearAll} className={funcBtnClass}>
-                C
+                {angleUnit === "RAD" ? "Rad" : "Deg"}
               </button>
               <button
                 type="button"
+                data-calc-btn="digit"
+                onClick={toggleSign}
+                aria-label="Negate"
+                className={`${digitKeyClass} text-[17px]`}
+              >
+                ⁺∕₋
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("0")}
+                className={digitKeyClass}
+              >
+                0
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={inputDecimal}
+                className={digitKeyClass}
+              >
+                .
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={handleEquals}
+                aria-label="Equals"
+                className={opKeyClass}
+              >
+                =
+              </button>
+            </div>
+          ) : (
+            /* Programmer Mode 6x5 Keypad */
+            <div
+              data-calc-keypad="true"
+              data-calc-mode="programmer"
+              className="flex-1 min-h-0 grid grid-cols-6 grid-rows-5 gap-1.5"
+            >
+              {/* Row 1 */}
+              <button
+                type="button"
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("A")}
+                className={`${sciKeyClass} disabled:opacity-30`}
+              >
+                A
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("B")}
+                className={`${sciKeyClass} disabled:opacity-30`}
+              >
+                B
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
                 onClick={handleBackspace}
                 aria-label="Backspace"
-                className={funcBtnClass}
+                className={funcKeyClass}
               >
-                <Delete className="w-4 h-4 stroke-[1.6]" />
+                <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
+              </button>
+              <button
+                type="button"
+                data-calc-btn="func"
+                onClick={clearEntry}
+                className={funcKeyClass}
+              >
+                {showClearEntry ? "C" : "AC"}
+              </button>
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleOperator("mod")}
+                className={sciKeyClass}
+              >
+                mod
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={() => handleOperator("/")}
+                className={opKeyClass}
+              >
+                ÷
               </button>
 
               {/* Row 2 */}
               <button
                 type="button"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "cube" : "sqr", (v) => ({
-                    value: isSecondFn ? v * v * v : v * v,
-                  }))
-                }
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("C")}
+                className={`${sciKeyClass} disabled:opacity-30`}
               >
-                {isSecondFn ? "x³" : "x²"}
+                C
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  applyUnary("1/", (v) =>
-                    v === 0 ? { error: "Cannot divide by zero" } : { value: 1 / v },
-                  )
-                }
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("D")}
+                className={`${sciKeyClass} disabled:opacity-30`}
               >
-                ¹⁄ₓ
+                D
               </button>
               <button
                 type="button"
-                onClick={() => applyUnary("abs", (v) => ({ value: Math.abs(v) }))}
-                className={funcBtnClass}
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("7")}
+                className={`${digitKeyClass} disabled:opacity-30`}
               >
-                |x|
+                7
               </button>
               <button
                 type="button"
-                onClick={() => applyUnary("exp", (v) => ({ value: Math.exp(v) }))}
-                className={`${funcBtnClass} text-[12.5px]`}
+                data-calc-btn="digit"
+                disabled={progBase < 10}
+                onClick={() => inputDigit("8")}
+                className={`${digitKeyClass} disabled:opacity-30`}
               >
-                eˣ
+                8
               </button>
               <button
                 type="button"
-                onClick={() => handleOperator("mod")}
-                className={`${funcBtnClass} text-[12.5px]`}
+                data-calc-btn="digit"
+                disabled={progBase < 10}
+                onClick={() => inputDigit("9")}
+                className={`${digitKeyClass} disabled:opacity-30`}
               >
-                mod
+                9
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={() => handleOperator("*")}
+                className={opKeyClass}
+              >
+                ×
               </button>
 
               {/* Row 3 */}
               <button
                 type="button"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "cuberoot" : "√", (v) =>
-                    isSecondFn
-                      ? { value: Math.cbrt(v) }
-                      : v < 0
-                        ? { error: "Invalid input" }
-                        : { value: Math.sqrt(v) },
-                  )
-                }
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("E")}
+                className={`${sciKeyClass} disabled:opacity-30`}
               >
-                {isSecondFn ? "³√x" : "²√x"}
+                E
               </button>
               <button
                 type="button"
-                onClick={clearEntry}
-                className={`${funcBtnClass} text-[12.5px]`}
+                data-calc-btn="sci"
+                disabled={progBase < 16}
+                onClick={() => inputDigit("F")}
+                className={`${sciKeyClass} disabled:opacity-30`}
               >
-                CE
-              </button>
-              <button type="button" onClick={handlePercent} className={funcBtnClass}>
-                %
-              </button>
-              <button
-                type="button"
-                onClick={() => applyUnary("fact", factorial)}
-                className={funcBtnClass}
-              >
-                n!
+                F
               </button>
               <button
                 type="button"
-                onClick={() => handleOperator("/")}
-                className={`${funcBtnClass} text-[17px]`}
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("4")}
+                className={`${digitKeyClass} disabled:opacity-30`}
               >
-                ÷
+                4
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("5")}
+                className={`${digitKeyClass} disabled:opacity-30`}
+              >
+                5
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("6")}
+                className={`${digitKeyClass} disabled:opacity-30`}
+              >
+                6
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={() => handleOperator("-")}
+                className={opKeyClass}
+              >
+                −
               </button>
 
               {/* Row 4 */}
-              <button type="button" onClick={() => handleOperator("pow")} className={funcBtnClass}>
-                xʸ
-              </button>
-              <button type="button" onClick={() => inputDigit("7")} className={digitBtnClass}>
-                7
-              </button>
-              <button type="button" onClick={() => inputDigit("8")} className={digitBtnClass}>
-                8
-              </button>
-              <button type="button" onClick={() => inputDigit("9")} className={digitBtnClass}>
-                9
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleOperator("and")}
+                className={sciKeyClass}
+              >
+                AND
               </button>
               <button
                 type="button"
-                onClick={() => handleOperator("*")}
-                className={`${funcBtnClass} text-[17px]`}
+                data-calc-btn="sci"
+                onClick={() => handleOperator("or")}
+                className={sciKeyClass}
               >
-                ×
+                OR
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                onClick={() => inputDigit("1")}
+                className={digitKeyClass}
+              >
+                1
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("2")}
+                className={`${digitKeyClass} disabled:opacity-30`}
+              >
+                2
+              </button>
+              <button
+                type="button"
+                data-calc-btn="digit"
+                disabled={progBase < 8}
+                onClick={() => inputDigit("3")}
+                className={`${digitKeyClass} disabled:opacity-30`}
+              >
+                3
+              </button>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={() => handleOperator("+")}
+                className={opKeyClass}
+              >
+                +
               </button>
 
               {/* Row 5 */}
               <button
                 type="button"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "2^" : "10^", (v) => ({
-                    value: isSecondFn ? Math.pow(2, v) : Math.pow(10, v),
-                  }))
-                }
-                className={funcBtnClass}
+                data-calc-btn="sci"
+                onClick={() => handleOperator("xor")}
+                className={sciKeyClass}
               >
-                {isSecondFn ? "2ˣ" : "10ˣ"}
-              </button>
-              <button type="button" onClick={() => inputDigit("4")} className={digitBtnClass}>
-                4
-              </button>
-              <button type="button" onClick={() => inputDigit("5")} className={digitBtnClass}>
-                5
-              </button>
-              <button type="button" onClick={() => inputDigit("6")} className={digitBtnClass}>
-                6
+                XOR
               </button>
               <button
                 type="button"
-                onClick={() => handleOperator("-")}
-                className={`${funcBtnClass} text-[17px]`}
+                data-calc-btn="sci"
+                onClick={() => applyUnary("NOT", (v) => ({ value: ~Math.trunc(v) }))}
+                className={sciKeyClass}
               >
-                −
-              </button>
-
-              {/* Row 6 */}
-              <button
-                type="button"
-                onClick={() =>
-                  applyUnary("log", (v) =>
-                    v <= 0 ? { error: "Invalid input" } : { value: Math.log10(v) },
-                  )
-                }
-                className={`${funcBtnClass} text-[13px]`}
-              >
-                log
-              </button>
-              <button type="button" onClick={() => inputDigit("1")} className={digitBtnClass}>
-                1
-              </button>
-              <button type="button" onClick={() => inputDigit("2")} className={digitBtnClass}>
-                2
-              </button>
-              <button type="button" onClick={() => inputDigit("3")} className={digitBtnClass}>
-                3
+                NOT
               </button>
               <button
                 type="button"
-                onClick={() => handleOperator("+")}
-                className={`${funcBtnClass} text-[17px]`}
+                data-calc-btn="sci"
+                onClick={() => handleOperator("lsh")}
+                className={sciKeyClass}
               >
-                +
-              </button>
-
-              {/* Row 7 */}
-              <button
-                type="button"
-                onClick={() =>
-                  applyUnary("ln", (v) =>
-                    v <= 0 ? { error: "Invalid input" } : { value: Math.log(v) },
-                  )
-                }
-                className={`${funcBtnClass} text-[13px]`}
-              >
-                ln
+                ≪
               </button>
               <button
                 type="button"
-                onClick={toggleSign}
-                className={`${digitBtnClass} text-[14.5px] font-normal`}
+                data-calc-btn="digit"
+                onClick={() => inputDigit("0")}
+                className={digitKeyClass}
               >
-                +/−
-              </button>
-              <button type="button" onClick={() => inputDigit("0")} className={digitBtnClass}>
                 0
               </button>
-              <button type="button" onClick={inputDecimal} className={digitBtnClass}>
-                .
+              <button
+                type="button"
+                data-calc-btn="sci"
+                onClick={() => handleOperator("rsh")}
+                className={sciKeyClass}
+              >
+                ≫
               </button>
-              <button type="button" onClick={handleEquals} className={equalsBtnClass}>
+              <button
+                type="button"
+                data-calc-btn="op"
+                onClick={handleEquals}
+                className={opKeyClass}
+              >
                 =
               </button>
             </div>
@@ -1231,113 +2339,10 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
         </div>
       )}
 
-      {/* Mode Switcher Slide-Out Drawer (Standard / Scientific + Footer Settings) */}
-      <AnimatePresence>
-        {isModeDrawerOpen && (
-          <div className="absolute inset-0 z-30 flex">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModeDrawerOpen(false)}
-              className="absolute inset-0 bg-black/25"
-            />
-            <motion.div
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", damping: 24, stiffness: 380, mass: 0.7 }}
-              style={getWindowOverlaySidebarSurfaceStyle(settings.theme)}
-              className="relative w-[244px] h-full border-r border-black/10 dark:border-white/10 p-2 flex flex-col gap-1 z-10 shadow-xl"
-            >
-              <div className="h-9 px-2 flex items-center shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsModeDrawerOpen(false)}
-                  aria-label="Close Navigation"
-                  className="w-8 h-8 rounded-[5px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-none"
-                >
-                  <Menu className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="px-2.5 py-1 text-[11px] font-semibold opacity-65">Calculator</div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("standard");
-                  setIsSettingsView(false);
-                  setIsModeDrawerOpen(false);
-                }}
-                className={`relative h-[32px] px-3 rounded-[6px] flex items-center gap-2.5 text-[13px] text-left cursor-pointer border-none ${
-                  !isSettingsView && mode === "standard"
-                    ? "bg-black/[0.07] dark:bg-white/[0.1] font-semibold"
-                    : "hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
-                }`}
-              >
-                {!isSettingsView && mode === "standard" && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[14px] bg-[#4cc2ff] rounded-full pointer-events-none"
-                  />
-                )}
-                <CalculatorIcon className="w-4 h-4 shrink-0" />
-                <span>Standard</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("scientific");
-                  setIsSettingsView(false);
-                  setIsModeDrawerOpen(false);
-                }}
-                className={`relative h-[32px] px-3 rounded-[6px] flex items-center gap-2.5 text-[13px] text-left cursor-pointer border-none ${
-                  !isSettingsView && mode === "scientific"
-                    ? "bg-black/[0.07] dark:bg-white/[0.1] font-semibold"
-                    : "hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
-                }`}
-              >
-                {!isSettingsView && mode === "scientific" && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[14px] bg-[#4cc2ff] rounded-full pointer-events-none"
-                  />
-                )}
-                <FlaskConical className="w-4 h-4 shrink-0" />
-                <span>Scientific</span>
-              </button>
-
-              <div className="mt-auto pt-2 border-t border-black/10 dark:border-white/10 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSettingsView(true);
-                    setIsModeDrawerOpen(false);
-                  }}
-                  className={`relative w-full h-[32px] px-3 rounded-[6px] flex items-center gap-2.5 text-[13px] text-left cursor-pointer border-none ${
-                    isSettingsView
-                      ? "bg-black/[0.07] dark:bg-white/[0.1] font-semibold"
-                      : "hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"
-                  }`}
-                >
-                  {isSettingsView && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[14px] bg-[#4cc2ff] rounded-full pointer-events-none"
-                    />
-                  )}
-                  <FluentSettingsIcon className="w-[18px] h-[18px] shrink-0 settings-spin-icon text-black dark:text-white" />
-                  <span>Settings</span>
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom History / Memory Sheet */}
+      {/* History / Memory Slide-In Sidebar (triggered by top-left Sidebar button) */}
       <AnimatePresence>
         {(isHistoryOpen || isMemoryDrawerOpen) && (
-          <div className="absolute inset-0 z-30 flex flex-col justify-end">
+          <div className="absolute inset-0 z-30 flex">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1349,23 +2354,49 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
               className="absolute inset-0 bg-black/25"
             />
             <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 360, mass: 0.7 }}
               style={getWindowOverlaySidebarSurfaceStyle(settings.theme)}
-              className="relative z-10 h-[68%] rounded-t-[10px] border-t border-black/10 dark:border-white/10 p-3 flex flex-col shadow-2xl"
+              className="relative z-10 w-[236px] max-w-[82%] h-full border-r border-black/10 dark:border-white/10 p-3 flex flex-col shadow-2xl"
             >
-              <div className="flex items-center justify-between pb-2 border-b border-black/[0.07] dark:border-white/[0.08]">
-                <span className="text-[13px] font-semibold">
-                  {isMemoryDrawerOpen ? "Memory" : "History"}
-                </span>
+              <div className="flex items-center justify-between pb-2.5 border-b border-black/[0.08] dark:border-white/[0.1]">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-calc-btn="plain"
+                    onClick={() => {
+                      setIsHistoryOpen(true);
+                      setIsMemoryDrawerOpen(false);
+                    }}
+                    className={`px-2 py-1 rounded-full text-[12px] font-semibold cursor-pointer border-0 bg-transparent ${
+                      !isMemoryDrawerOpen ? "opacity-100" : "opacity-50"
+                    }`}
+                  >
+                    History
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="plain"
+                    onClick={() => {
+                      setIsMemoryDrawerOpen(true);
+                      setIsHistoryOpen(false);
+                    }}
+                    className={`px-2 py-1 rounded-full text-[12px] font-semibold cursor-pointer border-0 bg-transparent ${
+                      isMemoryDrawerOpen ? "opacity-100" : "opacity-50"
+                    }`}
+                  >
+                    Memory
+                  </button>
+                </div>
                 {(isMemoryDrawerOpen ? memoryStack.length > 0 : history.length > 0) && (
                   <button
                     type="button"
+                    data-calc-btn="plain"
                     onClick={() => (isMemoryDrawerOpen ? setMemoryStack([]) : setHistory([]))}
                     aria-label={isMemoryDrawerOpen ? "Clear memory" : "Clear history"}
-                    className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.08] cursor-pointer border-none"
+                    className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.08] cursor-pointer border-none bg-transparent"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1375,44 +2406,44 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
               <div className="flex-1 overflow-y-auto pt-2 space-y-1 no-scrollbar">
                 {isMemoryDrawerOpen ? (
                   memoryStack.length === 0 ? (
-                    <div className="text-[12.5px] opacity-65 py-6 text-center">
-                      There's nothing saved in memory.
+                    <div className="text-[12.5px] opacity-60 py-8 text-center">
+                      No memory saved.
                     </div>
                   ) : (
                     memoryStack.map((item) => (
                       <button
                         key={item.id}
                         type="button"
+                        data-calc-btn="plain"
                         onClick={() => {
                           setErrorMsg(null);
                           setDisplay(formatNumberDisplay(item.value));
                           setWaitingForOperand(true);
                           setIsMemoryDrawerOpen(false);
                         }}
-                        className="w-full px-2.5 py-2 rounded-[6px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-right font-semibold text-[16px] tabular-nums cursor-pointer border-none"
+                        className="w-full px-2.5 py-2 rounded-[10px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-right font-semibold text-[16px] tabular-nums cursor-pointer border-none bg-transparent"
                       >
                         {formatWithCommas(formatNumberDisplay(item.value))}
                       </button>
                     ))
                   )
                 ) : history.length === 0 ? (
-                  <div className="text-[12.5px] opacity-65 py-6 text-center">
-                    There's no history yet.
-                  </div>
+                  <div className="text-[12.5px] opacity-60 py-8 text-center">No history yet.</div>
                 ) : (
                   history.map((entry) => (
                     <button
                       key={entry.id}
                       type="button"
+                      data-calc-btn="plain"
                       onClick={() => {
                         setErrorMsg(null);
                         setDisplay(formatNumberDisplay(entry.rawValue));
                         setWaitingForOperand(true);
                         setIsHistoryOpen(false);
                       }}
-                      className="w-full px-2.5 py-2 rounded-[6px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-right flex flex-col items-end cursor-pointer border-none"
+                      className="w-full px-2.5 py-2 rounded-[10px] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-right flex flex-col items-end cursor-pointer border-none bg-transparent"
                     >
-                      <span className="text-[11.5px] opacity-65 tabular-nums">
+                      <span className="text-[11.5px] opacity-60 tabular-nums">
                         {entry.expression}
                       </span>
                       <span className="text-[17px] font-semibold tabular-nums">{entry.result}</span>

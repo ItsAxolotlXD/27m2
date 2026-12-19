@@ -81,6 +81,9 @@ const HtmlWriter = lazyWithRetry(() =>
 const FileExplorer = lazyWithRetry(() =>
   import("./screens/FileExplorer").then((m) => ({ default: m.FileExplorer })),
 );
+const FlowerExplorer = lazyWithRetry(() =>
+  import("./screens/FlowerExplorer").then((m) => ({ default: m.FlowerExplorer })),
+);
 const Calculator = lazyWithRetry(() =>
   import("./screens/Calculator").then((m) => ({ default: m.Calculator })),
 );
@@ -167,6 +170,7 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/html-writer")) return "HTML Playground";
   if (route.startsWith("/pc-settings")) return "Preferences";
   if (route.startsWith("/file-explorer")) return "Flow Explorer";
+  if (route.startsWith("/flower")) return "Flower (new)";
   if (route.startsWith("/calculator")) return "Calculator";
   if (route.startsWith("/weather")) return "Weather";
   if (route.startsWith("/clock")) return "Calendar and Clock";
@@ -2641,6 +2645,9 @@ export default function App() {
       case "/file-explorer":
         return <FileExplorer navigate={activeNav} routeState={activeState} />;
 
+      case "/flower":
+        return <FlowerExplorer navigate={activeNav} routeState={activeState} />;
+
       case "/calculator":
         return <Calculator navigate={activeNav} />;
 
@@ -2865,6 +2872,8 @@ export default function App() {
               !isWindowsMode &&
               (currentRoute === "/file-explorer" ||
                 currentRoute.startsWith("/file-explorer/") ||
+                currentRoute === "/flower" ||
+                currentRoute.startsWith("/flower/") ||
                 currentRoute === "/photos" ||
                 currentRoute.startsWith("/photos/") ||
                 currentRoute === "/clock" ||
@@ -3137,6 +3146,8 @@ export default function App() {
                     currentRoute.startsWith("/html-writer/") ||
                     currentRoute === "/file-explorer" ||
                     currentRoute.startsWith("/file-explorer/") ||
+                    currentRoute === "/flower" ||
+                    currentRoute.startsWith("/flower/") ||
                     currentRoute === "/add-widgets" ||
                     currentRoute.startsWith("/add-widgets/")
                       ? "p-0 max-w-none pt-0"

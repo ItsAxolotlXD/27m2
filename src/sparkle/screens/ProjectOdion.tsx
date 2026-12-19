@@ -176,10 +176,15 @@ const WinUIToggleSwitch: React.FC<{
   onToggle: () => void;
   label: string;
   showStateText?: boolean;
-}> = ({ checked, onToggle, label, showStateText = true }) => (
+  disabled?: boolean;
+}> = ({ checked, onToggle, label, showStateText = true, disabled = false }) => (
   <div className="flex items-center gap-2.5 shrink-0">
     {showStateText && (
-      <span className="text-[12.5px] font-medium text-[#4b5563] dark:text-[#e5e7eb] min-w-[24px] text-right">
+      <span
+        className={`text-[12.5px] font-medium text-[#4b5563] dark:text-[#e5e7eb] min-w-[24px] text-right ${
+          disabled ? "opacity-60" : ""
+        }`}
+      >
         {checked ? "On" : "Off"}
       </span>
     )}
@@ -188,9 +193,16 @@ const WinUIToggleSwitch: React.FC<{
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-disabled={disabled || undefined}
+      disabled={disabled}
       data-odion-switch="true"
-      onClick={onToggle}
-      className="odion-winui-switch shrink-0 cursor-pointer"
+      onClick={() => {
+        if (disabled) return;
+        onToggle();
+      }}
+      className={`odion-winui-switch shrink-0 ${
+        disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+      }`}
     >
       <span aria-hidden="true" className="odion-winui-switch-thumb" />
     </button>
@@ -4425,6 +4437,8 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
               const isEnabled = Boolean(settings[feature.key]);
               const isMagnificationFeature = feature.key === "dockbarMagnification";
               const isDreamSceneFeature = feature.key === "dreamScene";
+              const isLiquidGlassFeature = feature.key === "liquidGlass";
+              const isSwitchDisabled = isLiquidGlassFeature && isEnabled;
               const magnificationPct = Math.round(
                 (settings.dockbarMagnificationScale ?? DEFAULT_SETTINGS.dockbarMagnificationScale) *
                   100,
@@ -4458,13 +4472,25 @@ export const ProjectOdion: React.FC<ProjectOdionProps> = ({ navigate, routeState
                         >
                           {feature.description}
                         </div>
+                        {isLiquidGlassFeature && (
+                          <p
+                            style={{ color: palette.textMuted }}
+                            className="text-[11.5px] mt-1.5 leading-relaxed opacity-85"
+                          >
+                            Liquid Glass is currently in massive work so bugs and quirks are
+                            expected. You cannot turn it off directly but can be turned off through
+                            Direct Command using &quot;force disable liquid-glass&quot;
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <WinUIToggleSwitch
                       checked={isEnabled}
+                      disabled={isSwitchDisabled}
                       label={feature.name}
                       onToggle={() => {
+                        if (isSwitchDisabled) return;
                         const next = !isEnabled;
                         updateSetting(feature.key, next);
                         showAppToast(

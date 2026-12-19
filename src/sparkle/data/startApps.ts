@@ -128,6 +128,14 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Utilities & Tools",
   },
   {
+    id: "app-flower",
+    label: "Flower (new)",
+    route: "/flower",
+    keywords:
+      "flower new finder file explorer files folders documents downloads pictures macos liquid glass tep tin thu muc",
+    category: "Utilities & Tools",
+  },
+  {
     id: "app-notepad",
     label: "Notes",
     route: "/notepad",

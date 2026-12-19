@@ -83,6 +83,11 @@ const COMMAND_SUGGESTIONS: CommandSuggestion[] = [
     insertText: "/vivetool /disable /id:",
     description: "Force disable a Vive feature by 8-digit ID",
   },
+  {
+    syntax: "force disable liquid-glass",
+    insertText: "force disable liquid-glass",
+    description: "Force disable Liquid Glass Vive feature",
+  },
   { syntax: "/sodver", insertText: "/sodver", description: "Open About Sodium window" },
   {
     syntax: "/screensight",
@@ -222,7 +227,7 @@ export const DirectCommandFlyout: React.FC<DirectCommandFlyoutProps> = ({
 
   const matchingSuggestions = useMemo(() => {
     const q = inputValue.trim().toLowerCase();
-    if (!q || !q.startsWith("/")) return [];
+    if (!q || (!q.startsWith("/") && !q.startsWith("force"))) return [];
     const tokens = q.split(/\s+/);
     const filtered = COMMAND_SUGGESTIONS.filter((s) => {
       const lowerSyntax = s.syntax.toLowerCase();
@@ -300,6 +305,10 @@ export const DirectCommandFlyout: React.FC<DirectCommandFlyoutProps> = ({
         {
           text: "  /vivetool /list                        Shows list of available Vive features",
           prefillCommand: "/vivetool /list",
+        },
+        {
+          text: "  force disable liquid-glass             Force disable Liquid Glass",
+          prefillCommand: "force disable liquid-glass",
         },
         {
           text: "  /launch-legacy <app>                   Launch Photos (Legacy), Spotlight, Discord",
@@ -577,6 +586,26 @@ export const DirectCommandFlyout: React.FC<DirectCommandFlyoutProps> = ({
         { text: "Invalid syntax for /vivetool.", tone: "error" },
         {
           text: "Usage: /vivetool /list  |  /vivetool /enable|disable /id:<ID number>",
+          tone: "muted",
+        },
+      ]);
+      return;
+    }
+
+    // force disable liquid-glass
+    const lowerNormalized = normalized.toLowerCase();
+    if (
+      lowerNormalized === "force disable liquid-glass" ||
+      lowerNormalized === "force disable liquid glass" ||
+      lowerNormalized === "/force disable liquid-glass" ||
+      lowerNormalized === "/force disable liquid glass"
+    ) {
+      updateSetting("liquidGlass", false);
+      showAppToast("Liquid Glass force disabled", { source: "settings" });
+      appendEntry(trimmed, [
+        { text: "Liquid Glass has been force disabled.", tone: "success" },
+        {
+          text: "You can re-enable it anytime in Preferences → Insider Program → Vive Features.",
           tone: "muted",
         },
       ]);

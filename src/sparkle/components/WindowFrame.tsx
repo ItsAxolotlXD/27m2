@@ -27,6 +27,7 @@ import { getWindowMainContentSurfaceStyle, getWindowSidebarSurfaceStyle } from "
 export function isWindowSidebarExcludedRoute(route: string): boolean {
   const base = (route || "/").split(/[?#]/)[0].toLowerCase();
   if (base === "/file-explorer" || base.startsWith("/file-explorer/")) return true;
+  if (base === "/flower" || base.startsWith("/flower/")) return true;
   if (base === "/notepad" || base.startsWith("/notepad/")) return true;
   if (
     base === "/notes" ||
@@ -586,19 +587,27 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     updateSnapPreviewZone,
   };
 
-  // Native DOM listeners on titleBarRef ensure merged React Portal tab bars (like File Explorer)
-  // still drag and double-click-maximize the window cleanly.
+  // Native DOM listeners on titleBarRef (and [data-window-drag-region] for titlebarless apps like Flower)
+  // ensure merged React Portal tab bars and integrated headers still drag and double-click-maximize cleanly.
   useEffect(() => {
+    const frameEl = frameRef.current;
     const titleEl = titleBarRef.current;
-    if (!titleEl) return;
+    const dragTarget = titleEl || frameEl;
+    if (!dragTarget) return;
 
     const NO_DRAG_SELECTOR =
       'button, input, textarea, select, a, [role="tab"], [data-window-no-drag]';
 
+    const canStartDrag = (target: HTMLElement | null) => {
+      if (!target || target.closest(NO_DRAG_SELECTOR)) return false;
+      if (titleEl && titleEl.contains(target)) return true;
+      return Boolean(target.closest('[data-window-drag-region="true"]'));
+    };
+
     const onNativePointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(NO_DRAG_SELECTOR)) return;
+      if (!canStartDrag(target)) return;
 
       const {
         windowState: ws,
@@ -618,7 +627,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
       setSnapZone(null);
 
       try {
-        titleEl.setPointerCapture(e.pointerId);
+        dragTarget.setPointerCapture(e.pointerId);
       } catch {
         // Ignore if pointer capture is unavailable
       }
@@ -646,17 +655,17 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     const onNativeDblClick = (e: MouseEvent) => {
       if (latestRef.current.isMobileMode || !latestRef.current.canMaximize) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(NO_DRAG_SELECTOR)) return;
+      if (!canStartDrag(target)) return;
       latestRef.current.onToggleMaximize();
     };
 
-    titleEl.addEventListener("pointerdown", onNativePointerDown);
-    titleEl.addEventListener("dblclick", onNativeDblClick);
+    dragTarget.addEventListener("pointerdown", onNativePointerDown);
+    dragTarget.addEventListener("dblclick", onNativeDblClick);
     return () => {
-      titleEl.removeEventListener("pointerdown", onNativePointerDown);
-      titleEl.removeEventListener("dblclick", onNativeDblClick);
+      dragTarget.removeEventListener("pointerdown", onNativePointerDown);
+      dragTarget.removeEventListener("dblclick", onNativeDblClick);
     };
-  }, []);
+  }, [tab.route]);
 
   // Global pointermove / pointerup listeners for zero-lag GPU dragging & direct DOM resizing
   useEffect(() => {
@@ -1003,6 +1012,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   const isProjectOdionRoute =
     tab.route === "/project-odion" || tab.route.startsWith("/project-odion/");
   const isAddWidgetsRoute = tab.route === "/add-widgets" || tab.route.startsWith("/add-widgets/");
+  const isFlowerRoute = tab.route === "/flower" || tab.route.startsWith("/flower/");
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1016,6 +1026,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/notepad/") ||
     tab.route === "/file-explorer" ||
     tab.route.startsWith("/file-explorer/") ||
+    tab.route === "/flower" ||
+    tab.route.startsWith("/flower/") ||
     isPhotosRoute ||
     isFeedbackRoute ||
     isWeatherRoute ||
@@ -1231,6 +1243,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-window-interacting={isInteracting ? "true" : "false"}
         data-window-minimized={effectiveIsMinimized ? "true" : "false"}
         data-window-snapped={effectiveSnappedSide || "none"}
+        data-flower-window={isFlowerRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1243,72 +1256,39 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
             : "shadow-[0_12px_36px_rgba(0,0,0,0.28)]"
         } ${isInteracting ? "select-none" : "transition-[border-radius,box-shadow] duration-200"}`}
       >
-        {/* Windows 11 Title Bar (stays above launch splash so users can drag or close immediately) */}
-        <div
-          ref={titleBarRef}
-          style={{
-            height: `${effectiveTitleBarHeight}px`,
-            ...getWindowSidebarSurfaceStyle(settings.theme),
-          }}
-          className={`relative z-[110] shrink-0 flex items-center justify-between pl-2.5 pr-0 select-none touch-none cursor-default ${
-            isActive ? "text-[#111827] dark:text-white" : "text-[#6b7280] dark:text-[#9ca3af]"
-          }`}
-        >
-          {/* Left: Hamburger (left edge) + optional Back + Merged Tab Bar OR App Icon + Title */}
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 h-full pr-2">
-            {showTitleBarHamburger && (
-              <motion.button
-                type="button"
-                whileTap={animateControls ? { scale: 0.92 } : undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (isCompactWindow) {
-                    setIsWinSidebarDrawerOpen((prev) => !prev);
-                  } else {
-                    toggleWinSidebarCollapse();
-                  }
-                }}
-                aria-label={
-                  isCompactWindow
-                    ? isWinSidebarDrawerOpen
-                      ? "Close navigation"
-                      : "Open navigation"
-                    : isWinSidebarCollapsed
-                      ? "Expand navigation"
-                      : "Collapse navigation"
-                }
-                className="w-8 h-8 rounded-[5px] flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.09] active:bg-black/10 dark:active:bg-white/15 text-current transition-colors cursor-pointer shrink-0 border-none"
+        {/* Titlebarless floating macOS traffic lights for Flower (new) */}
+        {isFlowerRoute ? (
+          <div className="group/traffic absolute top-[18px] left-[16px] z-[120] flex items-center gap-[8px] select-none">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }}
+              aria-label={`Close ${tab.title}`}
+              title="Close"
+              className={`${
+                isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
+              } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                isActive
+                  ? "bg-[#FF5F57] border border-[#E0443E]/80"
+                  : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
+              }`}
+            >
+              <svg
+                className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                viewBox="0 0 8 8"
+                fill="none"
+                aria-hidden="true"
               >
-                <Menu className="w-4 h-4 stroke-[1.75]" />
-              </motion.button>
-            )}
-            {canGoBack && onGoBack && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onGoBack();
-                }}
-                aria-label="Back in window"
-                className="w-6 h-6 rounded-[5px] flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.09] text-current transition-colors cursor-pointer shrink-0 border-none"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {hasMergedTabBar ? (
-              <div ref={setTitleBarSlotEl} className="flex-1 min-w-0 h-full flex items-end pt-1" />
-            ) : (
-              <>
-                <div className="w-4 h-4 flex items-center justify-center shrink-0 ml-0.5">
-                  <StartMenuRouteIcon route={tab.route} className="w-4 h-4 shrink-0" />
-                </div>
-                <span className="text-[12px] font-medium truncate leading-none">{tab.title}</span>
-              </>
-            )}
-          </div>
-
-          {/* Right: macOS-style Traffic Light Window Controls */}
-          <div className="group/traffic flex items-center justify-end gap-2 px-3 h-full shrink-0">
+                <path
+                  d="M2 2l4 4M6 2L2 6"
+                  stroke="#4D0000"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
             {!isMobileMode && (
               <button
                 type="button"
@@ -1334,7 +1314,6 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 </svg>
               </button>
             )}
-
             {canMaximize && !isMobileMode && (
               <button
                 type="button"
@@ -1371,39 +1350,175 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 )}
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose();
-              }}
-              aria-label={`Close ${tab.title}`}
-              title="Close"
-              className={`${
-                isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
-              } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
-                isActive
-                  ? "bg-[#FF5F57] border border-[#E0443E]/80"
-                  : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
-              }`}
-            >
-              <svg
-                className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
-                viewBox="0 0 8 8"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 2l4 4M6 2L2 6"
-                  stroke="#4D0000"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
           </div>
-        </div>
+        ) : (
+          /* Windows 11 Title Bar (stays above launch splash so users can drag or close immediately) */
+          <div
+            ref={titleBarRef}
+            style={{
+              height: `${effectiveTitleBarHeight}px`,
+              ...getWindowSidebarSurfaceStyle(settings.theme),
+            }}
+            className={`relative z-[110] shrink-0 flex items-center justify-between pl-2.5 pr-0 select-none touch-none cursor-default ${
+              isActive ? "text-[#111827] dark:text-white" : "text-[#6b7280] dark:text-[#9ca3af]"
+            }`}
+          >
+            {/* Left: Hamburger (left edge) + optional Back + Merged Tab Bar OR App Icon + Title */}
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 h-full pr-2">
+              {showTitleBarHamburger && (
+                <motion.button
+                  type="button"
+                  whileTap={animateControls ? { scale: 0.92 } : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isCompactWindow) {
+                      setIsWinSidebarDrawerOpen((prev) => !prev);
+                    } else {
+                      toggleWinSidebarCollapse();
+                    }
+                  }}
+                  aria-label={
+                    isCompactWindow
+                      ? isWinSidebarDrawerOpen
+                        ? "Close navigation"
+                        : "Open navigation"
+                      : isWinSidebarCollapsed
+                        ? "Expand navigation"
+                        : "Collapse navigation"
+                  }
+                  className="w-8 h-8 rounded-[5px] flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.09] active:bg-black/10 dark:active:bg-white/15 text-current transition-colors cursor-pointer shrink-0 border-none"
+                >
+                  <Menu className="w-4 h-4 stroke-[1.75]" />
+                </motion.button>
+              )}
+              {canGoBack && onGoBack && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onGoBack();
+                  }}
+                  aria-label="Back in window"
+                  className="w-6 h-6 rounded-[5px] flex items-center justify-center hover:bg-black/[0.07] dark:hover:bg-white/[0.09] text-current transition-colors cursor-pointer shrink-0 border-none"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {hasMergedTabBar ? (
+                <div
+                  ref={setTitleBarSlotEl}
+                  className="flex-1 min-w-0 h-full flex items-end pt-1"
+                />
+              ) : (
+                <>
+                  <div className="w-4 h-4 flex items-center justify-center shrink-0 ml-0.5">
+                    <StartMenuRouteIcon route={tab.route} className="w-4 h-4 shrink-0" />
+                  </div>
+                  <span className="text-[12px] font-medium truncate leading-none">{tab.title}</span>
+                </>
+              )}
+            </div>
+
+            {/* Right: macOS-style Traffic Light Window Controls */}
+            <div className="group/traffic flex items-center justify-end gap-2 px-3 h-full shrink-0">
+              {!isMobileMode && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMinimize();
+                  }}
+                  aria-label={`Minimize ${tab.title}`}
+                  title="Minimize"
+                  className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                    isActive
+                      ? "bg-[#FEBC2E] border border-[#D89E24]/80"
+                      : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FEBC2E] group-hover/traffic:border-[#D89E24]/80"
+                  }`}
+                >
+                  <svg
+                    className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                    viewBox="0 0 8 8"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M1.5 4h5" stroke="#995700" strokeWidth="1.25" strokeLinecap="round" />
+                  </svg>
+                </button>
+              )}
+
+              {canMaximize && !isMobileMode && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleMaximize();
+                  }}
+                  aria-label={
+                    effectiveIsMaximized ? `Restore ${tab.title}` : `Maximize ${tab.title}`
+                  }
+                  title={effectiveIsMaximized ? "Restore" : "Maximize"}
+                  className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                    isActive
+                      ? "bg-[#28C840] border border-[#1AAB29]/80"
+                      : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#28C840] group-hover/traffic:border-[#1AAB29]/80"
+                  }`}
+                >
+                  {effectiveIsMaximized ? (
+                    <svg
+                      className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                      viewBox="0 0 8 8"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M4.2 3.8H6.5V1.5L4.2 3.8ZM3.8 4.2H1.5V6.5L3.8 4.2Z" fill="#006500" />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                      viewBox="0 0 8 8"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M1.8 1.8H4.6L1.8 4.6V1.8ZM6.2 6.2H3.4L6.2 3.4V6.2Z" fill="#006500" />
+                    </svg>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose();
+                }}
+                aria-label={`Close ${tab.title}`}
+                title="Close"
+                className={`${
+                  isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
+                } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                  isActive
+                    ? "bg-[#FF5F57] border border-[#E0443E]/80"
+                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
+                }`}
+              >
+                <svg
+                  className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                  viewBox="0 0 8 8"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 2l4 4M6 2L2 6"
+                    stroke="#4D0000"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Window Workspace: Optional Embedded Sidebar + Scrollable Window Body */}
         <div
@@ -1437,7 +1552,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 isSoundMemosRoute ||
                 tab.route === "/task-manager" ||
                 tab.route.startsWith("/task-manager/") ||
-                isAddWidgetsRoute
+                isAddWidgetsRoute ||
+                isFlowerRoute
                   ? "overflow-hidden flex flex-col"
                   : "overflow-y-auto overflow-x-hidden"
               } relative ${
@@ -1460,6 +1576,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   isWeatherRoute ||
                   isClockRoute ||
                   isSoundMemosRoute ||
+                  isFlowerRoute ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isAddWidgetsRoute
@@ -1494,6 +1611,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route.startsWith("/notepad/") ||
                   tab.route === "/file-explorer" ||
                   tab.route.startsWith("/file-explorer/") ||
+                  tab.route === "/flower" ||
+                  tab.route.startsWith("/flower/") ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isFeedbackRoute ||

@@ -2717,83 +2717,13 @@ export const Fluent3DClockIcon: React.FC<Fluent3DIconProps> = ({
     return <MacOSClockIcon className={className} style={style} />;
   }
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`fluent-3d-icon fluent-3d-app-icon ${className} shrink-0`}
+    <img
+      src="/assets/aistudio/image_e7a92e6e.png"
+      alt=""
+      draggable={false}
+      className={`fluent-3d-icon fluent-3d-app-icon object-contain select-none pointer-events-none ${className} shrink-0`}
       style={style}
-    >
-      <defs>
-        <linearGradient
-          id="fl3d_clock_bezel"
-          x1="5"
-          y1="3"
-          x2="27"
-          y2="29"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#64748B" />
-          <stop offset="45%" stopColor="#334155" />
-          <stop offset="100%" stopColor="#0F172A" />
-        </linearGradient>
-        <linearGradient
-          id="fl3d_clock_face"
-          x1="7"
-          y1="6"
-          x2="25"
-          y2="26"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="65%" stopColor="#EFF6FF" />
-          <stop offset="100%" stopColor="#DBEAFE" />
-        </linearGradient>
-        <linearGradient
-          id="fl3d_clock_hub"
-          x1="13"
-          y1="13"
-          x2="19"
-          y2="19"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#60CDFF" />
-          <stop offset="100%" stopColor="#0067B8" />
-        </linearGradient>
-        <filter id="fl3d_clock_shadow" x="-15%" y="-15%" width="130%" height="130%">
-          <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" floodColor="#000" floodOpacity="0.28" />
-        </filter>
-      </defs>
-      <g filter="url(#fl3d_clock_shadow)">
-        {/* Top crown button */}
-        <rect x="13.5" y="2.2" width="5" height="2.4" rx="1.1" fill="#38BDF8" />
-        {/* Outer metallic bezel */}
-        <circle cx="16" cy="16.8" r="12.2" fill="url(#fl3d_clock_bezel)" />
-        {/* Inner recessed rim */}
-        <circle
-          cx="16"
-          cy="16.8"
-          r="10.2"
-          stroke="#94A3B8"
-          strokeOpacity="0.35"
-          strokeWidth="0.6"
-        />
-        {/* Clock dial */}
-        <circle cx="16" cy="16.8" r="9.6" fill="url(#fl3d_clock_face)" />
-        {/* Cardinal ticks */}
-        <circle cx="16" cy="9" r="0.85" fill="#94A3B8" />
-        <circle cx="23.8" cy="16.8" r="0.85" fill="#94A3B8" />
-        <circle cx="16" cy="24.6" r="0.85" fill="#94A3B8" />
-        <circle cx="8.2" cy="16.8" r="0.85" fill="#94A3B8" />
-        {/* Hour & minute hands */}
-        <path d="M16 16.8L11.7 13.7" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
-        <path d="M16 16.8L20.8 12.1" stroke="#0F172A" strokeWidth="1.75" strokeLinecap="round" />
-        {/* Accent second hand */}
-        <path d="M16 16.8L16 23.2" stroke="#0078D4" strokeWidth="1.15" strokeLinecap="round" />
-        {/* Center cap */}
-        <circle cx="16" cy="16.8" r="1.8" fill="url(#fl3d_clock_hub)" />
-      </g>
-    </svg>
+    />
   );
 };
 

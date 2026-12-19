@@ -187,6 +187,73 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
     (cls) => <Fluent3DPhotopeaIcon className={cls} />,
   ),
   "app-file-explorer": originalAppIcon("app-file-explorer"),
+  "app-flower": (cls = "w-8 h-8") => (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`fluent-3d-app-icon ${cls} shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.2)]`}
+      aria-label="Flower (new)"
+    >
+      <defs>
+        <linearGradient
+          id="flower-icon-blue"
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="64"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#38b6ff" />
+          <stop offset="100%" stopColor="#1b7ef3" />
+        </linearGradient>
+        <linearGradient
+          id="flower-icon-light"
+          x1="32"
+          y1="0"
+          x2="64"
+          y2="64"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#f8fafc" />
+          <stop offset="100%" stopColor="#dbeafe" />
+        </linearGradient>
+        <clipPath id="flower-icon-clip">
+          <rect x="4" y="4" width="56" height="56" rx="14" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#flower-icon-clip)">
+        <rect x="4" y="4" width="56" height="56" fill="url(#flower-icon-light)" />
+        <path d="M4 4H35.5C31.5 14 27 24.5 24 34.5H33L29.5 60H4V4Z" fill="url(#flower-icon-blue)" />
+        <path
+          d="M35.5 4C31.5 14 27 24.5 24 34.5H33L29.5 60"
+          stroke="#133d73"
+          strokeOpacity="0.22"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M20 20V25.5" stroke="#1e293b" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M44 20V25.5" stroke="#1e293b" strokeWidth="3.2" strokeLinecap="round" />
+        <path
+          d="M17.5 41.5C22.5 46.5 29.5 48.2 35.5 47.4C40.6 46.7 44.8 44.5 47.5 41.5"
+          stroke="#1e293b"
+          strokeWidth="3.1"
+          strokeLinecap="round"
+        />
+        <rect
+          x="4.6"
+          y="4.6"
+          width="54.8"
+          height="54.8"
+          rx="13.4"
+          stroke="#ffffff"
+          strokeOpacity="0.45"
+          strokeWidth="1.2"
+        />
+      </g>
+    </svg>
+  ),
   "app-notepad": originalAppIcon("app-notepad"),
   "app-html-writer": originalAppIcon("app-html-writer"),
   "app-channels": (cls = "w-7 h-7") => (
@@ -287,6 +354,9 @@ export function getStartAppIdForRoute(route: string): string {
   }
   if (cleanRoute.startsWith("/file-explorer")) {
     return "app-file-explorer";
+  }
+  if (cleanRoute.startsWith("/flower")) {
+    return "app-flower";
   }
   if (cleanRoute.startsWith("/notepad")) {
     return "app-notepad";

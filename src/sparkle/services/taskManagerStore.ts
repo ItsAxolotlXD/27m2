@@ -546,7 +546,7 @@ function getAppBaselineMetrics(route: string, isActive: boolean, isMinimized: bo
     baseNet = 0.1;
     baseGpu = 3.2;
     subNames = ["Image Decode Pipeline", "Gallery Indexer"];
-  } else if (clean.startsWith("/file-explorer")) {
+  } else if (clean.startsWith("/file-explorer") || clean.startsWith("/flower")) {
     baseCpu = 1.8;
     baseMem = 118;
     baseDisk = 0.4;
@@ -954,6 +954,8 @@ class TaskManagerStore {
       notepad: "/notepad",
       "notepad.exe": "/notepad",
       "flow explorer": "/file-explorer",
+      flower: "/flower",
+      "flower (new)": "/flower",
       explorer: "/file-explorer",
       "explorer.exe": "/file-explorer",
       calc: "/calculator",

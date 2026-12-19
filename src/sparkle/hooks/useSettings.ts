@@ -234,8 +234,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   updatedFluentIconsVersion: 2,
   framedIcons: false,
   framedIconsVersion: 1,
-  liquidGlass: false,
-  liquidGlassVersion: 1,
+  liquidGlass: true,
+  liquidGlassVersion: 2,
   naturalLanguageSearchIndex: true,
   naturalLanguageSearchIndexVersion: 1,
   dynamicSearchPreviews: true,
@@ -573,10 +573,10 @@ export const getStoredSettings = (): SystemSettings => {
             : DEFAULT_SETTINGS.framedIcons,
         framedIconsVersion: 1,
         liquidGlass:
-          parsed.liquidGlassVersion === 1 && typeof parsed.liquidGlass === "boolean"
+          parsed.liquidGlassVersion === 2 && typeof parsed.liquidGlass === "boolean"
             ? parsed.liquidGlass
             : DEFAULT_SETTINGS.liquidGlass,
-        liquidGlassVersion: 1,
+        liquidGlassVersion: 2,
         naturalLanguageSearchIndex:
           parsed.naturalLanguageSearchIndexVersion === 1
             ? typeof parsed.naturalLanguageSearchIndex === "boolean"
@@ -1321,7 +1321,7 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
-    liquidGlassVersion: 1,
+    liquidGlassVersion: 2,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,
@@ -1429,7 +1429,7 @@ export const updateMultipleSettings = (newSettings: Partial<SystemSettings>) => 
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
-    liquidGlassVersion: 1,
+    liquidGlassVersion: 2,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,
