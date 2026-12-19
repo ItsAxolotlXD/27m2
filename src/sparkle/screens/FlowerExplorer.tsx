@@ -32,6 +32,12 @@ import {
 } from "@/sparkle/components/FluentRegularIcons";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
 import { getWindowFrameSurfaceStyle } from "../components/WindowAppSidebar";
+import { WindowsContextMenu, type WindowsContextMenuItem } from "../components/WindowsContextMenu";
+import {
+  flyoutPanelClassName,
+  flyoutPanelStyle,
+  getContextMenuMotionProps,
+} from "../components/FlyoutDropdown";
 import { START_APPS } from "../data/startApps";
 import { START_APP_ICONS } from "../components/StartAppIcons";
 import { useSettings } from "../hooks/useSettings";
@@ -1965,7 +1971,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
       }}
       className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#111827] dark:text-white"
     >
-      {/* Translucent Left Sidebar (30% opacity, 20px blur) */}
+      {/* Translucent Left Sidebar (50% opacity, 2px blur) */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
@@ -2214,58 +2220,67 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
             </button>
             <AnimatePresence>
               {sortMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96, y: -4 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -4 }}
-                  transition={{ duration: 0.13 }}
-                  className="absolute right-0 top-[40px] w-[176px] rounded-[12px] p-1.5 z-50 flower-popover"
-                >
-                  {(
-                    [
-                      { id: "name", label: "Name" },
-                      { id: "modifiedAt", label: "Date Modified" },
-                      { id: "sizeBytes", label: "Size" },
-                      { id: "kind", label: "Kind" },
-                    ] as const
-                  ).map((f) => (
+                <div className="fluent-context-menu-wrapper absolute right-0 top-[40px] z-50 pointer-events-auto">
+                  <motion.div
+                    role="menu"
+                    aria-label="Sort items"
+                    {...getContextMenuMotionProps(
+                      !settings.reduceAllMotion && settings.animateContextualMenus !== false,
+                      "down",
+                    )}
+                    style={flyoutPanelStyle}
+                    className={`w-[196px] p-1.5 ${flyoutPanelClassName} fluent-context-menu shadow-none`}
+                  >
+                    {(
+                      [
+                        { id: "name", label: "Name" },
+                        { id: "modifiedAt", label: "Date Modified" },
+                        { id: "sizeBytes", label: "Size" },
+                        { id: "kind", label: "Kind" },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          if (sortField === f.id) {
+                            setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+                          } else {
+                            setSortField(f.id);
+                            setSortOrder("asc");
+                          }
+                          setSortMenuOpen(false);
+                        }}
+                        className="group w-full h-[34px] px-3 rounded-[6px] flex items-center justify-between gap-2 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                      >
+                        <span className="truncate flex-1 text-left">{f.label}</span>
+                        {sortField === f.id && (
+                          <Check className="w-4 h-4 shrink-0 text-[#005fb8] dark:text-[#4cc2ff] group-hover:text-white group-focus-visible:text-white winui-classic-check" />
+                        )}
+                      </button>
+                    ))}
+                    <div className="h-px bg-black/10 dark:bg-white/10 my-1 mx-1" />
                     <button
-                      key={f.id}
                       type="button"
-                      data-flower-menu-item="true"
+                      role="menuitem"
                       onClick={() => {
-                        if (sortField === f.id) {
-                          setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
-                        } else {
-                          setSortField(f.id);
-                          setSortOrder("asc");
-                        }
+                        setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
                         setSortMenuOpen(false);
                       }}
-                      className="w-full h-[28px] px-2 rounded-[7px] flex items-center justify-between text-[12.5px] font-medium cursor-pointer border-0"
+                      className="group w-full h-[34px] px-3 rounded-[6px] flex items-center justify-between gap-2 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
                     >
-                      <span>{f.label}</span>
-                      {sortField === f.id && <Check className="w-3.5 h-3.5" />}
+                      <span className="truncate flex-1 text-left">
+                        {sortOrder === "asc" ? "Ascending" : "Descending"}
+                      </span>
+                      {sortOrder === "asc" ? (
+                        <ChevronUp className="w-4 h-4 shrink-0 group-hover:text-white" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0 group-hover:text-white" />
+                      )}
                     </button>
-                  ))}
-                  <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
-                  <button
-                    type="button"
-                    data-flower-menu-item="true"
-                    onClick={() => {
-                      setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
-                      setSortMenuOpen(false);
-                    }}
-                    className="w-full h-[28px] px-2 rounded-[7px] flex items-center justify-between text-[12.5px] font-medium cursor-pointer border-0"
-                  >
-                    <span>{sortOrder === "asc" ? "Ascending" : "Descending"}</span>
-                    {sortOrder === "asc" ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </motion.div>
+                  </motion.div>
+                </div>
               )}
             </AnimatePresence>
           </div>
@@ -2320,124 +2335,136 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
             {/* Tag Popover */}
             <AnimatePresence>
               {tagMenuOpen && selectedEntry && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96, y: -4 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -4 }}
-                  transition={{ duration: 0.13 }}
-                  className="absolute right-6 top-[40px] w-[160px] rounded-[12px] p-1.5 z-50 flower-popover"
-                >
-                  {FLOWER_TAGS.map((tag) => {
-                    const active = getItemTags(selectedEntry.id).includes(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => toggleTagOnEntry(selectedEntry, tag.id)}
-                        className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
-                      >
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: tag.color }}
-                        />
-                        <span className="flex-1 text-left">{tag.label}</span>
-                        {active && <Check className="w-3.5 h-3.5" />}
-                      </button>
-                    );
-                  })}
-                </motion.div>
+                <div className="fluent-context-menu-wrapper absolute right-6 top-[40px] z-50 pointer-events-auto">
+                  <motion.div
+                    role="menu"
+                    aria-label="Edit tags"
+                    {...getContextMenuMotionProps(
+                      !settings.reduceAllMotion && settings.animateContextualMenus !== false,
+                      "down",
+                    )}
+                    style={flyoutPanelStyle}
+                    className={`w-[180px] p-1.5 ${flyoutPanelClassName} fluent-context-menu shadow-none`}
+                  >
+                    {FLOWER_TAGS.map((tag) => {
+                      const active = getItemTags(selectedEntry.id).includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => toggleTagOnEntry(selectedEntry, tag.id)}
+                          className="group w-full h-[34px] px-3 rounded-[6px] flex items-center gap-2.5 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: tag.color }}
+                          />
+                          <span className="flex-1 text-left truncate">{tag.label}</span>
+                          {active && (
+                            <Check className="w-4 h-4 shrink-0 text-[#005fb8] dark:text-[#4cc2ff] group-hover:text-white group-focus-visible:text-white winui-classic-check" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                </div>
               )}
             </AnimatePresence>
 
             {/* More Actions Dropdown */}
             <AnimatePresence>
               {moreMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96, y: -4 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -4 }}
-                  transition={{ duration: 0.13 }}
-                  className="absolute right-0 top-[40px] w-[198px] rounded-[12px] p-1.5 z-50 flower-popover"
-                >
-                  <button
-                    type="button"
-                    data-flower-menu-item="true"
-                    onClick={handleCreateFolder}
-                    className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
+                <div className="fluent-context-menu-wrapper absolute right-0 top-[40px] z-50 pointer-events-auto">
+                  <motion.div
+                    role="menu"
+                    aria-label="More actions"
+                    {...getContextMenuMotionProps(
+                      !settings.reduceAllMotion && settings.animateContextualMenus !== false,
+                      "down",
+                    )}
+                    style={flyoutPanelStyle}
+                    className={`w-[228px] p-1.5 ${flyoutPanelClassName} fluent-context-menu shadow-none`}
                   >
-                    <FolderPlus className="w-3.5 h-3.5 opacity-80" />
-                    <span>New Folder</span>
-                  </button>
-                  {selectedEntry && (
-                    <>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          setQuickLookEntry(selectedEntry);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
-                      >
-                        <Eye className="w-3.5 h-3.5 opacity-80" />
-                        <span>Quick Look</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          handleDuplicate(selectedEntry);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
-                      >
-                        <Copy className="w-3.5 h-3.5 opacity-80" />
-                        <span>Duplicate</span>
-                      </button>
-                      {selectedEntry.linkedSource === "custom" && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleCreateFolder}
+                      className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                    >
+                      <FolderPlus className="w-4 h-4 shrink-0 group-hover:text-white" />
+                      <span>New Folder</span>
+                    </button>
+                    {selectedEntry && (
+                      <>
                         <button
                           type="button"
-                          data-flower-menu-item="true"
+                          role="menuitem"
                           onClick={() => {
-                            setRenamingId(selectedEntry.id);
-                            setRenameDraft(selectedEntry.name);
+                            setQuickLookEntry(selectedEntry);
                             setMoreMenuOpen(false);
                           }}
-                          className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
+                          className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
                         >
-                          <Pencil className="w-3.5 h-3.5 opacity-80" />
-                          <span>Rename</span>
+                          <Eye className="w-4 h-4 shrink-0 group-hover:text-white" />
+                          <span>Quick Look</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          handleMoveToTrash(selectedEntry);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0 text-[#ef4444]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Move to Trash</span>
-                      </button>
-                    </>
-                  )}
-                  <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
-                  <button
-                    type="button"
-                    data-flower-menu-item="true"
-                    onClick={() => {
-                      setMoreMenuOpen(false);
-                      navigate?.("/file-explorer", { targetDirId: currentDirId });
-                    }}
-                    className="w-full h-[28px] px-2 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-                    <span>Open in Flow Explorer</span>
-                  </button>
-                </motion.div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            handleDuplicate(selectedEntry);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                        >
+                          <Copy className="w-4 h-4 shrink-0 group-hover:text-white" />
+                          <span>Duplicate</span>
+                        </button>
+                        {selectedEntry.linkedSource === "custom" && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setRenamingId(selectedEntry.id);
+                              setRenameDraft(selectedEntry.name);
+                              setMoreMenuOpen(false);
+                            }}
+                            className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                          >
+                            <Pencil className="w-4 h-4 shrink-0 group-hover:text-white" />
+                            <span>Rename</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            handleMoveToTrash(selectedEntry);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none text-[#c42b1c] dark:text-[#ff99a4] hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                        >
+                          <Trash2 className="w-4 h-4 shrink-0 group-hover:text-white" />
+                          <span>Move to Trash</span>
+                        </button>
+                      </>
+                    )}
+                    <div className="h-px bg-black/10 dark:bg-white/10 my-1 mx-1" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        navigate?.("/file-explorer", { targetDirId: currentDirId });
+                      }}
+                      className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                    >
+                      <ExternalLink className="w-4 h-4 shrink-0 group-hover:text-white" />
+                      <span>Open in Flow Explorer</span>
+                    </button>
+                  </motion.div>
+                </div>
               )}
             </AnimatePresence>
           </div>
@@ -3023,141 +3050,145 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
         </footer>
       </div>
 
-      {/* Right-Click Context Menu */}
+      {/* Right-Click Context Menu (matches OS WindowsContextMenu) */}
       <AnimatePresence>
         {contextMenu && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.11 }}
-            style={{
-              position: "fixed",
-              left: Math.min(contextMenu.x, window.innerWidth - 210),
-              top: Math.min(contextMenu.y, window.innerHeight - 280),
-            }}
-            onMouseDown={(e) => e.stopPropagation()}
-            className="w-[196px] rounded-[12px] p-1.5 z-[9999] flower-popover"
-          >
-            {contextMenu.entry ? (
-              <>
-                <button
-                  type="button"
-                  data-flower-menu-item="true"
-                  onClick={() => {
-                    openEntry(contextMenu.entry!);
-                    setContextMenu(null);
-                  }}
-                  className="w-full h-[27px] px-2 rounded-[7px] text-[12.5px] font-medium text-left cursor-pointer border-0"
-                >
-                  Open
-                </button>
-                <button
-                  type="button"
-                  data-flower-menu-item="true"
-                  onClick={() => {
-                    setQuickLookEntry(contextMenu.entry);
-                    setContextMenu(null);
-                  }}
-                  className="w-full h-[27px] px-2 rounded-[7px] text-[12.5px] font-medium text-left cursor-pointer border-0"
-                >
-                  Quick Look
-                </button>
-                <button
-                  type="button"
-                  data-flower-menu-item="true"
-                  onClick={() => {
-                    handleDuplicate(contextMenu.entry!);
-                    setContextMenu(null);
-                  }}
-                  className="w-full h-[27px] px-2 rounded-[7px] text-[12.5px] font-medium text-left cursor-pointer border-0"
-                >
-                  Duplicate
-                </button>
-                <button
-                  type="button"
-                  data-flower-menu-item="true"
-                  onClick={() => {
-                    handleMoveToTrash(contextMenu.entry!);
-                    setContextMenu(null);
-                  }}
-                  className="w-full h-[27px] px-2 rounded-[7px] text-[12.5px] font-medium text-left cursor-pointer border-0 text-[#ef4444]"
-                >
-                  Move to Trash
-                </button>
-                <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
-                <div className="px-2 py-1 flex items-center justify-between">
-                  {FLOWER_TAGS.map((tag) => {
-                    const active = getItemTags(contextMenu.entry!.id).includes(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        data-flower-pill-btn="true"
-                        title={tag.label}
-                        onClick={() => toggleTagOnEntry(contextMenu.entry!, tag.id)}
-                        className={`w-[18px] h-[18px] rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110 ${
-                          active ? "ring-2 ring-offset-1 ring-[#007aff]" : ""
-                        }`}
-                        style={{ backgroundColor: tag.color }}
-                      />
-                    );
-                  })}
-                </div>
-                {contextMenu.entry.kind === "folder" && (
-                  <div className="px-2 pt-1 pb-0.5 flex flex-wrap gap-1">
-                    {FOLDER_COLOR_PRESETS.slice(1, 7).map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        data-flower-pill-btn="true"
-                        title={`Folder color: ${preset.label}`}
-                        onClick={() => {
-                          setFolderColor(
-                            [contextMenu.entry!.id, contextMenu.entry!.targetDirId],
-                            preset.id,
-                          );
-                          setContextMenu(null);
-                        }}
-                        className="w-3.5 h-3.5 rounded-full cursor-pointer border border-black/10"
-                        style={{ backgroundColor: preset.swatch }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  data-flower-menu-item="true"
-                  onClick={() => {
-                    handleCreateFolder();
-                    setContextMenu(null);
-                  }}
-                  className="w-full h-[27px] px-2 rounded-[7px] text-[12.5px] font-medium text-left cursor-pointer border-0"
-                >
-                  New Folder
-                </button>
-                <div className="my-1 mx-2 h-px bg-black/10 dark:bg-white/15" />
-                {(["icons", "list", "columns", "gallery"] as const).map((vm) => (
-                  <button
-                    key={vm}
-                    type="button"
-                    data-flower-menu-item="true"
-                    onClick={() => {
-                      setViewMode(vm);
-                      setContextMenu(null);
-                    }}
-                    className="w-full h-[27px] px-2 rounded-[7px] flex items-center justify-between text-[12.5px] font-medium cursor-pointer border-0 capitalize"
-                  >
-                    <span>as {vm}</span>
-                    {viewMode === vm && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </>
-            )}
-          </motion.div>
+          <WindowsContextMenu
+            x={contextMenu.x}
+            y={contextMenu.y}
+            ariaLabel={contextMenu.entry ? `${contextMenu.entry.name} options` : "Folder options"}
+            onClose={() => setContextMenu(null)}
+            items={
+              contextMenu.entry
+                ? ((): WindowsContextMenuItem[] => {
+                    const entry = contextMenu.entry!;
+                    const menuItems: WindowsContextMenuItem[] = [
+                      {
+                        id: "open",
+                        label: "Open",
+                        icon: <ExternalLink className="w-4 h-4" />,
+                        onSelect: () => openEntry(entry),
+                      },
+                      {
+                        id: "quick-look",
+                        label: "Quick Look",
+                        icon: <Eye className="w-4 h-4" />,
+                        onSelect: () => setQuickLookEntry(entry),
+                      },
+                      {
+                        id: "duplicate",
+                        label: "Duplicate",
+                        icon: <Copy className="w-4 h-4" />,
+                        onSelect: () => handleDuplicate(entry),
+                      },
+                      ...(entry.linkedSource === "custom"
+                        ? [
+                            {
+                              id: "rename",
+                              label: "Rename",
+                              icon: <Pencil className="w-4 h-4" />,
+                              onSelect: () => {
+                                setRenamingId(entry.id);
+                                setRenameDraft(entry.name);
+                              },
+                            },
+                          ]
+                        : []),
+                      { id: "div-tags", divider: true },
+                      {
+                        id: "tags",
+                        label: "Tags",
+                        icon: <Tag className="w-4 h-4" />,
+                        submenu: FLOWER_TAGS.map((tag) => ({
+                          id: `tag-${tag.id}`,
+                          label: tag.label,
+                          checked: getItemTags(entry.id).includes(tag.id),
+                          icon: (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: tag.color }}
+                            />
+                          ),
+                          onSelect: () => toggleTagOnEntry(entry, tag.id),
+                        })),
+                      },
+                      ...(entry.kind === "folder"
+                        ? [
+                            {
+                              id: "folder-color",
+                              label: "Folder color",
+                              submenu: FOLDER_COLOR_PRESETS.slice(1, 7).map((preset) => ({
+                                id: `color-${preset.id}`,
+                                label: preset.label,
+                                icon: (
+                                  <span
+                                    className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                                    style={{ backgroundColor: preset.swatch }}
+                                  />
+                                ),
+                                onSelect: () =>
+                                  setFolderColor([entry.id, entry.targetDirId], preset.id),
+                              })),
+                            },
+                          ]
+                        : []),
+                      { id: "div-trash", divider: true },
+                      {
+                        id: "trash",
+                        label: "Move to Trash",
+                        danger: true,
+                        icon: <Trash2 className="w-4 h-4" />,
+                        onSelect: () => handleMoveToTrash(entry),
+                      },
+                    ];
+                    return menuItems;
+                  })()
+                : [
+                    {
+                      id: "new-folder",
+                      label: "New Folder",
+                      icon: <FolderPlus className="w-4 h-4" />,
+                      onSelect: handleCreateFolder,
+                    },
+                    { id: "div-view", divider: true },
+                    {
+                      id: "view-icons",
+                      label: "Icons",
+                      icon: <LayoutGrid className="w-4 h-4" />,
+                      checked: viewMode === "icons",
+                      onSelect: () => setViewMode("icons"),
+                    },
+                    {
+                      id: "view-list",
+                      label: "List",
+                      icon: <List className="w-4 h-4" />,
+                      checked: viewMode === "list",
+                      onSelect: () => setViewMode("list"),
+                    },
+                    {
+                      id: "view-columns",
+                      label: "Columns",
+                      icon: <Columns2 className="w-4 h-4" />,
+                      checked: viewMode === "columns",
+                      onSelect: () => setViewMode("columns"),
+                    },
+                    {
+                      id: "view-gallery",
+                      label: "Gallery",
+                      icon: <Eye className="w-4 h-4" />,
+                      checked: viewMode === "gallery",
+                      onSelect: () => setViewMode("gallery"),
+                    },
+                    { id: "div-open-flow", divider: true },
+                    {
+                      id: "open-flow",
+                      label: "Open in Flow Explorer",
+                      icon: <ExternalLink className="w-4 h-4" />,
+                      onSelect: () => navigate?.("/file-explorer", { targetDirId: currentDirId }),
+                    },
+                  ]
+            }
+          />
         )}
       </AnimatePresence>
 

@@ -20,6 +20,7 @@ export function getAppGroup(route: string): string {
   if (b === "/draws" || b.startsWith("/draws/")) return "draws";
   if (b === "/notepad" || b.startsWith("/notepad/")) return "notepad";
   if (b === "/html-writer" || b.startsWith("/html-writer/")) return "html-writer";
+  if (b === "/system-settings" || b.startsWith("/system-settings/")) return "system-settings";
   if (
     b === "/project-odion" ||
     b.startsWith("/project-odion/") ||
@@ -51,6 +52,7 @@ const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   notepad: "/notepad",
   "html-writer": "/html-writer",
   "project-odion": "/project-odion",
+  "system-settings": "/system-settings",
   "file-explorer": "/file-explorer",
   flower: "/flower",
   calculator: "/calculator",
@@ -70,7 +72,13 @@ export function getAppLaunchRoute(route: string): string {
 }
 
 /** Apps that, like Preferences, only ever have one window. */
-const SINGLE_INSTANCE_GROUPS = new Set(["project-odion", "sodver", "task-manager", "add-widgets"]);
+const SINGLE_INSTANCE_GROUPS = new Set([
+  "project-odion",
+  "system-settings",
+  "sodver",
+  "task-manager",
+  "add-widgets",
+]);
 
 export function isSingleInstanceApp(route: string): boolean {
   return SINGLE_INSTANCE_GROUPS.has(getAppGroup(route));

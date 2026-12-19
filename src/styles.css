@@ -16319,7 +16319,15 @@ html.light-mode .windows-mica-frame[data-flower-window="true"],
 .windows-mica-frame[data-flower-window="true"][data-window-active="true"],
 .windows-mica-frame[data-flower-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-flower-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-flower-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-flower-window="true"][data-window-active="true"],
+.windows-mica-frame[data-system-settings-window="true"],
+html.dark .windows-mica-frame[data-system-settings-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-system-settings-window="true"],
+html.light-mode .windows-mica-frame[data-system-settings-window="true"],
+.windows-mica-frame[data-system-settings-window="true"][data-window-active="true"],
+.windows-mica-frame[data-system-settings-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16346,21 +16354,71 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
   backdrop-filter: blur(28px) saturate(160%);
 }
 
-/* Sidebar: no inner box background; direct 30% opacity black/white with 20px blur */
-#flower-explorer-app .flower-sidebar-surface {
-  background-color: rgba(0, 0, 0, 0.3);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+/* Sidebar: direct 50% opacity black/white with 2px blur (10% of 20px) */
+#flower-explorer-app .flower-sidebar-surface,
+#system-settings-app .macos-settings-sidebar {
+  background-color: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
   box-shadow: none;
   border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-#flower-explorer-app[data-flower-theme="light"] .flower-sidebar-surface {
-  background-color: rgba(255, 255, 255, 0.3);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+#flower-explorer-app[data-flower-theme="light"] .flower-sidebar-surface,
+#system-settings-app[data-settings-theme="light"] .macos-settings-sidebar {
+  background-color: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
   box-shadow: none;
   border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* ── System Settings (macOS-style Preferences) ── */
+#system-settings-app .macos-settings-canvas {
+  background-color: #1e1f24;
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-canvas {
+  background-color: #f6f6f7;
+}
+
+#system-settings-app .macos-settings-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+#system-settings-app .macos-settings-nav-pill {
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-nav-pill {
+  background-color: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+#system-settings-app .macos-settings-search {
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-search {
+  background-color: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 #flower-explorer-app .flower-toolbar-pill {

@@ -276,6 +276,62 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   "app-search": (cls = "w-8 h-8") => <Fluent3DFolderSearchIcon className={cls} />,
   "app-feedback": originalAppIcon("app-feedback"),
   "app-project-odion": originalAppIcon("app-project-odion"),
+  "app-system-settings": (cls = "w-8 h-8") => (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`fluent-3d-app-icon fluent-3d-app-icon--full ${cls} shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]`}
+      aria-label="System Settings"
+    >
+      <defs>
+        <linearGradient
+          id="sys-settings-bg"
+          x1="32"
+          y1="4"
+          x2="32"
+          y2="60"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#d1d5db" />
+          <stop offset="50%" stopColor="#9ca3af" />
+          <stop offset="100%" stopColor="#6b7280" />
+        </linearGradient>
+        <linearGradient
+          id="sys-settings-ring"
+          x1="32"
+          y1="14"
+          x2="32"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#f9fafb" />
+          <stop offset="100%" stopColor="#d1d5db" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#sys-settings-bg)" />
+      <rect
+        x="4.75"
+        y="4.75"
+        width="54.5"
+        height="54.5"
+        rx="13.25"
+        stroke="#ffffff"
+        strokeOpacity="0.45"
+        strokeWidth="1.5"
+      />
+      <circle cx="32" cy="32" r="19" fill="#374151" fillOpacity="0.32" />
+      <path
+        d="M29.4 12.5h5.2l1.2 4.8a14.4 14.4 0 0 1 3.7 1.5l4.2-2.6 3.7 3.7-2.6 4.2a14.4 14.4 0 0 1 1.5 3.7l4.8 1.2v5.2l-4.8 1.2a14.4 14.4 0 0 1-1.5 3.7l2.6 4.2-3.7 3.7-4.2-2.6a14.4 14.4 0 0 1-3.7 1.5l-1.2 4.8h-5.2l-1.2-4.8a14.4 14.4 0 0 1-3.7-1.5l-4.2 2.6-3.7-3.7 2.6-4.2a14.4 14.4 0 0 1-1.5-3.7l-4.8-1.2v-5.2l4.8-1.2a14.4 14.4 0 0 1 1.5-3.7l-2.6-4.2 3.7-3.7 4.2 2.6a14.4 14.4 0 0 1 3.7-1.5l1.2-4.8Z"
+        fill="url(#sys-settings-ring)"
+        stroke="#4b5563"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <circle cx="32" cy="32" r="8.2" fill="#4b5563" stroke="#e5e7eb" strokeWidth="1.8" />
+      <circle cx="32" cy="32" r="4" fill="#9ca3af" />
+    </svg>
+  ),
   "app-insider": (cls = "w-7 h-7") => (
     <TintedAppTileIcon
       sizeClass={cls}
@@ -378,6 +434,9 @@ export function getStartAppIdForRoute(route: string): string {
   }
   if (cleanRoute.startsWith("/feedback")) {
     return "app-feedback";
+  }
+  if (cleanRoute.startsWith("/system-settings")) {
+    return "app-system-settings";
   }
   if (
     cleanRoute.startsWith("/project-odion") ||

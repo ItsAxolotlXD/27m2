@@ -1,0 +1,3005 @@
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  Accessibility,
+  Apps,
+  Bluetooth,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Copy,
+  ExternalLink,
+  FlaskConical,
+  Gauge,
+  Globe,
+  HardDrive,
+  ImagePlus,
+  Info,
+  Keyboard,
+  Laptop,
+  Layers,
+  Lock,
+  Monitor,
+  Moon,
+  MoreHorizontal,
+  MousePointer2,
+  Paintbrush,
+  PanelBottom,
+  PanelLeft,
+  PanelTop,
+  Pause,
+  Plane,
+  Play,
+  Printer,
+  Radio,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Share2,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Trash2,
+  User,
+  Video,
+  Volume2,
+  VolumeX,
+  Wifi,
+  WifiOff,
+  X,
+} from "@/sparkle/components/FluentRegularIcons";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  DEFAULT_SETTINGS,
+  resolveDesktopWallpaper,
+  type TaskbarLocation,
+  useSettings,
+} from "../hooks/useSettings";
+import { WindowTitleBarPortalContext } from "../components/WindowFrame";
+import { getWindowFrameSurfaceStyle } from "../components/WindowAppSidebar";
+import { START_APP_ICONS } from "../components/StartAppIcons";
+import {
+  CUSTOM_WALLPAPER_ID,
+  DEFAULT_DARK_WALLPAPER_ID,
+  DEFAULT_WALLPAPER_ID,
+  DREAMSCENE_WALLPAPER_ID,
+  SPOTLIGHT_COLLECTION_THEME_ID,
+  WINDOWS_WALLPAPERS,
+  buildCustomWallpaperOption,
+  clearCustomWallpaper,
+  importImageFileAsDataUrl,
+  readCustomWallpaper,
+  saveCustomWallpaper,
+  type CustomWallpaperRecord,
+  type WallpaperOption,
+} from "../constants/wallpapers";
+import {
+  clearDreamSceneVideo,
+  formatDreamSceneDuration,
+  importDreamSceneVideoFile,
+  useDreamSceneVideo,
+} from "../services/dreamSceneStorage";
+import {
+  SPOTLIGHT_INTERVAL_OPTIONS,
+  SPOTLIGHT_TARGET_OPTIONS,
+  useSpotlightCollection,
+  type SpotlightInterval,
+  type SpotlightTarget,
+} from "../services/spotlightService";
+import { useAuthSession } from "../services/authSession";
+import {
+  getOsAppCatalog,
+  isAppUninstallable,
+  isAppUninstalled,
+  reinstallApp,
+  resetInstalledApps,
+  uninstallApp,
+  useUninstalledAppIds,
+} from "../services/appInstallStore";
+import { pinActions } from "../services/pinStore";
+import { showAppToast } from "../utils/toast";
+import { getViveFeatures } from "../utils/viveFeatures";
+import {
+  DEFAULT_ODION_BLUETOOTH_CATEGORIES,
+  ODION_TIME_ZONE_OPTIONS,
+  type OdionBluetoothCategory,
+  type OdionBluetoothCategoryId,
+  type OdionDateFormat,
+  type OdionSettingsState,
+  computeManualOffsetMs,
+  formatCustomOsDateTime,
+  formatOsClockParts,
+  getResolvedSystemTimeZone,
+  loadOdionSettings,
+  readLockBackgroundId,
+  resolveAccountProfile,
+  saveOdionSettings,
+  writeLockBackgroundId,
+} from "../services/odionStorage";
+
+export type SystemSettingsSection =
+  | "appearance"
+  | "desktop-dock"
+  | "displays"
+  | "menu-bar"
+  | "wallpaper"
+  | "sound"
+  | "network"
+  | "lock-screen"
+  | "datetime"
+  | "apps"
+  | "accounts"
+  | "accessibility"
+  | "insider"
+  | "about";
+
+interface SystemSettingsRouteState {
+  appSection?: string;
+  section?: string;
+  sectionNonce?: number;
+}
+
+interface SystemSettingsProps {
+  navigate: (path: string, state?: unknown) => void;
+  routeState?: SystemSettingsRouteState | null;
+}
+
+interface NavItemDef {
+  id: SystemSettingsSection;
+  label: string;
+  keywords: string;
+  badgeBg: string;
+  group: "look" | "system" | "prefs" | "more";
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const ACCENT_STORAGE_KEY = "macos_system_settings_accent_v1";
+
+interface AccentColorOption {
+  id: string;
+  label: string;
+  hex: string;
+  isMulti?: boolean;
+}
+
+const ACCENT_COLORS: readonly AccentColorOption[] = [
+  { id: "multicolour", label: "Multicolour", hex: "#007aff", isMulti: true },
+  { id: "blue", label: "Blue", hex: "#1b74e4" },
+  { id: "purple", label: "Purple", hex: "#8e2d88" },
+  { id: "pink", label: "Pink", hex: "#df488a" },
+  { id: "red", label: "Red", hex: "#d64541" },
+  { id: "orange", label: "Orange", hex: "#eb8934" },
+  { id: "yellow", label: "Yellow", hex: "#f3c74f" },
+  { id: "green", label: "Green", hex: "#6ab34f" },
+  { id: "graphite", label: "Graphite", hex: "#8e8e93" },
+];
+
+const NAV_ITEMS: readonly NavItemDef[] = [
+  {
+    id: "appearance",
+    label: "Appearance",
+    keywords:
+      "appearance light dark auto theme liquid glass spatial blur opacity colour accent font icons",
+    badgeBg: "linear-gradient(180deg, #2c2c2e 0%, #141416 100%)",
+    group: "look",
+    icon: Sparkles,
+  },
+  {
+    id: "desktop-dock",
+    label: "Desktop & Dock",
+    keywords:
+      "desktop dock taskbar position bottom top left right size magnification auto hide floatbar widgets",
+    badgeBg: "linear-gradient(180deg, #3a3a3c 0%, #1c1c1e 100%)",
+    group: "look",
+    icon: PanelBottom,
+  },
+  {
+    id: "displays",
+    label: "Displays",
+    keywords: "display brightness night light energy saver power scale resolution aspect ratio",
+    badgeBg: "linear-gradient(180deg, #35a0ff 0%, #007aff 100%)",
+    group: "look",
+    icon: Sun,
+  },
+  {
+    id: "menu-bar",
+    label: "Menu Bar",
+    keywords: "menu bar top bar navigation mode sidebar floaty search tray clock profile charms",
+    badgeBg: "linear-gradient(180deg, #a4a4aa 0%, #76767d 100%)",
+    group: "look",
+    icon: PanelTop,
+  },
+  {
+    id: "wallpaper",
+    label: "Wallpaper",
+    keywords: "wallpaper background custom image dreamscene video spotlight collection theme",
+    badgeBg: "linear-gradient(180deg, #64d2ff 0%, #2aa3e8 100%)",
+    group: "look",
+    icon: Layers,
+  },
+  {
+    id: "sound",
+    label: "Sound",
+    keywords: "sound volume audio mute speaker keyboard sound",
+    badgeBg: "linear-gradient(180deg, #ff5f7a 0%, #ff2d55 100%)",
+    group: "system",
+    icon: Volume2,
+  },
+  {
+    id: "network",
+    label: "Network & Bluetooth",
+    keywords:
+      "network wifi airplane mode hotspot metered bluetooth printer mouse keyboard camera mobile",
+    badgeBg: "linear-gradient(180deg, #3692ff 0%, #0066eb 100%)",
+    group: "system",
+    icon: Wifi,
+  },
+  {
+    id: "lock-screen",
+    label: "Lock Screen",
+    keywords: "lock screen wallpaper background security clock",
+    badgeBg: "linear-gradient(180deg, #3a3a3c 0%, #171719 100%)",
+    group: "system",
+    icon: Lock,
+  },
+  {
+    id: "datetime",
+    label: "Date & Time",
+    keywords: "date time clock timezone 24 hour seconds format sync manual",
+    badgeBg: "linear-gradient(180deg, #ffad33 0%, #ff8800 100%)",
+    group: "prefs",
+    icon: Clock,
+  },
+  {
+    id: "apps",
+    label: "Apps",
+    keywords: "apps installed uninstall reinstall catalog software",
+    badgeBg: "linear-gradient(180deg, #7472f0 0%, #5856d6 100%)",
+    group: "prefs",
+    icon: Apps,
+  },
+  {
+    id: "accounts",
+    label: "Accounts",
+    keywords: "account profile user name email sign in out login auth",
+    badgeBg: "linear-gradient(180deg, #38a0ff 0%, #0072e5 100%)",
+    group: "prefs",
+    icon: User,
+  },
+  {
+    id: "accessibility",
+    label: "Accessibility",
+    keywords: "accessibility motion animations pointer keyboard search history natural language",
+    badgeBg: "linear-gradient(180deg, #3395ff 0%, #007aff 100%)",
+    group: "prefs",
+    icon: Accessibility,
+  },
+  {
+    id: "insider",
+    label: "Insider Program",
+    keywords: "insider program canary vive features flags experimental beta",
+    badgeBg: "linear-gradient(180deg, #c672f2 0%, #9b3fd1 100%)",
+    group: "more",
+    icon: FlaskConical,
+  },
+  {
+    id: "about",
+    label: "About",
+    keywords: "about device name rename sodium version build model specs copy",
+    badgeBg: "linear-gradient(180deg, #98989f 0%, #6d6d74 100%)",
+    group: "more",
+    icon: Info,
+  },
+];
+
+const BLUETOOTH_ICONS: Record<
+  OdionBluetoothCategoryId,
+  React.ComponentType<{ className?: string }>
+> = {
+  printers: Printer,
+  mouse: MousePointer2,
+  keyboard: Keyboard,
+  cameras: Camera,
+  mobile: Smartphone,
+};
+
+function normalizeSection(raw?: string): SystemSettingsSection | null {
+  if (!raw) return null;
+  const s = raw.toLowerCase().trim();
+  if (s === "appearance" || s === "personalization" || s === "home") return "appearance";
+  if (s === "desktop-dock" || s === "personalization-dockbar" || s === "dock")
+    return "desktop-dock";
+  if (s === "displays" || s === "system") return "displays";
+  if (s === "menu-bar" || s === "personalization-menubar") return "menu-bar";
+  if (s === "wallpaper" || s === "personalization-desktop") return "wallpaper";
+  if (s === "sound" || s === "audio") return "sound";
+  if (s === "network" || s === "bluetooth" || s === "network-and-connection") return "network";
+  if (s === "lock-screen" || s === "personalization-lock-screen") return "lock-screen";
+  if (s === "datetime" || s === "date-and-time" || s === "time") return "datetime";
+  if (s === "apps" || s === "apps-and-features") return "apps";
+  if (s === "accounts" || s === "account") return "accounts";
+  if (s === "accessibility") return "accessibility";
+  if (s === "insider" || s === "insider-program" || s === "vive") return "insider";
+  if (s === "about" || s === "about-sodium") return "about";
+  return null;
+}
+
+const MacToggle: React.FC<{
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  accentHex?: string;
+  disabled?: boolean;
+}> = ({ checked, onChange, label, accentHex = "#007aff", disabled = false }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    disabled={disabled}
+    onClick={() => {
+      if (!disabled) onChange(!checked);
+    }}
+    style={checked ? { backgroundColor: accentHex } : undefined}
+    className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 border-0 outline-none ${
+      checked ? "" : "bg-black/[0.15] dark:bg-white/[0.2]"
+    } ${disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
+  >
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none block h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        checked ? "translate-x-[16px]" : "translate-x-0"
+      }`}
+    />
+  </button>
+);
+
+const MacSlider: React.FC<{
+  value: number;
+  min: number;
+  max: number;
+  label: string;
+  accentHex?: string;
+  onChange: (next: number) => void;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
+}> = ({ value, min, max, label, accentHex = "#007aff", onChange, leftIcon, rightIcon }) => {
+  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
+  return (
+    <div className="flex items-center gap-2.5 w-full">
+      {leftIcon && <span className="text-black/50 dark:text-white/55 shrink-0">{leftIcon}</span>}
+      <div className="relative flex items-center flex-1 h-6">
+        <div className="w-full h-[4px] rounded-full bg-black/[0.12] dark:bg-white/[0.18] overflow-hidden pointer-events-none">
+          <div
+            className="h-full rounded-full transition-[width] duration-75"
+            style={{ width: `${pct}%`, backgroundColor: accentHex }}
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.28),0_0_0_0.5px_rgba(0,0,0,0.08)] pointer-events-none transition-[left] duration-75"
+          style={{ left: `${pct}%` }}
+        />
+        <input
+          type="range"
+          aria-label={label}
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        />
+      </div>
+      {rightIcon && <span className="text-black/50 dark:text-white/55 shrink-0">{rightIcon}</span>}
+    </div>
+  );
+};
+
+const SettingsCard: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = "",
+}) => (
+  <div
+    className={`macos-settings-card rounded-[12px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07] ${className}`}
+  >
+    {children}
+  </div>
+);
+
+const SettingsRow: React.FC<{
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  align?: "center" | "start";
+}> = ({ title, description, children, align = "center" }) => (
+  <div
+    className={`px-4 py-3 flex ${
+      align === "start" ? "items-start" : "items-center"
+    } justify-between gap-4`}
+  >
+    <div className="min-w-0 flex-1">
+      <div className="text-[13.5px] font-medium leading-[1.35] text-[#1d1d1f] dark:text-white">
+        {title}
+      </div>
+      {description && (
+        <div className="text-[12px] leading-[1.4] text-black/55 dark:text-white/55 mt-0.5">
+          {description}
+        </div>
+      )}
+    </div>
+    <div className="shrink-0 flex items-center gap-2">{children}</div>
+  </div>
+);
+
+const SegmentedControl = <T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+}: {
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (next: T) => void;
+  ariaLabel: string;
+}) => (
+  <div
+    role="group"
+    aria-label={ariaLabel}
+    className="inline-flex items-center p-[2px] rounded-[7px] bg-black/[0.06] dark:bg-white/[0.1]"
+  >
+    {options.map((opt) => {
+      const active = opt.value === value;
+      return (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={`px-2.5 h-[24px] rounded-[5.5px] text-[12px] font-medium transition-all cursor-pointer border-0 ${
+            active
+              ? "bg-white dark:bg-[#3a3b42] text-[#1d1d1f] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)]"
+              : "bg-transparent text-black/65 dark:text-white/65 hover:text-black dark:hover:text-white"
+          }`}
+        >
+          {opt.label}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const MacAppearanceThumbnail: React.FC<{ mode: "light" | "dark" | "auto" }> = ({ mode }) => {
+  const renderHalf = (isDarkHalf: boolean) => (
+    <div
+      className={`w-full h-full relative overflow-hidden ${
+        isDarkHalf
+          ? "bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#312e81]"
+          : "bg-gradient-to-br from-[#93c5fd] via-[#c4b5fd] to-[#fbcfe8]"
+      }`}
+    >
+      {/* Top menu bar */}
+      <div className={`h-[7px] w-full ${isDarkHalf ? "bg-black/45" : "bg-white/55"}`} />
+      {/* Simulated window */}
+      <div
+        className={`absolute left-1.5 right-1.5 top-[10px] bottom-[7px] rounded-[4px] border overflow-hidden ${
+          isDarkHalf ? "bg-[#1c1d22]/90 border-white/15" : "bg-white/90 border-black/10"
+        }`}
+      >
+        <div
+          className={`h-[7px] px-1 flex items-center gap-[2px] ${
+            isDarkHalf ? "bg-white/5" : "bg-black/[0.04]"
+          }`}
+        >
+          <span className="w-[3px] h-[3px] rounded-full bg-[#ff5f57]" />
+          <span className="w-[3px] h-[3px] rounded-full bg-[#febc2e]" />
+          <span className="w-[3px] h-[3px] rounded-full bg-[#28c840]" />
+        </div>
+        <div className="p-1.5 space-y-[3px]">
+          <div className="h-[5px] w-3/4 rounded-[2px] bg-[#007aff]/80" />
+          <div
+            className={`h-[3px] w-1/2 rounded-full ${isDarkHalf ? "bg-white/20" : "bg-black/15"}`}
+          />
+          <div
+            className={`h-[3px] w-2/3 rounded-full ${isDarkHalf ? "bg-white/15" : "bg-black/10"}`}
+          />
+        </div>
+      </div>
+      {/* Mini dock */}
+      <div className="absolute bottom-[2px] left-1/2 -translate-x-1/2 h-[3.5px] w-7 rounded-full bg-white/45" />
+    </div>
+  );
+
+  if (mode === "auto") {
+    return (
+      <div className="w-[68px] h-[44px] rounded-[6px] overflow-hidden flex">
+        <div className="w-1/2 h-full overflow-hidden">{renderHalf(false)}</div>
+        <div className="w-1/2 h-full overflow-hidden">{renderHalf(true)}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="w-[68px] h-[44px] rounded-[6px] overflow-hidden">
+      {renderHalf(mode === "dark")}
+    </div>
+  );
+};
+
+export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeState }) => {
+  const { settings, updateSetting, updateMultipleSettings } = useSettings();
+  const isLightMode = settings.theme === "light";
+  const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
+  const session = useAuthSession();
+  const spotlight = useSpotlightCollection();
+  const dreamScene = useDreamSceneVideo();
+  const uninstalledAppIds = useUninstalledAppIds();
+
+  const initialSection =
+    normalizeSection(routeState?.appSection ?? routeState?.section) ?? "appearance";
+
+  const [history, setHistory] = useState<SystemSettingsSection[]>([initialSection]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const activeSection = history[historyIndex] ?? "appearance";
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [odionState, setOdionState] = useState<OdionSettingsState>(() => loadOdionSettings());
+  const [lockBgId, setLockBgId] = useState<string | null>(() => readLockBackgroundId());
+  const [customWallpaper, setCustomWallpaper] = useState<CustomWallpaperRecord | null>(() =>
+    readCustomWallpaper(),
+  );
+  const [btCategories, setBtCategories] = useState<OdionBluetoothCategory[]>(
+    () => DEFAULT_ODION_BLUETOOTH_CATEGORIES,
+  );
+  const [expandedBtCategory, setExpandedBtCategory] = useState<OdionBluetoothCategoryId | null>(
+    "mouse",
+  );
+  const [accentId, setAccentId] = useState<string>(() => {
+    if (typeof window === "undefined") return "multicolour";
+    try {
+      return localStorage.getItem(ACCENT_STORAGE_KEY) || "multicolour";
+    } catch {
+      return "multicolour";
+    }
+  });
+
+  const activeAccent = ACCENT_COLORS.find((c) => c.id === accentId) ??
+    ACCENT_COLORS[0] ?? {
+      id: "multicolour",
+      label: "Multicolour",
+      hex: "#007aff",
+    };
+
+  // Apps filter
+  const [appsSearchQuery, setAppsSearchQuery] = useState("");
+  const [appsFilter, setAppsFilter] = useState<"all" | "installed" | "uninstalled">("all");
+
+  // Rename PC modal
+  const [isRenamePcOpen, setIsRenamePcOpen] = useState(false);
+  const [renamePcDraft, setRenamePcDraft] = useState("");
+  const [copiedKey, setCopiedKey] = useState<"device" | "sodium" | null>(null);
+
+  // Date & Time state
+  const [nowClock, setNowClock] = useState<Date>(() => new Date());
+  const [manualDateDraft, setManualDateDraft] = useState<string>(
+    () => formatOsClockParts(loadOdionSettings()).isoDateInput,
+  );
+  const [manualTimeDraft, setManualTimeDraft] = useState<string>(
+    () => formatOsClockParts(loadOdionSettings()).isoTimeInput,
+  );
+
+  // Account drafts
+  const resolvedProfile = useMemo(
+    () => resolveAccountProfile(session, odionState),
+    [session, odionState],
+  );
+  const [accountNameDraft, setAccountNameDraft] = useState(() => resolvedProfile.displayName);
+  const [accountEmailDraft, setAccountEmailDraft] = useState(() => odionState.userEmail);
+
+  const wallpaperInputRef = useRef<HTMLInputElement | null>(null);
+  const dreamVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const historyIndexRef = useRef(historyIndex);
+  historyIndexRef.current = historyIndex;
+
+  const navigateToSection = useCallback((next: SystemSettingsSection) => {
+    setHistory((prev) => {
+      const sliced = prev.slice(0, historyIndexRef.current + 1);
+      if (sliced[sliced.length - 1] === next) return sliced;
+      const updated = [...sliced, next];
+      historyIndexRef.current = updated.length - 1;
+      setHistoryIndex(updated.length - 1);
+      return updated;
+    });
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+
+  const goBack = useCallback(() => {
+    setHistoryIndex((idx) => Math.max(0, idx - 1));
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+
+  const goForward = useCallback(() => {
+    setHistoryIndex((idx) => Math.min(history.length - 1, idx + 1));
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [history.length]);
+
+  useEffect(() => {
+    const incoming = normalizeSection(routeState?.appSection ?? routeState?.section);
+    if (incoming) {
+      navigateToSection(incoming);
+    }
+  }, [routeState?.appSection, routeState?.section, routeState?.sectionNonce, navigateToSection]);
+
+  useEffect(() => {
+    setAccountNameDraft(resolvedProfile.displayName);
+  }, [resolvedProfile.displayName]);
+
+  useEffect(() => {
+    setAccountEmailDraft(odionState.userEmail);
+  }, [odionState.userEmail]);
+
+  useEffect(() => {
+    const syncExternal = (e: Event) => {
+      const detail = (e as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source === "project-odion") return;
+      setOdionState(loadOdionSettings());
+      setLockBgId(readLockBackgroundId());
+    };
+    window.addEventListener("sparkle:pc-settings-updated", syncExternal);
+    window.addEventListener("storage", syncExternal);
+    return () => {
+      window.removeEventListener("sparkle:pc-settings-updated", syncExternal);
+      window.removeEventListener("storage", syncExternal);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeSection !== "datetime") return;
+    setNowClock(new Date());
+    const id = window.setInterval(() => setNowClock(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeSection]);
+
+  const updateOdionState = useCallback((patch: Partial<OdionSettingsState>) => {
+    setOdionState((prev) => {
+      const next = { ...prev, ...patch };
+      saveOdionSettings(next);
+      return next;
+    });
+  }, []);
+
+  const handleSelectAccent = useCallback((id: string) => {
+    setAccentId(id);
+    try {
+      localStorage.setItem(ACCENT_STORAGE_KEY, id);
+    } catch {
+      // ignore storage errors
+    }
+    const found = ACCENT_COLORS.find((c) => c.id === id);
+    if (found) {
+      showAppToast(`Accent colour set to ${found.label}`, { appName: "System Settings" });
+    }
+  }, []);
+
+  const filteredNavItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return NAV_ITEMS;
+    return NAV_ITEMS.filter(
+      (item) => item.label.toLowerCase().includes(q) || item.keywords.toLowerCase().includes(q),
+    );
+  }, [searchQuery]);
+
+  const activeNavMeta = NAV_ITEMS.find((i) => i.id === activeSection) ?? NAV_ITEMS[0]!;
+
+  const activeWallpaper = useMemo(
+    () =>
+      resolveDesktopWallpaper(settings.windowsWallpaper, settings.theme, {
+        followTheme: settings.desktopWallpaperFollowsTheme !== false,
+        customWallpaper,
+        spotlightPhoto: spotlight.currentPhoto,
+      }),
+    [
+      settings.windowsWallpaper,
+      settings.theme,
+      settings.desktopWallpaperFollowsTheme,
+      customWallpaper,
+      spotlight.currentPhoto,
+    ],
+  );
+
+  const wallpaperOptions = useMemo<WallpaperOption[]>(() => {
+    const list: WallpaperOption[] = [...WINDOWS_WALLPAPERS];
+    if (customWallpaper) {
+      list.unshift(buildCustomWallpaperOption(customWallpaper));
+    }
+    return list;
+  }, [customWallpaper]);
+
+  const handleImportWallpaper = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const dataUrl = await importImageFileAsDataUrl(file);
+      const record: CustomWallpaperRecord = {
+        id: CUSTOM_WALLPAPER_ID,
+        name: file.name.replace(/\.[^.]+$/, "") || "Custom Wallpaper",
+        dataUrl,
+        updatedAt: Date.now(),
+      };
+      saveCustomWallpaper(record);
+      setCustomWallpaper(record);
+      updateMultipleSettings({
+        windowsWallpaper: CUSTOM_WALLPAPER_ID,
+        desktopWallpaperFollowsTheme: false,
+      });
+      showAppToast("Custom wallpaper applied", { appName: "System Settings" });
+    } catch {
+      showAppToast("Could not import image", { appName: "System Settings" });
+    }
+  };
+
+  const handleImportDreamScene = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      await importDreamSceneVideoFile(file);
+      updateMultipleSettings({
+        dreamScene: true,
+        dreamScenePaused: false,
+        windowsWallpaper: DREAMSCENE_WALLPAPER_ID,
+      });
+      showAppToast("DreamScene video applied", { appName: "System Settings" });
+    } catch (err) {
+      showAppToast(err instanceof Error ? err.message : "Could not import video", {
+        appName: "System Settings",
+      });
+    }
+  };
+
+  const handleSaveAccount = () => {
+    const cleanName = accountNameDraft.trim();
+    if (!cleanName) {
+      showAppToast("Display name cannot be empty", { appName: "System Settings" });
+      return;
+    }
+    const cleanEmail = session?.user?.email
+      ? odionState.userEmail
+      : accountEmailDraft.trim() || "Unregistered Account";
+    updateOdionState({
+      userName: cleanName,
+      userNameCustomized: true,
+      userEmail: cleanEmail,
+    });
+    if (session?.user) {
+      void supabase.auth
+        .updateUser({
+          data: {
+            display_name: cleanName,
+            full_name: cleanName,
+            name: cleanName,
+          },
+        })
+        .catch(() => {});
+    }
+    showAppToast(`Account updated to ${cleanName}`, { appName: "System Settings" });
+  };
+
+  const handleCopyInfo = (kind: "device" | "sodium") => {
+    const text =
+      kind === "device"
+        ? `Device name: ${odionState.deviceName}\nModel: ${odionState.deviceModel}\nProcessor: Virtual x64 CPU\nInstalled RAM: 16.0 GB`
+        : `OS: Sodium 27 (Milestone 2)\nBuild: 27001.1000\nExperience: Liquid Glass Feature Pack`;
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKey(kind);
+    window.setTimeout(() => setCopiedKey(null), 1600);
+    showAppToast(
+      kind === "device" ? "Device specifications copied" : "Sodium specifications copied",
+      {
+        appName: "System Settings",
+      },
+    );
+  };
+
+  const renderSidebarGroup = (group: NavItemDef["group"]) => {
+    const items = filteredNavItems.filter((item) => item.group === group);
+    if (items.length === 0) return null;
+    return (
+      <div key={group} className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateToSection(item.id)}
+              style={active ? { backgroundColor: activeAccent.hex } : undefined}
+              className={`w-full h-[30px] px-2 rounded-[7px] flex items-center gap-2.5 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
+                active
+                  ? "text-white shadow-[0_1px_2px_rgba(0,0,0,0.16)]"
+                  : "bg-transparent text-[#1d1d1f] dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                style={{ background: item.badgeBg }}
+                className="w-[21px] h-[21px] rounded-[5.5px] shrink-0 flex items-center justify-center text-white shadow-[0_1px_2px_rgba(0,0,0,0.22),inset_0_0_0_0.5px_rgba(255,255,255,0.25)]"
+              >
+                <Icon className="w-[13px] h-[13px]" />
+              </span>
+              <span className="truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderAppearance = () => {
+    const appearanceMode: "light" | "dark" | "auto" = settings.dynamicThemesEnabled
+      ? "auto"
+      : settings.theme === "dark"
+        ? "dark"
+        : "light";
+
+    const selectAppearanceMode = (mode: "light" | "dark" | "auto") => {
+      if (mode === "auto") {
+        updateMultipleSettings({ dynamicThemesEnabled: true });
+      } else {
+        updateMultipleSettings({
+          dynamicThemesEnabled: false,
+          theme: mode,
+        });
+      }
+    };
+
+    const glassPreviewOpacity = Math.max(0.18, Math.min(0.92, settings.spatialGlassOpacity / 100));
+    const glassPreviewBlur = Math.round((settings.spatialGlassBlur / 100) * 32);
+
+    return (
+      <div className="space-y-5">
+        <SettingsCard>
+          {/* Appearance Light / Dark / Auto */}
+          <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
+              Appearance
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                {(["light", "dark", "auto"] as const).map((mode) => {
+                  const selected = appearanceMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => selectAppearanceMode(mode)}
+                      className="flex flex-col items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 group"
+                    >
+                      <div
+                        style={
+                          selected
+                            ? {
+                                borderColor: activeAccent.hex,
+                                boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                              }
+                            : undefined
+                        }
+                        className={`p-[2px] rounded-[8px] border-2 transition-all ${
+                          selected
+                            ? ""
+                            : "border-black/[0.08] dark:border-white/[0.12] group-hover:border-black/25 dark:group-hover:border-white/30"
+                        }`}
+                      >
+                        <MacAppearanceThumbnail mode={mode} />
+                      </div>
+                      <span
+                        className={`text-[12px] capitalize ${
+                          selected
+                            ? "font-semibold text-[#1d1d1f] dark:text-white"
+                            : "font-medium text-black/60 dark:text-white/60"
+                        }`}
+                      >
+                        {mode}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {appearanceMode === "auto" && (
+                <div className="flex flex-wrap items-center gap-3 pt-1 text-[12px] text-black/65 dark:text-white/65">
+                  <label className="flex items-center gap-1.5">
+                    <span>Light</span>
+                    <input
+                      type="time"
+                      value={settings.dynamicThemesLightTime}
+                      onChange={(e) => updateSetting("dynamicThemesLightTime", e.target.value)}
+                      className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <span>Dark</span>
+                    <input
+                      type="time"
+                      value={settings.dynamicThemesDarkTime}
+                      onChange={(e) => updateSetting("dynamicThemesDarkTime", e.target.value)}
+                      className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Liquid Glass live preview matching attached screenshot */}
+          <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="space-y-2 sm:w-[150px] shrink-0 pt-0.5">
+              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
+                Liquid Glass
+              </div>
+              <p className="text-[11.5px] leading-snug text-black/50 dark:text-white/50">
+                Adjust translucency and blur across sidebars and glass surfaces.
+              </p>
+            </div>
+            <div className="flex-1 min-w-0 max-w-[390px] space-y-3">
+              <div className="relative h-[168px] rounded-[12px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-[#1e293b]">
+                <img
+                  src={activeWallpaper.image}
+                  alt="Liquid Glass preview"
+                  className="w-full h-full object-cover"
+                />
+                {/* Floating glass toolbar pills matching reference screenshot */}
+                <div className="absolute top-3 inset-x-3 flex items-center gap-2">
+                  <div
+                    style={{
+                      backgroundColor: isLightMode
+                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                    }}
+                    className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2.5 text-[#1d1d1f] dark:text-white"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <MoreHorizontal className="w-3.5 h-3.5" />
+                  </div>
+                  <div
+                    style={{
+                      backgroundColor: isLightMode
+                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                    }}
+                    className="h-9 w-9 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center text-[#1d1d1f] dark:text-white shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </div>
+                  <div
+                    style={{
+                      backgroundColor: isLightMode
+                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                    }}
+                    className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2 text-[#1d1d1f]/80 dark:text-white/85 flex-1 min-w-0"
+                  >
+                    <Search className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[12.5px] font-medium truncate">Search</span>
+                  </div>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-[#e9e8e3]/92 dark:bg-[#1c1d22]/90 border-t border-black/10 dark:border-white/10">
+                  <div className="text-[14px] font-bold tracking-tight text-[#1d1d1f] dark:text-white truncate">
+                    Welcome to Sodium
+                  </div>
+                </div>
+              </div>
+
+              <MacSlider
+                value={settings.spatialGlassOpacity}
+                min={0}
+                max={100}
+                label="Glass opacity"
+                accentHex={activeAccent.hex}
+                onChange={(val) => updateSetting("spatialGlassOpacity", val)}
+                leftIcon={<Layers className="w-3.5 h-3.5 opacity-60" />}
+                rightIcon={<Layers className="w-3.5 h-3.5 opacity-100" />}
+              />
+              <div className="flex items-center justify-between text-[11px] text-black/50 dark:text-white/50 tabular-nums -mt-1.5 px-6">
+                <span>Clear</span>
+                <span>Opacity: {settings.spatialGlassOpacity}%</span>
+                <span>Tinted</span>
+              </div>
+            </div>
+          </div>
+
+          <SettingsRow
+            title="Glass blur intensity"
+            description={`Current backdrop blur: ${settings.spatialGlassBlur}%`}
+          >
+            <div className="w-[180px]">
+              <MacSlider
+                value={settings.spatialGlassBlur}
+                min={0}
+                max={100}
+                label="Glass blur"
+                accentHex={activeAccent.hex}
+                onChange={(val) => updateSetting("spatialGlassBlur", val)}
+              />
+            </div>
+          </SettingsRow>
+
+          <SettingsRow
+            title="Enable Liquid Glass"
+            description="Pill-shaped controls with luminous glass specular outlines"
+          >
+            <MacToggle
+              checked={settings.liquidGlass !== false}
+              onChange={(val) => updateSetting("liquidGlass", val)}
+              label="Enable Liquid Glass"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            title="Enable Spatial Glass"
+            description="Apply frosted translucent surfaces across windows and flyouts"
+          >
+            <MacToggle
+              checked={settings.spatialGlass !== false}
+              onChange={(val) => updateSetting("spatialGlass", val)}
+              label="Enable Spatial Glass"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            title="Shiny control outlines"
+            description="Show specular edge highlights on Liquid Glass buttons"
+          >
+            <MacToggle
+              checked={!settings.disableShinyOutline}
+              onChange={(val) => updateSetting("disableShinyOutline", !val)}
+              label="Shiny control outlines"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+
+        {/* Theme section matching screenshot */}
+        <div className="space-y-2">
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Theme</h2>
+          <SettingsCard>
+            <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">Colour</div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {ACCENT_COLORS.map((swatch) => {
+                  const selected = accentId === swatch.id;
+                  return (
+                    <button
+                      key={swatch.id}
+                      type="button"
+                      title={swatch.label}
+                      aria-label={swatch.label}
+                      onClick={() => handleSelectAccent(swatch.id)}
+                      className="flex flex-col items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
+                    >
+                      <span
+                        className="w-[22px] h-[22px] rounded-full flex items-center justify-center transition-transform hover:scale-105"
+                        style={{
+                          background: swatch.isMulti
+                            ? "conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de, #ff2d55, #ff3b30)"
+                            : swatch.hex,
+                          ...(selected
+                            ? {
+                                boxShadow: `0 0 0 2px ${isLightMode ? "#ffffff" : "#2a2b30"}, 0 0 0 4px ${swatch.hex}`,
+                              }
+                            : {}),
+                        }}
+                      >
+                        {swatch.isMulti && (
+                          <span className="w-[10px] h-[10px] rounded-full bg-white/80 dark:bg-[#1e1f24]/80" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <SettingsRow
+              title="Super dark mode"
+              description="Deepen dark surfaces to pure OLED black"
+            >
+              <MacToggle
+                checked={Boolean(settings.superDarkMode)}
+                onChange={(val) => updateSetting("superDarkMode", val)}
+                label="Super dark mode"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+
+            <SettingsRow
+              title="Framed app icons"
+              description="Place app icons inside uniform rounded squircle frames"
+            >
+              <MacToggle
+                checked={Boolean(settings.framedIcons)}
+                onChange={(val) => updateSetting("framedIcons", val)}
+                label="Framed app icons"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+
+            <SettingsRow
+              title="Updated Fluent icons"
+              description="Use refreshed vector iconography throughout the system"
+            >
+              <MacToggle
+                checked={settings.updatedFluentIcons !== false}
+                onChange={(val) => updateSetting("updatedFluentIcons", val)}
+                label="Updated Fluent icons"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+
+            <SettingsRow title="Text size" description="Scale system text readability">
+              <SegmentedControl
+                ariaLabel="Text size"
+                value={String(settings.fontScale ?? 2)}
+                onChange={(val) => updateSetting("fontScale", Number(val))}
+                options={[
+                  { value: "0", label: "XS" },
+                  { value: "1", label: "S" },
+                  { value: "2", label: "M" },
+                  { value: "3", label: "L" },
+                  { value: "4", label: "XL" },
+                ]}
+              />
+            </SettingsRow>
+          </SettingsCard>
+        </div>
+      </div>
+    );
+  };
+
+  const renderDesktopDock = () => (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+          Dock & Taskbar
+        </h2>
+        <SettingsCard>
+          <SettingsRow title="Position on screen">
+            <SegmentedControl<TaskbarLocation>
+              ariaLabel="Dock position"
+              value={(settings.taskbarLocation ?? "bottom") as TaskbarLocation}
+              onChange={(val) => updateSetting("taskbarLocation", val)}
+              options={[
+                { value: "left", label: "Left" },
+                { value: "bottom", label: "Bottom" },
+                { value: "right", label: "Right" },
+                { value: "top", label: "Top" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Dock size">
+            <SegmentedControl
+              ariaLabel="Dock size"
+              value={settings.taskbarScale ?? "default"}
+              onChange={(val) =>
+                updateSetting("taskbarScale", val as "small" | "default" | "large")
+              }
+              options={[
+                { value: "small", label: "Small" },
+                { value: "default", label: "Default" },
+                { value: "large", label: "Large" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Alignment">
+            <SegmentedControl
+              ariaLabel="Dock alignment"
+              value={settings.taskbarAlignment ?? "center"}
+              onChange={(val) => updateSetting("taskbarAlignment", val as "center" | "left")}
+              options={[
+                { value: "left", label: "Left" },
+                { value: "center", label: "Center" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Search style">
+            <SegmentedControl
+              ariaLabel="Search style"
+              value={settings.taskbarSearchStyle ?? "box"}
+              onChange={(val) =>
+                updateSetting("taskbarSearchStyle", val as "box" | "button" | "hide")
+              }
+              options={[
+                { value: "box", label: "Box" },
+                { value: "button", label: "Button" },
+                { value: "hide", label: "Hide" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Widgets display">
+            <SegmentedControl
+              ariaLabel="Widgets display"
+              value={settings.taskbarWidgetsStyle ?? "details"}
+              onChange={(val) =>
+                updateSetting("taskbarWidgetsStyle", val as "hide" | "icon" | "details")
+              }
+              options={[
+                { value: "hide", label: "Hide" },
+                { value: "icon", label: "Icon" },
+                { value: "details", label: "Details" },
+              ]}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Behavior</h2>
+        <SettingsCard>
+          <SettingsRow
+            title="Magnification"
+            description="Smoothly enlarge icons when hovering across the dock"
+          >
+            <MacToggle
+              checked={Boolean(settings.dockbarMagnification)}
+              onChange={(val) => updateSetting("dockbarMagnification", val)}
+              label="Dock magnification"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          {settings.dockbarMagnification && (
+            <SettingsRow title="Magnification scale">
+              <div className="w-[170px]">
+                <MacSlider
+                  value={Math.round((settings.dockbarMagnificationScale ?? 1.45) * 100)}
+                  min={110}
+                  max={200}
+                  label="Magnification scale"
+                  accentHex={activeAccent.hex}
+                  onChange={(val) => updateSetting("dockbarMagnificationScale", val / 100)}
+                />
+              </div>
+            </SettingsRow>
+          )}
+
+          <SettingsRow
+            title="Floating Dock (FloatBar)"
+            description="Float the dock above the screen edge with rounded corners"
+          >
+            <MacToggle
+              checked={Boolean(settings.floatBar)}
+              onChange={(val) => updateSetting("floatBar", val)}
+              label="Floating Dock"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            title="Reimagined Dockbar"
+            description="Pair a focused bottom app dock with a top menu bar"
+          >
+            <MacToggle
+              checked={Boolean(settings.reimaginedDockbar)}
+              onChange={(val) => updateSetting("reimaginedDockbar", val)}
+              label="Reimagined Dockbar"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            title="Automatically hide and show the Dock"
+            description="Hide the dock to maximize workspace area"
+          >
+            <MacToggle
+              checked={Boolean(settings.autoHideTaskDock)}
+              onChange={(val) => updateSetting("autoHideTaskDock", val)}
+              label="Auto-hide dock"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            title="Smart auto-hide"
+            description="Hide the dock automatically only when windows overlap it"
+          >
+            <MacToggle
+              checked={Boolean(settings.smartAutoHideTaskDock)}
+              onChange={(val) => updateSetting("smartAutoHideTaskDock", val)}
+              label="Smart auto-hide"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Show Task View button">
+            <MacToggle
+              checked={settings.taskbarTaskView !== false}
+              onChange={(val) => updateSetting("taskbarTaskView", val)}
+              label="Show Task View"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Show Direct Command button">
+            <MacToggle
+              checked={settings.taskbarDirectCommand !== false}
+              onChange={(val) => updateSetting("taskbarDirectCommand", val)}
+              label="Show Direct Command"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Overlay dock over windows">
+            <MacToggle
+              checked={Boolean(settings.dockbarOverlayWindow)}
+              onChange={(val) => updateSetting("dockbarOverlayWindow", val)}
+              label="Overlay dock over windows"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  );
+
+  const renderDisplays = () => (
+    <div className="space-y-5">
+      <SettingsCard>
+        <div className="px-4 py-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13.5px] font-medium">Brightness</span>
+            <span className="text-[12.5px] font-semibold tabular-nums text-black/60 dark:text-white/60">
+              {odionState.brightness}%
+            </span>
+          </div>
+          <MacSlider
+            value={odionState.brightness}
+            min={20}
+            max={100}
+            label="Display brightness"
+            accentHex={activeAccent.hex}
+            onChange={(val) => updateOdionState({ brightness: val })}
+            leftIcon={<Sun className="w-3.5 h-3.5 opacity-55" />}
+            rightIcon={<Sun className="w-4 h-4 opacity-95" />}
+          />
+        </div>
+
+        <SettingsRow
+          title="Night light"
+          description="Use warmer colors to help reduce blue light at night"
+        >
+          <MacToggle
+            checked={odionState.nightLight}
+            onChange={(val) => updateOdionState({ nightLight: val })}
+            label="Night light"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          title="Energy saver"
+          description="Extend battery life by limiting background activity"
+        >
+          <MacToggle
+            checked={odionState.energySaver}
+            onChange={(val) => updateOdionState({ energySaver: val })}
+            label="Energy saver"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+      </SettingsCard>
+
+      <SettingsCard>
+        <SettingsRow title="UI scale" description="Adjust interface density for desktop windows">
+          <SegmentedControl
+            ariaLabel="UI scale"
+            value={settings.windowsUiScale ?? "default"}
+            onChange={(val) =>
+              updateSetting("windowsUiScale", val as "small" | "default" | "large")
+            }
+            options={[
+              { value: "small", label: "Compact" },
+              { value: "default", label: "Default" },
+              { value: "large", label: "Larger" },
+            ]}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="TV stream aspect ratio">
+          <SegmentedControl
+            ariaLabel="Stream aspect ratio"
+            value={settings.streamAspectRatio ?? "16:9"}
+            onChange={(val) => updateSetting("streamAspectRatio", val as "16:9" | "4:3")}
+            options={[
+              { value: "16:9", label: "16:9" },
+              { value: "4:3", label: "4:3" },
+            ]}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          title="Windows desktop mode"
+          description="Run apps inside movable, resizable desktop windows"
+        >
+          <MacToggle
+            checked={Boolean(settings.windowsMode)}
+            onChange={(val) => updateSetting("windowsMode", val)}
+            label="Windows mode"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+      </SettingsCard>
+    </div>
+  );
+
+  const renderMenuBar = () => (
+    <div className="space-y-5">
+      <SettingsCard>
+        <SettingsRow title="Navigation mode" description="Choose how apps and navigation appear">
+          <SegmentedControl
+            ariaLabel="Navigation mode"
+            value={settings.navigationMode ?? "sidebar"}
+            onChange={(val) =>
+              updateSetting("navigationMode", val as "sidebar" | "topbar" | "floaty")
+            }
+            options={[
+              { value: "sidebar", label: "Sidebar" },
+              { value: "topbar", label: "Top Bar" },
+              { value: "floaty", label: "Floaty" },
+            ]}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Auto-hide Menu Bar">
+          <MacToggle
+            checked={Boolean(settings.autoHideMenuBar)}
+            onChange={(val) => updateSetting("autoHideMenuBar", val)}
+            label="Auto-hide menu bar"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Show app title in Menu Bar">
+          <MacToggle
+            checked={settings.menuBarAppTitle !== false}
+            onChange={(val) => updateSetting("menuBarAppTitle", val)}
+            label="Show app title"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Show Search in Menu Bar">
+          <MacToggle
+            checked={settings.menuBarSearch !== false}
+            onChange={(val) => updateSetting("menuBarSearch", val)}
+            label="Show search"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Show system tray icons">
+          <MacToggle
+            checked={settings.menuBarTrayIcons !== false}
+            onChange={(val) => updateSetting("menuBarTrayIcons", val)}
+            label="Show tray icons"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Show Date & Time in Menu Bar">
+          <MacToggle
+            checked={settings.menuBarDateTime !== false}
+            onChange={(val) => updateSetting("menuBarDateTime", val)}
+            label="Show date and time"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Show user profile badge">
+          <MacToggle
+            checked={settings.menuBarUserProfile !== false}
+            onChange={(val) => updateSetting("menuBarUserProfile", val)}
+            label="Show user profile"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow title="Menu Bar widgets">
+          <SegmentedControl
+            ariaLabel="Menu Bar widgets"
+            value={settings.menuBarWidgetsStyle ?? "details"}
+            onChange={(val) =>
+              updateSetting("menuBarWidgetsStyle", val as "hide" | "icon" | "details")
+            }
+            options={[
+              { value: "hide", label: "Hide" },
+              { value: "icon", label: "Icon" },
+              { value: "details", label: "Details" },
+            ]}
+          />
+        </SettingsRow>
+      </SettingsCard>
+
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+          Sidebar & Edges
+        </h2>
+        <SettingsCard>
+          <SettingsRow title="Sidebar position">
+            <SegmentedControl
+              ariaLabel="Sidebar position"
+              value={settings.sidebarPosition ?? "left"}
+              onChange={(val) => updateSetting("sidebarPosition", val as "left" | "right")}
+              options={[
+                { value: "left", label: "Left" },
+                { value: "right", label: "Right" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Auto-hide sidebar">
+            <MacToggle
+              checked={Boolean(settings.autoHideSidebar)}
+              onChange={(val) => updateSetting("autoHideSidebar", val)}
+              label="Auto-hide sidebar"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Hover to expand sidebar">
+            <MacToggle
+              checked={settings.hoverToExpand !== false}
+              onChange={(val) => updateSetting("hoverToExpand", val)}
+              label="Hover to expand sidebar"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Enable Charms Bar">
+            <MacToggle
+              checked={Boolean(settings.charmsBar)}
+              onChange={(val) => updateSetting("charmsBar", val)}
+              label="Enable Charms Bar"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  );
+
+  const renderWallpaper = () => (
+    <div className="space-y-5">
+      <input
+        ref={wallpaperInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          void handleImportWallpaper(e);
+        }}
+      />
+      <input
+        ref={dreamVideoInputRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          void handleImportDreamScene(e);
+        }}
+      />
+
+      {/* Active wallpaper hero */}
+      <SettingsCard>
+        <div className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-[152px] h-[94px] rounded-[9px] overflow-hidden border border-black/10 dark:border-white/15 shrink-0 bg-[#111827] shadow-sm">
+            <img
+              src={activeWallpaper.image}
+              alt={activeWallpaper.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="flex-1 min-w-0 space-y-2">
+            <div>
+              <div className="text-[14.5px] font-semibold truncate">{activeWallpaper.name}</div>
+              <div className="text-[12px] text-black/55 dark:text-white/55">
+                Current desktop wallpaper
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => wallpaperInputRef.current?.click()}
+                className="h-7 px-3 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] flex items-center gap-1.5 cursor-pointer border-0"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                Add Photo…
+              </button>
+              {customWallpaper && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCustomWallpaper();
+                    setCustomWallpaper(null);
+                    updateSetting(
+                      "windowsWallpaper",
+                      settings.theme === "dark" ? DEFAULT_DARK_WALLPAPER_ID : DEFAULT_WALLPAPER_ID,
+                    );
+                    showAppToast("Custom wallpaper removed", { appName: "System Settings" });
+                  }}
+                  className="h-7 px-3 rounded-[6px] text-[12px] font-medium text-[#c42b1c] dark:text-[#ff99a4] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] cursor-pointer border-0"
+                >
+                  Remove Custom
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <SettingsRow
+          title="Match wallpaper to theme"
+          description="Automatically switch between light and dark paired wallpapers"
+        >
+          <MacToggle
+            checked={settings.desktopWallpaperFollowsTheme !== false}
+            onChange={(val) => updateSetting("desktopWallpaperFollowsTheme", val)}
+            label="Match wallpaper to theme"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+      </SettingsCard>
+
+      {/* Gallery Grid */}
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Pictures</h2>
+        <SettingsCard className="p-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {wallpaperOptions.map((wp) => {
+              const selected = settings.windowsWallpaper === wp.id;
+              return (
+                <button
+                  key={wp.id}
+                  type="button"
+                  onClick={() =>
+                    updateMultipleSettings({
+                      windowsWallpaper: wp.id,
+                      desktopWallpaperFollowsTheme: false,
+                    })
+                  }
+                  className="group flex flex-col gap-1 text-left cursor-pointer bg-transparent border-0 p-0"
+                >
+                  <div
+                    style={
+                      selected
+                        ? {
+                            borderColor: activeAccent.hex,
+                            boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                          }
+                        : undefined
+                    }
+                    className={`aspect-[16/10] w-full rounded-[7px] overflow-hidden border-2 transition-all bg-[#111827] ${
+                      selected
+                        ? ""
+                        : "border-transparent group-hover:border-black/25 dark:group-hover:border-white/30"
+                    }`}
+                  >
+                    <img
+                      src={wp.thumbnail ?? wp.image}
+                      alt={wp.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-[11px] font-medium truncate text-black/70 dark:text-white/75">
+                    {wp.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </SettingsCard>
+      </div>
+
+      {/* Spotlight & DreamScene */}
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+          Dynamic & Video
+        </h2>
+        <SettingsCard>
+          <SettingsRow
+            title="Spotlight Collection"
+            description={
+              spotlight.currentPhoto
+                ? `Current: ${spotlight.currentPhoto.title}`
+                : "Rotate fresh photography automatically"
+            }
+          >
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void spotlight.refresh(true);
+                  showAppToast("Refreshing Spotlight photos…", { appName: "System Settings" });
+                }}
+                className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] flex items-center gap-1 cursor-pointer border-0"
+              >
+                <RefreshCw className="w-3 h-3" />
+                Next
+              </button>
+              <MacToggle
+                checked={settings.windowsWallpaper === SPOTLIGHT_COLLECTION_THEME_ID}
+                onChange={(val) =>
+                  updateSetting(
+                    "windowsWallpaper",
+                    val
+                      ? SPOTLIGHT_COLLECTION_THEME_ID
+                      : settings.theme === "dark"
+                        ? DEFAULT_DARK_WALLPAPER_ID
+                        : DEFAULT_WALLPAPER_ID,
+                  )
+                }
+                label="Spotlight Collection"
+                accentHex={activeAccent.hex}
+              />
+            </div>
+          </SettingsRow>
+
+          {settings.windowsWallpaper === SPOTLIGHT_COLLECTION_THEME_ID && (
+            <>
+              <SettingsRow title="Rotation interval">
+                <SegmentedControl
+                  ariaLabel="Spotlight interval"
+                  value={settings.spotlightInterval}
+                  onChange={(val) => updateSetting("spotlightInterval", val as SpotlightInterval)}
+                  options={SPOTLIGHT_INTERVAL_OPTIONS.map((o) => ({
+                    value: o.value,
+                    label: o.label,
+                  }))}
+                />
+              </SettingsRow>
+              <SettingsRow title="Apply to">
+                <SegmentedControl
+                  ariaLabel="Spotlight target"
+                  value={settings.spotlightTarget}
+                  onChange={(val) => updateSetting("spotlightTarget", val as SpotlightTarget)}
+                  options={SPOTLIGHT_TARGET_OPTIONS.map((o) => ({
+                    value: o.value,
+                    label: o.label,
+                  }))}
+                />
+              </SettingsRow>
+            </>
+          )}
+
+          <SettingsRow
+            title="DreamScene Video Wallpaper"
+            description={
+              dreamScene.metadata
+                ? `${dreamScene.metadata.name} (${formatDreamSceneDuration(dreamScene.metadata.durationSec)})`
+                : "Play a looping video file as your desktop background"
+            }
+          >
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => dreamVideoInputRef.current?.click()}
+                className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] flex items-center gap-1 cursor-pointer border-0"
+              >
+                <Video className="w-3.5 h-3.5" />
+                Choose Video
+              </button>
+              {dreamScene.hasVideo && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={settings.dreamScenePaused ? "Resume video" : "Pause video"}
+                    onClick={() => updateSetting("dreamScenePaused", !settings.dreamScenePaused)}
+                    className="h-7 w-7 rounded-[6px] bg-black/[0.06] dark:bg-white/[0.1] flex items-center justify-center cursor-pointer border-0"
+                  >
+                    {settings.dreamScenePaused ? (
+                      <Play className="w-3.5 h-3.5" />
+                    ) : (
+                      <Pause className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Clear video"
+                    onClick={() => {
+                      void clearDreamSceneVideo();
+                      updateMultipleSettings({
+                        dreamScenePaused: false,
+                        windowsWallpaper:
+                          settings.theme === "dark"
+                            ? DEFAULT_DARK_WALLPAPER_ID
+                            : DEFAULT_WALLPAPER_ID,
+                      });
+                    }}
+                    className="h-7 w-7 rounded-[6px] bg-black/[0.06] dark:bg-white/[0.1] text-[#c42b1c] dark:text-[#ff99a4] flex items-center justify-center cursor-pointer border-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  );
+
+  const renderSound = () => (
+    <div className="space-y-5">
+      <SettingsCard>
+        <div className="px-4 py-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13.5px] font-medium">Output volume</span>
+            <span className="text-[12.5px] font-semibold tabular-nums text-black/60 dark:text-white/60">
+              {odionState.soundMuted ? "Muted" : `${odionState.soundVolume}%`}
+            </span>
+          </div>
+          <MacSlider
+            value={odionState.soundMuted ? 0 : odionState.soundVolume}
+            min={0}
+            max={100}
+            label="Output volume"
+            accentHex={activeAccent.hex}
+            onChange={(val) => updateOdionState({ soundVolume: val, soundMuted: val === 0 })}
+            leftIcon={<VolumeX className="w-3.5 h-3.5 opacity-60" />}
+            rightIcon={<Volume2 className="w-4 h-4 opacity-95" />}
+          />
+        </div>
+
+        <SettingsRow title="Mute output" description="Speakers (Realtek High Definition Audio)">
+          <MacToggle
+            checked={odionState.soundMuted}
+            onChange={(val) => updateOdionState({ soundMuted: val })}
+            label="Mute output"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          title="Keyboard sound feedback"
+          description="Play subtle click sounds when typing on the touch keyboard"
+        >
+          <MacToggle
+            checked={Boolean(settings.keyboardSoundEnabled)}
+            onChange={(val) => updateSetting("keyboardSoundEnabled", val)}
+            label="Keyboard sound feedback"
+            accentHex={activeAccent.hex}
+          />
+        </SettingsRow>
+      </SettingsCard>
+    </div>
+  );
+
+  const renderNetwork = () => (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Network</h2>
+        <SettingsCard>
+          <SettingsRow
+            title="Airplane mode"
+            description="Disable wireless communications across the system"
+          >
+            <div className="flex items-center gap-2">
+              <Plane className="w-4 h-4 text-black/50 dark:text-white/55" />
+              <MacToggle
+                checked={odionState.airplaneMode}
+                onChange={(val) => updateOdionState({ airplaneMode: val })}
+                label="Airplane mode"
+                accentHex={activeAccent.hex}
+              />
+            </div>
+          </SettingsRow>
+
+          <SettingsRow
+            title="Wi-Fi Status"
+            description={odionState.airplaneMode ? "Disconnected (Airplane mode)" : "Connected"}
+          >
+            <span className="text-[12.5px] font-medium flex items-center gap-1.5 text-black/65 dark:text-white/65">
+              {odionState.airplaneMode ? (
+                <>
+                  <WifiOff className="w-4 h-4" /> Off
+                </>
+              ) : (
+                <>
+                  <Wifi className="w-4 h-4 text-[#34c759]" /> On
+                </>
+              )}
+            </span>
+          </SettingsRow>
+
+          <SettingsRow
+            title="Mobile hotspot"
+            description="Share your internet connection with nearby devices"
+          >
+            <div className="flex items-center gap-2">
+              <Radio className="w-4 h-4 text-black/50 dark:text-white/55" />
+              <MacToggle
+                checked={odionState.mobileHotspot}
+                onChange={(val) => updateOdionState({ mobileHotspot: val })}
+                label="Mobile hotspot"
+                accentHex={activeAccent.hex}
+              />
+            </div>
+          </SettingsRow>
+
+          <SettingsRow
+            title="Metered connection"
+            description="Limit background downloads when on data-capped networks"
+          >
+            <MacToggle
+              checked={odionState.meteredConnection}
+              onChange={(val) => updateOdionState({ meteredConnection: val })}
+              label="Metered connection"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Bluetooth</h2>
+        <SettingsCard>
+          <SettingsRow
+            title="Bluetooth"
+            description={
+              odionState.bluetoothEnabled ? "Discoverable as Sodium Device" : "Turned off"
+            }
+          >
+            <div className="flex items-center gap-2">
+              <Bluetooth className="w-4 h-4 text-[#007aff]" />
+              <MacToggle
+                checked={odionState.bluetoothEnabled}
+                onChange={(val) => updateOdionState({ bluetoothEnabled: val })}
+                label="Bluetooth"
+                accentHex={activeAccent.hex}
+              />
+            </div>
+          </SettingsRow>
+
+          {odionState.bluetoothEnabled &&
+            btCategories.map((cat) => {
+              const Icon = BLUETOOTH_ICONS[cat.id];
+              const expanded = expandedBtCategory === cat.id;
+              return (
+                <div key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedBtCategory(expanded ? null : cat.id)}
+                    className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-black/[0.025] dark:hover:bg-white/[0.04] cursor-pointer bg-transparent border-0"
+                  >
+                    <Icon className="w-4 h-4 text-black/60 dark:text-white/65 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-medium">{cat.label}</div>
+                      <div className="text-[11.5px] text-black/50 dark:text-white/50 truncate">
+                        {cat.subtitle}
+                      </div>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 opacity-50 transition-transform ${
+                        expanded ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {expanded && (
+                    <div className="px-4 pb-3 pl-11 space-y-1.5">
+                      {cat.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-[8px] bg-black/[0.03] dark:bg-white/[0.05]"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[12.5px] font-medium truncate">{item.name}</div>
+                            <div className="text-[11px] text-black/50 dark:text-white/50">
+                              {item.connected ? "Connected" : "Not connected"} · {item.detail}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBtCategories((prev) =>
+                                prev.map((c) =>
+                                  c.id === cat.id
+                                    ? {
+                                        ...c,
+                                        items: c.items.map((it) =>
+                                          it.id === item.id
+                                            ? { ...it, connected: !it.connected }
+                                            : it,
+                                        ),
+                                      }
+                                    : c,
+                                ),
+                              )
+                            }
+                            className="h-6 px-2.5 rounded-[5px] text-[11.5px] font-medium bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.12] cursor-pointer border-0"
+                          >
+                            {item.connected ? "Disconnect" : "Connect"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </SettingsCard>
+      </div>
+    </div>
+  );
+
+  const renderLockScreen = () => (
+    <div className="space-y-5">
+      <SettingsCard className="p-3">
+        <div className="px-1 pb-2.5 flex items-center justify-between">
+          <div>
+            <div className="text-[13.5px] font-medium">Lock Screen wallpaper</div>
+            <div className="text-[12px] text-black/55 dark:text-white/55">
+              Choose the backdrop shown when your device is locked
+            </div>
+          </div>
+          {lockBgId && (
+            <button
+              type="button"
+              onClick={() => {
+                writeLockBackgroundId(null);
+                setLockBgId(null);
+                showAppToast("Lock screen now follows desktop wallpaper", {
+                  appName: "System Settings",
+                });
+              }}
+              className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
+            >
+              Follow Desktop
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 px-1 pb-1">
+          {wallpaperOptions.map((wp) => {
+            const selected = (lockBgId ?? settings.windowsWallpaper) === wp.id;
+            return (
+              <button
+                key={wp.id}
+                type="button"
+                onClick={() => {
+                  writeLockBackgroundId(wp.id);
+                  setLockBgId(wp.id);
+                  showAppToast(`Lock screen set to ${wp.name}`, { appName: "System Settings" });
+                }}
+                className="group flex flex-col gap-1 text-left cursor-pointer bg-transparent border-0 p-0"
+              >
+                <div
+                  style={
+                    selected
+                      ? {
+                          borderColor: activeAccent.hex,
+                          boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                        }
+                      : undefined
+                  }
+                  className={`aspect-[16/10] w-full rounded-[7px] overflow-hidden border-2 bg-[#111827] ${
+                    selected
+                      ? ""
+                      : "border-transparent group-hover:border-black/25 dark:group-hover:border-white/30"
+                  }`}
+                >
+                  <img
+                    src={wp.thumbnail ?? wp.image}
+                    alt={wp.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="text-[11px] font-medium truncate text-black/70 dark:text-white/75">
+                  {wp.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </SettingsCard>
+    </div>
+  );
+
+  const renderDateTime = () => {
+    const parts = formatOsClockParts(odionState, nowClock);
+    const customPreview = formatCustomOsDateTime(odionState, undefined, nowClock);
+    const systemTz = getResolvedSystemTimeZone();
+    return (
+      <div className="space-y-5">
+        <SettingsCard>
+          <div className="px-4 py-4 flex items-center justify-between gap-4">
+            <div>
+              <div className="text-[28px] font-semibold tracking-tight tabular-nums leading-tight">
+                {parts.time}
+              </div>
+              <div className="text-[12.5px] text-black/55 dark:text-white/55 mt-0.5">
+                {parts.longDate} · {parts.timeZone}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                updateOdionState({
+                  autoTime: true,
+                  manualTimeOffsetMs: 0,
+                  lastTimeSyncAt: new Date().toLocaleTimeString(),
+                });
+                showAppToast("Clock synchronized", { appName: "System Settings" });
+              }}
+              className="h-8 px-3 rounded-[7px] text-[12.5px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] flex items-center gap-1.5 cursor-pointer border-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Sync now
+            </button>
+          </div>
+
+          <SettingsRow title="Set time automatically">
+            <MacToggle
+              checked={odionState.autoTime}
+              onChange={(val) => updateOdionState({ autoTime: val })}
+              label="Set time automatically"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          {!odionState.autoTime && (
+            <SettingsRow title="Manual date & time">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={manualDateDraft}
+                  onChange={(e) => setManualDateDraft(e.target.value)}
+                  className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                />
+                <input
+                  type="time"
+                  value={manualTimeDraft}
+                  onChange={(e) => setManualTimeDraft(e.target.value)}
+                  className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const offset = computeManualOffsetMs(
+                      manualDateDraft,
+                      manualTimeDraft,
+                      odionState.autoTimeZone ? systemTz : odionState.timeZone,
+                    );
+                    if (offset !== null) {
+                      updateOdionState({ manualTimeOffsetMs: offset });
+                      showAppToast("Manual time applied", { appName: "System Settings" });
+                    }
+                  }}
+                  style={{ backgroundColor: activeAccent.hex }}
+                  className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium text-white cursor-pointer border-0"
+                >
+                  Apply
+                </button>
+              </div>
+            </SettingsRow>
+          )}
+
+          <SettingsRow title="Set time zone automatically">
+            <MacToggle
+              checked={odionState.autoTimeZone}
+              onChange={(val) => updateOdionState({ autoTimeZone: val })}
+              label="Set time zone automatically"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          {!odionState.autoTimeZone && (
+            <SettingsRow title="Time zone">
+              <select
+                value={odionState.timeZone}
+                onChange={(e) => updateOdionState({ timeZone: e.target.value })}
+                className="h-8 px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2f3037] text-[12.5px] text-current outline-none max-w-[260px]"
+              >
+                <option value="auto">System ({systemTz})</option>
+                {ODION_TIME_ZONE_OPTIONS.map((tz) => (
+                  <option key={tz.id} value={tz.id}>
+                    {tz.label}
+                  </option>
+                ))}
+              </select>
+            </SettingsRow>
+          )}
+        </SettingsCard>
+
+        <SettingsCard>
+          <SettingsRow title="24-hour time">
+            <MacToggle
+              checked={odionState.use24HourClock}
+              onChange={(val) => updateOdionState({ use24HourClock: val })}
+              label="24-hour time"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Show seconds in clock">
+            <MacToggle
+              checked={odionState.showSecondsInClock}
+              onChange={(val) => updateOdionState({ showSecondsInClock: val })}
+              label="Show seconds"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Date format">
+            <SegmentedControl<OdionDateFormat>
+              ariaLabel="Date format"
+              value={odionState.dateFormat}
+              onChange={(val) => updateOdionState({ dateFormat: val })}
+              options={[
+                { value: "mdy", label: "M/D/Y" },
+                { value: "dmy", label: "D/M/Y" },
+                { value: "ymd", label: "Y-M-D" },
+              ]}
+            />
+          </SettingsRow>
+
+          <SettingsRow title="Top Bar clock pattern" description={`Preview: ${customPreview}`}>
+            <input
+              type="text"
+              value={odionState.topBarDateTimeFormat}
+              onChange={(e) => updateOdionState({ topBarDateTimeFormat: e.target.value })}
+              placeholder="h:mm AM/PM - MMM d"
+              className="h-8 w-[190px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    );
+  };
+
+  const renderApps = () => {
+    const catalog = getOsAppCatalog().filter((app) => {
+      if (appsSearchQuery.trim()) {
+        const q = appsSearchQuery.trim().toLowerCase();
+        if (!app.label.toLowerCase().includes(q) && !app.keywords.toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      const uninstalled = isAppUninstalled(app.id, uninstalledAppIds);
+      if (appsFilter === "installed") return !uninstalled;
+      if (appsFilter === "uninstalled") return uninstalled;
+      return true;
+    });
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={appsSearchQuery}
+              onChange={(e) => setAppsSearchQuery(e.target.value)}
+              placeholder="Filter apps…"
+              className="w-full h-8 pl-8 pr-3 rounded-[8px] border border-black/10 dark:border-white/12 bg-white dark:bg-[#2a2b30] text-[12.5px] outline-none"
+            />
+          </div>
+          <SegmentedControl
+            ariaLabel="Filter apps"
+            value={appsFilter}
+            onChange={(val) => setAppsFilter(val as "all" | "installed" | "uninstalled")}
+            options={[
+              { value: "all", label: "All" },
+              { value: "installed", label: "Installed" },
+              { value: "uninstalled", label: "Removed" },
+            ]}
+          />
+          {uninstalledAppIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                resetInstalledApps();
+                showAppToast("All apps restored", { appName: "System Settings" });
+              }}
+              className="h-8 px-3 rounded-[7px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Restore all
+            </button>
+          )}
+        </div>
+
+        <SettingsCard>
+          {catalog.map((app) => {
+            const uninstalled = isAppUninstalled(app.id, uninstalledAppIds);
+            const removable = isAppUninstallable(app.id);
+            const iconFn = START_APP_ICONS[app.id];
+            return (
+              <div key={app.id} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 shrink-0 flex items-center justify-center">
+                    {iconFn ? iconFn("w-7 h-7") : <Apps className="w-5 h-5" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-medium truncate">{app.label}</div>
+                    <div className="text-[11px] text-black/50 dark:text-white/50">
+                      {app.category}
+                      {uninstalled ? " · Uninstalled" : ""}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!uninstalled && app.route && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(app.route!)}
+                      className="h-7 px-2.5 rounded-[6px] text-[11.5px] font-medium bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] cursor-pointer border-0"
+                    >
+                      Open
+                    </button>
+                  )}
+                  {removable &&
+                    (uninstalled ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          reinstallApp(app.id);
+                          showAppToast(`${app.label} reinstalled`, {
+                            appName: "System Settings",
+                          });
+                        }}
+                        style={{ backgroundColor: activeAccent.hex }}
+                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] font-medium text-white cursor-pointer border-0"
+                      >
+                        Reinstall
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          uninstallApp(app.id);
+                          pinActions.unpin(app.id);
+                          showAppToast(`${app.label} removed`, { appName: "System Settings" });
+                        }}
+                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] font-medium text-[#c42b1c] dark:text-[#ff99a4] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] cursor-pointer border-0"
+                      >
+                        Uninstall
+                      </button>
+                    ))}
+                </div>
+              </div>
+            );
+          })}
+          {catalog.length === 0 && (
+            <div className="px-4 py-8 text-center text-[13px] text-black/50 dark:text-white/50">
+              No matching apps found.
+            </div>
+          )}
+        </SettingsCard>
+      </div>
+    );
+  };
+
+  const renderAccounts = () => (
+    <div className="space-y-5">
+      <SettingsCard>
+        <div className="px-4 py-4 flex items-center gap-4">
+          {resolvedProfile.avatarUrl ? (
+            <img
+              src={resolvedProfile.avatarUrl}
+              alt={resolvedProfile.displayName}
+              className="w-14 h-14 rounded-full object-cover border border-black/10 dark:border-white/15"
+            />
+          ) : (
+            <div
+              style={{ backgroundColor: activeAccent.hex }}
+              className="w-14 h-14 rounded-full flex items-center justify-center text-white text-[22px] font-semibold shrink-0"
+            >
+              {resolvedProfile.displayName.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="text-[16px] font-semibold truncate">{resolvedProfile.displayName}</div>
+            <div className="text-[12.5px] text-black/55 dark:text-white/55 truncate">
+              {resolvedProfile.email}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/auth")}
+            className="h-8 px-3 rounded-[7px] text-[12.5px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
+          >
+            {session ? "Manage account" : "Sign in"}
+          </button>
+        </div>
+
+        <SettingsRow title="Display name">
+          <input
+            type="text"
+            value={accountNameDraft}
+            onChange={(e) => setAccountNameDraft(e.target.value)}
+            className="h-8 w-[200px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12.5px] text-current outline-none"
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          title="Email address"
+          description={session ? "Managed by your signed-in account" : "Local profile label"}
+        >
+          <input
+            type="email"
+            disabled={Boolean(session)}
+            value={session?.user?.email ?? accountEmailDraft}
+            onChange={(e) => setAccountEmailDraft(e.target.value)}
+            className="h-8 w-[200px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12.5px] text-current outline-none disabled:opacity-55"
+          />
+        </SettingsRow>
+
+        <div className="px-4 py-3 flex justify-end">
+          <button
+            type="button"
+            onClick={handleSaveAccount}
+            style={{ backgroundColor: activeAccent.hex }}
+            className="h-8 px-4 rounded-[7px] text-[12.5px] font-medium text-white cursor-pointer border-0"
+          >
+            Save changes
+          </button>
+        </div>
+      </SettingsCard>
+    </div>
+  );
+
+  const renderAccessibility = () => (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Motion</h2>
+        <SettingsCard>
+          <SettingsRow
+            title="Reduce motion"
+            description="Turn off animations across windows, flyouts, and controls"
+          >
+            <MacToggle
+              checked={Boolean(settings.reduceAllMotion)}
+              onChange={(val) => updateSetting("reduceAllMotion", val)}
+              label="Reduce motion"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Animate windows">
+            <MacToggle
+              checked={!settings.reduceAllMotion && settings.animateWindows !== false}
+              disabled={Boolean(settings.reduceAllMotion)}
+              onChange={(val) => updateSetting("animateWindows", val)}
+              label="Animate windows"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Animate dock & flyouts">
+            <MacToggle
+              checked={!settings.reduceAllMotion && settings.animateDock !== false}
+              disabled={Boolean(settings.reduceAllMotion)}
+              onChange={(val) =>
+                updateMultipleSettings({ animateDock: val, animateDockFlyouts: val })
+              }
+              label="Animate dock"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Animate context menus">
+            <MacToggle
+              checked={!settings.reduceAllMotion && settings.animateContextualMenus !== false}
+              disabled={Boolean(settings.reduceAllMotion)}
+              onChange={(val) => updateSetting("animateContextualMenus", val)}
+              label="Animate context menus"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Animate page transitions">
+            <MacToggle
+              checked={!settings.reduceAllMotion && settings.animatePageTransitions !== false}
+              disabled={Boolean(settings.reduceAllMotion)}
+              onChange={(val) => updateSetting("animatePageTransitions", val)}
+              label="Animate page transitions"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+          Pointer & Keyboard
+        </h2>
+        <SettingsCard>
+          <SettingsRow title="Pointer size">
+            <div className="w-[170px]">
+              <MacSlider
+                value={settings.mousePointerSize ?? 1}
+                min={1}
+                max={3}
+                label="Pointer size"
+                accentHex={activeAccent.hex}
+                onChange={(val) => updateSetting("mousePointerSize", val)}
+              />
+            </div>
+          </SettingsRow>
+          <SettingsRow title="On-screen touch keyboard">
+            <MacToggle
+              checked={Boolean(settings.nativeKeyboard)}
+              onChange={(val) => updateSetting("nativeKeyboard", val)}
+              label="Touch keyboard"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Keyboard number row">
+            <MacToggle
+              checked={Boolean(settings.keyboardNumberRow)}
+              onChange={(val) => updateSetting("keyboardNumberRow", val)}
+              label="Keyboard number row"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Keyboard clipboard strip">
+            <MacToggle
+              checked={settings.keyboardClipboard !== false}
+              onChange={(val) => updateSetting("keyboardClipboard", val)}
+              label="Keyboard clipboard"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+          Search & Results
+        </h2>
+        <SettingsCard>
+          <SettingsRow title="Natural language search">
+            <MacToggle
+              checked={settings.naturalLanguageSearchIndex !== false}
+              onChange={(val) => updateSetting("naturalLanguageSearchIndex", val)}
+              label="Natural language search"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Dynamic search previews">
+            <MacToggle
+              checked={settings.dynamicSearchPreviews !== false}
+              onChange={(val) => updateSetting("dynamicSearchPreviews", val)}
+              label="Dynamic search previews"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow title="Search history">
+            <MacToggle
+              checked={settings.searchHistoryEnabled !== false}
+              onChange={(val) => updateSetting("searchHistoryEnabled", val)}
+              label="Search history"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  );
+
+  const renderInsider = () => {
+    const viveFeatures = getViveFeatures().filter((f) => f.key !== "floatBar");
+    return (
+      <div className="space-y-5">
+        <SettingsCard>
+          <div className="px-4 py-4 space-y-1.5">
+            <div className="flex items-center gap-2 text-[14px] font-semibold">
+              <FlaskConical className="w-4 h-4 text-[#af52de]" />
+              Sodium Insider Program
+            </div>
+            <p className="text-[12.5px] leading-relaxed text-black/60 dark:text-white/60">
+              Early access to experimental Vive features and preview interfaces. Changes apply
+              immediately across Sodium.
+            </p>
+          </div>
+          <SettingsRow
+            title="Developer mode"
+            description="Unlock Insider Flags and advanced debugging tools"
+          >
+            <MacToggle
+              checked={Boolean(settings.developerMode)}
+              onChange={(val) => updateSetting("developerMode", val)}
+              label="Developer mode"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+
+        <div className="space-y-2">
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+            Vive Features
+          </h2>
+          <SettingsCard>
+            {viveFeatures.map((feature) => (
+              <SettingsRow
+                key={feature.id}
+                title={feature.name}
+                description={`${feature.description} (ID: ${feature.id})`}
+                align="start"
+              >
+                <MacToggle
+                  checked={Boolean(settings[feature.key])}
+                  onChange={(val) => updateSetting(feature.key, val as never)}
+                  label={feature.name}
+                  accentHex={activeAccent.hex}
+                />
+              </SettingsRow>
+            ))}
+          </SettingsCard>
+        </div>
+      </div>
+    );
+  };
+
+  const renderAbout = () => (
+    <div className="space-y-5">
+      <SettingsCard>
+        <div className="px-4 py-5 flex flex-col items-center text-center gap-2.5">
+          <div className="w-[104px] h-[64px] rounded-[8px] overflow-hidden border border-black/15 dark:border-white/20 shadow-sm bg-[#111827]">
+            <img
+              src={activeWallpaper.image}
+              alt={odionState.deviceName}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div>
+            <div className="text-[19px] font-bold tracking-tight">{odionState.deviceName}</div>
+            <div className="text-[12.5px] text-black/55 dark:text-white/55">
+              {odionState.deviceModel}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setRenamePcDraft(odionState.deviceName);
+                setIsRenamePcOpen(true);
+              }}
+              className="h-7 px-3 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
+            >
+              Rename this PC
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/sodver")}
+              className="h-7 px-3 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1"
+            >
+              <ExternalLink className="w-3 h-3" />
+              About Sodium
+            </button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard>
+        <SettingsRow title="Model">
+          <span className="text-[12.5px] text-black/65 dark:text-white/65">
+            {odionState.deviceModel}
+          </span>
+        </SettingsRow>
+        <SettingsRow title="Build">
+          <span className="text-[12.5px] tabular-nums text-black/65 dark:text-white/65">
+            27001.1000
+          </span>
+        </SettingsRow>
+        <SettingsRow title="Memory">
+          <span className="text-[12.5px] text-black/65 dark:text-white/65">16.0 GB</span>
+        </SettingsRow>
+        <SettingsRow title="Device specifications">
+          <button
+            type="button"
+            onClick={() => handleCopyInfo("device")}
+            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1"
+          >
+            {copiedKey === "device" ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+            {copiedKey === "device" ? "Copied" : "Copy"}
+          </button>
+        </SettingsRow>
+        <SettingsRow title="Legacy Preferences">
+          <button
+            type="button"
+            onClick={() => navigate("/project-odion")}
+            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1"
+          >
+            <ExternalLink className="w-3 h-3" />
+            Open Preferences
+          </button>
+        </SettingsRow>
+      </SettingsCard>
+    </div>
+  );
+
+  const renderContent = () => {
+    switch (activeSection) {
+      case "appearance":
+        return renderAppearance();
+      case "desktop-dock":
+        return renderDesktopDock();
+      case "displays":
+        return renderDisplays();
+      case "menu-bar":
+        return renderMenuBar();
+      case "wallpaper":
+        return renderWallpaper();
+      case "sound":
+        return renderSound();
+      case "network":
+        return renderNetwork();
+      case "lock-screen":
+        return renderLockScreen();
+      case "datetime":
+        return renderDateTime();
+      case "apps":
+        return renderApps();
+      case "accounts":
+        return renderAccounts();
+      case "accessibility":
+        return renderAccessibility();
+      case "insider":
+        return renderInsider();
+      case "about":
+        return renderAbout();
+    }
+  };
+
+  return (
+    <div
+      id="system-settings-app"
+      data-settings-theme={isLightMode ? "light" : "dark"}
+      style={{
+        ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(settings.theme)),
+        fontFamily:
+          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
+      }}
+      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none text-[#1d1d1f] dark:text-white"
+    >
+      {/* Translucent macOS Left Sidebar (matching Flower: 50% opacity, 2px blur) */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            key="macos-settings-sidebar"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 236, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="macos-settings-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
+          >
+            {isInsideWindowFrame && (
+              <div
+                data-window-drag-region="true"
+                className="h-[46px] shrink-0 w-full cursor-default"
+              />
+            )}
+
+            {/* Rounded Search pill */}
+            <div className={`px-3 ${isInsideWindowFrame ? "pb-2.5" : "py-3"} shrink-0`}>
+              <div className="macos-settings-search h-[30px] px-2.5 rounded-full flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5 text-black/45 dark:text-white/50 shrink-0" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search"
+                  aria-label="Search settings"
+                  className="w-full bg-transparent border-0 outline-none text-[13px] text-[#1d1d1f] dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery("")}
+                    className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center cursor-pointer border-0"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Sidebar sections */}
+            <nav
+              aria-label="System Settings categories"
+              className="flex-1 min-h-0 overflow-y-auto px-2.5 pb-4 space-y-3"
+            >
+              {/* Account Profile Card */}
+              {!searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => navigateToSection("accounts")}
+                  className={`w-full px-2 py-2 rounded-[9px] flex items-center gap-2.5 text-left cursor-pointer border-0 transition-colors ${
+                    activeSection === "accounts"
+                      ? "bg-black/[0.08] dark:bg-white/[0.14]"
+                      : "bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07]"
+                  }`}
+                >
+                  {resolvedProfile.avatarUrl ? (
+                    <img
+                      src={resolvedProfile.avatarUrl}
+                      alt=""
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-black/10"
+                    />
+                  ) : (
+                    <span
+                      style={{ backgroundColor: activeAccent.hex }}
+                      className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-[13px] font-semibold"
+                    >
+                      {resolvedProfile.displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold leading-tight truncate">
+                      {resolvedProfile.displayName}
+                    </span>
+                    <span className="block text-[11px] text-black/50 dark:text-white/50 truncate">
+                      Sodium Account
+                    </span>
+                  </span>
+                </button>
+              )}
+
+              {renderSidebarGroup("look")}
+              {renderSidebarGroup("system")}
+              {renderSidebarGroup("prefs")}
+              {renderSidebarGroup("more")}
+
+              {filteredNavItems.length === 0 && (
+                <div className="px-2.5 py-6 text-center text-[12px] text-black/45 dark:text-white/45">
+                  No results for “{searchQuery}”
+                </div>
+              )}
+            </nav>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Right Content Canvas */}
+      <div className="macos-settings-canvas flex-1 min-w-0 h-full flex flex-col">
+        {/* Top macOS Title / History Header */}
+        <header
+          data-window-drag-region="true"
+          className={`h-[54px] pr-5 ${
+            isInsideWindowFrame && !sidebarOpen ? "pl-[78px]" : "pl-4"
+          } flex items-center gap-3 shrink-0 z-10`}
+        >
+          {!sidebarOpen && (
+            <button
+              type="button"
+              aria-label="Show sidebar"
+              onClick={() => setSidebarOpen(true)}
+              className="macos-settings-nav-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Back / Forward Pill matching screenshot */}
+          <div className="macos-settings-nav-pill h-[32px] rounded-full flex items-center shrink-0">
+            <button
+              type="button"
+              aria-label="Back"
+              disabled={historyIndex <= 0}
+              onClick={goBack}
+              className="w-[32px] h-full rounded-l-full flex items-center justify-center cursor-pointer border-0 bg-transparent disabled:opacity-30 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="w-px h-4 bg-black/10 dark:bg-white/15" />
+            <button
+              type="button"
+              aria-label="Forward"
+              disabled={historyIndex >= history.length - 1}
+              onClick={goForward}
+              className="w-[32px] h-full rounded-r-full flex items-center justify-center cursor-pointer border-0 bg-transparent disabled:opacity-30 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((p) => !p)}
+            title="Toggle sidebar"
+            className="text-[15.5px] font-bold tracking-[-0.01em] text-[#1d1d1f] dark:text-white truncate bg-transparent border-0 p-0 cursor-pointer"
+          >
+            {activeNavMeta.label}
+          </button>
+        </header>
+
+        {/* Scrollable Content */}
+        <div ref={contentScrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 pb-10 pt-1">
+          <div className="max-w-[650px] mx-auto">{renderContent()}</div>
+        </div>
+      </div>
+
+      {/* Rename PC Modal */}
+      <AnimatePresence>
+        {isRenamePcOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsRenamePcOpen(false)}
+            className="absolute inset-0 bg-black/35 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.14 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[340px] rounded-[14px] bg-white dark:bg-[#2a2b30] border border-black/10 dark:border-white/15 shadow-2xl p-5 space-y-4"
+            >
+              <div>
+                <h3 className="text-[15px] font-semibold">Rename this PC</h3>
+                <p className="text-[12px] text-black/55 dark:text-white/55 mt-0.5">
+                  Enter a new name for this Sodium device.
+                </p>
+              </div>
+              <input
+                autoFocus
+                value={renamePcDraft}
+                onChange={(e) => setRenamePcDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && renamePcDraft.trim()) {
+                    updateOdionState({ deviceName: renamePcDraft.trim() });
+                    setIsRenamePcOpen(false);
+                    showAppToast(`Device renamed to ${renamePcDraft.trim()}`, {
+                      appName: "System Settings",
+                    });
+                  }
+                }}
+                className="w-full h-9 px-3 rounded-[7px] border border-black/15 dark:border-white/20 bg-black/[0.03] dark:bg-white/[0.06] text-[13px] outline-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsRenamePcOpen(false)}
+                  className="h-8 px-3 rounded-[7px] text-[12.5px] font-medium bg-black/[0.06] dark:bg-white/[0.1] cursor-pointer border-0"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!renamePcDraft.trim()) return;
+                    updateOdionState({ deviceName: renamePcDraft.trim() });
+                    setIsRenamePcOpen(false);
+                    showAppToast(`Device renamed to ${renamePcDraft.trim()}`, {
+                      appName: "System Settings",
+                    });
+                  }}
+                  style={{ backgroundColor: activeAccent.hex }}
+                  className="h-8 px-3.5 rounded-[7px] text-[12.5px] font-medium text-white cursor-pointer border-0"
+                >
+                  Save
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

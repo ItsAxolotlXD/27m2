@@ -84,6 +84,9 @@ const FileExplorer = lazyWithRetry(() =>
 const FlowerExplorer = lazyWithRetry(() =>
   import("./screens/FlowerExplorer").then((m) => ({ default: m.FlowerExplorer })),
 );
+const SystemSettings = lazyWithRetry(() =>
+  import("./screens/SystemSettings").then((m) => ({ default: m.SystemSettings })),
+);
 const Calculator = lazyWithRetry(() =>
   import("./screens/Calculator").then((m) => ({ default: m.Calculator })),
 );
@@ -177,6 +180,7 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/sound-memos")) return "Sound Memos";
   if (route.startsWith("/screensight")) return "Screensight";
   if (route.startsWith("/task-manager")) return "Task Monitor";
+  if (route.startsWith("/system-settings")) return "System Settings";
   if (route.startsWith("/project-odion")) return "Preferences";
   if (route.startsWith("/feedback")) return "Feedback";
   if (route.startsWith("/channels")) return "Channels";
@@ -2663,6 +2667,9 @@ export default function App() {
       case "/project-odion":
         return <ProjectOdion navigate={activeNav} routeState={activeState} />;
 
+      case "/system-settings":
+        return <SystemSettings navigate={activeNav} routeState={activeState} />;
+
       case "/task-manager":
         return <TaskManager navigate={activeNav} routeState={activeState} />;
 
@@ -2882,6 +2889,8 @@ export default function App() {
                 currentRoute.startsWith("/sound-memos/") ||
                 currentRoute === "/project-odion" ||
                 currentRoute.startsWith("/project-odion/") ||
+                currentRoute === "/system-settings" ||
+                currentRoute.startsWith("/system-settings/") ||
                 currentRoute === "/task-manager" ||
                 currentRoute.startsWith("/task-manager/"))
                 ? "h-screen overflow-hidden"
@@ -3148,6 +3157,8 @@ export default function App() {
                     currentRoute.startsWith("/file-explorer/") ||
                     currentRoute === "/flower" ||
                     currentRoute.startsWith("/flower/") ||
+                    currentRoute === "/system-settings" ||
+                    currentRoute.startsWith("/system-settings/") ||
                     currentRoute === "/add-widgets" ||
                     currentRoute.startsWith("/add-widgets/")
                       ? "p-0 max-w-none pt-0"

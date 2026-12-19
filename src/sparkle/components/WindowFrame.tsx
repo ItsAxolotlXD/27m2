@@ -28,6 +28,7 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   const base = (route || "/").split(/[?#]/)[0].toLowerCase();
   if (base === "/file-explorer" || base.startsWith("/file-explorer/")) return true;
   if (base === "/flower" || base.startsWith("/flower/")) return true;
+  if (base === "/system-settings" || base.startsWith("/system-settings/")) return true;
   if (base === "/notepad" || base.startsWith("/notepad/")) return true;
   if (
     base === "/notes" ||
@@ -1013,6 +1014,9 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route === "/project-odion" || tab.route.startsWith("/project-odion/");
   const isAddWidgetsRoute = tab.route === "/add-widgets" || tab.route.startsWith("/add-widgets/");
   const isFlowerRoute = tab.route === "/flower" || tab.route.startsWith("/flower/");
+  const isSystemSettingsRoute =
+    tab.route === "/system-settings" || tab.route.startsWith("/system-settings/");
+  const isMacTitlebarlessRoute = isFlowerRoute || isSystemSettingsRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1028,6 +1032,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/file-explorer/") ||
     tab.route === "/flower" ||
     tab.route.startsWith("/flower/") ||
+    isSystemSettingsRoute ||
     isPhotosRoute ||
     isFeedbackRoute ||
     isWeatherRoute ||
@@ -1244,6 +1249,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-window-minimized={effectiveIsMinimized ? "true" : "false"}
         data-window-snapped={effectiveSnappedSide || "none"}
         data-flower-window={isFlowerRoute ? "true" : undefined}
+        data-system-settings-window={isSystemSettingsRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1256,8 +1262,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
             : "shadow-[0_12px_36px_rgba(0,0,0,0.28)]"
         } ${isInteracting ? "select-none" : "transition-[border-radius,box-shadow] duration-200"}`}
       >
-        {/* Titlebarless floating macOS traffic lights for Flower (new) */}
-        {isFlowerRoute ? (
+        {/* Titlebarless floating macOS traffic lights for Flower & System Settings */}
+        {isMacTitlebarlessRoute ? (
           <div className="group/traffic absolute top-[18px] left-[16px] z-[120] flex items-center gap-[8px] select-none">
             <button
               type="button"
@@ -1613,6 +1619,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route.startsWith("/file-explorer/") ||
                   tab.route === "/flower" ||
                   tab.route.startsWith("/flower/") ||
+                  isSystemSettingsRoute ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isFeedbackRoute ||

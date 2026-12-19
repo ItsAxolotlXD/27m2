@@ -193,6 +193,14 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Utilities & Tools",
   },
   {
+    id: "app-system-settings",
+    label: "System Settings",
+    route: "/system-settings",
+    keywords:
+      "system settings macos preferences appearance liquid glass desktop dock displays menu bar wallpaper sound network bluetooth lock screen date time apps accounts accessibility insider about",
+    category: "Utilities & Tools",
+  },
+  {
     id: "app-screensight",
     label: "Screensight",
     route: "/screensight",
