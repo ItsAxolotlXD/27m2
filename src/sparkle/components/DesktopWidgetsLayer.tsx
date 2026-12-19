@@ -251,7 +251,7 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
   if (widgets.length === 0) return null;
 
   const surfaceClass =
-    "liquid-glass-widget-frame bg-white/20 dark:bg-[#1e222b]/20 backdrop-blur-[8px] rounded-[20px] overflow-hidden border-0 shadow-[0_14px_34px_rgba(0,0,0,0.32)] text-[#111827] dark:text-white select-none";
+    "liquid-glass-widget-frame bg-white/30 dark:bg-[#1e222b]/30 backdrop-blur-[4px] rounded-[20px] overflow-hidden border-0 shadow-[0_14px_34px_rgba(0,0,0,0.32)] text-[#111827] dark:text-white select-none";
   const mutedStyle: React.CSSProperties = {
     color: isLightMode ? "rgba(17, 24, 39, 0.65)" : "rgba(255, 255, 255, 0.68)",
   };

@@ -1026,7 +1026,7 @@ export const CalendarWidgetFace: React.FC<{
 
   const surfaceBaseCls = compactDesktop
     ? "h-full flex rounded-[20px] overflow-hidden border-0 bg-transparent relative transition-all"
-    : "liquid-glass-widget-frame rounded-[20px] overflow-hidden border-0 bg-white/20 dark:bg-[#1e222b]/20 backdrop-blur-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
+    : "liquid-glass-widget-frame rounded-[20px] overflow-hidden border-0 bg-white/30 dark:bg-[#1e222b]/30 backdrop-blur-[4px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full flex relative transition-all";
 
   if (size === "small") {
     if (smallStyle === "month") {
@@ -1479,7 +1479,7 @@ const renderWidgetCardSurface = ({
 
   // Translucent macOS-inspired floating widget card surface (no outer outline)
   const cardSurfaceClass =
-    "liquid-glass-widget-frame rounded-[20px] border-0 bg-white/20 dark:bg-[#1e222b]/20 backdrop-blur-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "liquid-glass-widget-frame rounded-[20px] border-0 bg-white/30 dark:bg-[#1e222b]/30 backdrop-blur-[4px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const linkTextStyle: React.CSSProperties = {
     color: isLightMode ? "#0067c0" : "#4cc2ff",
@@ -2571,7 +2571,7 @@ const renderWidgetCardSurface = ({
             key="clock"
             data-widget-size={size}
             data-clock-widget={mode}
-            className="liquid-glass-widget-frame rounded-[20px] border-0 bg-white/20 dark:bg-[#1c1f26]/20 backdrop-blur-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
+            className="liquid-glass-widget-frame rounded-[20px] border-0 bg-white/30 dark:bg-[#1c1f26]/30 backdrop-blur-[4px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] h-full relative p-0 flex items-center justify-center transition-all"
           >
             <button
               type="button"
@@ -3027,7 +3027,7 @@ export const WindowsWidgetsBoard: React.FC<WindowsWidgetsBoardProps> = ({
   };
 
   const cardSurfaceClass =
-    "liquid-glass-widget-frame rounded-[20px] border-0 bg-white/20 dark:bg-[#1e222b]/20 backdrop-blur-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
+    "liquid-glass-widget-frame rounded-[20px] border-0 bg-white/30 dark:bg-[#1e222b]/30 backdrop-blur-[4px] shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)] transition-all";
 
   const boardZoom = isMobileMode ? 0.92 : 0.86;
 

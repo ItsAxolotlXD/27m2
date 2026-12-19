@@ -13769,11 +13769,11 @@ html.liquid-glass .search-box-capsule::after {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.22) 8%,
-    rgba(255, 255, 255, 0.82) 24%,
-    rgba(255, 255, 255, 0.94) 50%,
-    rgba(255, 255, 255, 0.82) 76%,
-    rgba(255, 255, 255, 0.22) 92%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
     rgba(255, 255, 255, 0) 100%
   );
   -webkit-mask:
@@ -13784,7 +13784,7 @@ html.liquid-glass .search-box-capsule::after {
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: 0.72;
+  opacity: 0.56;
   transition: opacity 0.2s ease;
 }
 
@@ -13813,11 +13813,11 @@ html.liquid-glass.light-mode .search-box-capsule::after {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(148, 163, 184, 0.22) 9%,
-    rgba(255, 255, 255, 0.92) 25%,
-    rgba(255, 255, 255, 0.98) 50%,
-    rgba(255, 255, 255, 0.92) 75%,
-    rgba(148, 163, 184, 0.22) 91%,
+    rgba(148, 163, 184, 0.28) 4%,
+    rgba(255, 255, 255, 0.94) 14%,
+    rgba(255, 255, 255, 0.99) 50%,
+    rgba(255, 255, 255, 0.94) 86%,
+    rgba(148, 163, 184, 0.28) 96%,
     rgba(255, 255, 255, 0) 100%
   );
   opacity: 0.8;
@@ -14225,13 +14225,18 @@ html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
    - Widget card outer frames (.liquid-glass-widget-frame)
    - Start / Begin menu outer frame (#windows-start-menu)
    - Search menu outer frame (#windows-taskbar-search-flyout)
-   Never applied to controls inside them.
+   - Menubar search capsule (#topbar-center-pill) & classic taskbar search box (#windows-taskbar-search-box)
+   - Dock outer frame (#windows-taskbar)
+   Never applied to controls inside them or to the menubar itself.
    ============================================================================ */
 
 html.liquid-glass :is(
   #windows-start-menu,
   #windows-taskbar-search-flyout,
-  .liquid-glass-widget-frame
+  .liquid-glass-widget-frame,
+  #topbar-center-pill,
+  #windows-taskbar-search-box,
+  #windows-taskbar
 ):not(.absolute):not(.fixed):not(.sticky) {
   position: relative;
 }
@@ -14239,7 +14244,10 @@ html.liquid-glass :is(
 html.liquid-glass :is(
   #windows-start-menu,
   #windows-taskbar-search-flyout,
-  .liquid-glass-widget-frame
+  .liquid-glass-widget-frame,
+  #topbar-center-pill,
+  #windows-taskbar-search-box,
+  #windows-taskbar
 )::after {
   content: "" !important;
   display: block !important;
@@ -14252,11 +14260,11 @@ html.liquid-glass :is(
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.22) 8%,
-    rgba(255, 255, 255, 0.82) 24%,
-    rgba(255, 255, 255, 0.94) 50%,
-    rgba(255, 255, 255, 0.82) 76%,
-    rgba(255, 255, 255, 0.22) 92%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
     rgba(255, 255, 255, 0) 100%
   );
   -webkit-mask:
@@ -14267,23 +14275,26 @@ html.liquid-glass :is(
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: 0.74 !important;
+  opacity: 0.58 !important;
   transition: opacity 0.2s ease;
 }
 
 html.liquid-glass.light-mode :is(
   #windows-start-menu,
   #windows-taskbar-search-flyout,
-  .liquid-glass-widget-frame
+  .liquid-glass-widget-frame,
+  #topbar-center-pill,
+  #windows-taskbar-search-box,
+  #windows-taskbar
 )::after {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(148, 163, 184, 0.22) 9%,
-    rgba(255, 255, 255, 0.92) 25%,
-    rgba(255, 255, 255, 0.98) 50%,
-    rgba(255, 255, 255, 0.92) 75%,
-    rgba(148, 163, 184, 0.22) 91%,
+    rgba(148, 163, 184, 0.28) 4%,
+    rgba(255, 255, 255, 0.94) 14%,
+    rgba(255, 255, 255, 0.99) 50%,
+    rgba(255, 255, 255, 0.94) 86%,
+    rgba(148, 163, 184, 0.28) 96%,
     rgba(255, 255, 255, 0) 100%
   );
   opacity: 0.82 !important;
@@ -14294,4 +14305,361 @@ html.liquid-glass .liquid-glass-widget-frame .liquid-glass-widget-frame::after {
   content: none !important;
   display: none !important;
   opacity: 0 !important;
+}
+
+/* ============================================================================
+   Liquid Glass Primary Blue Buttons (#0057A2 / #43AAE0 / --ui-accent -> #2170CC)
+   Forces white text and white icons on matching buttons.
+   ============================================================================ */
+
+html.liquid-glass,
+html.liquid-glass.light-mode {
+  --ui-accent: #2170cc;
+  --primary-red: #2170cc;
+  --solid-red: #2170cc;
+  --accent-red: #2170cc;
+  --dark-red: #2170cc;
+  --fluent-accent: #2170cc;
+  --fluent-accent-hover: #2a7cdb;
+  --fluent-accent-active: #1b5fad;
+  --fluent-accent-text: #ffffff;
+}
+
+html.liquid-glass :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .fluent-btn-primary,
+  #btn-top-settings-apply-checkbox,
+  #btn-settings-save,
+  #btn-settings-subpage-save,
+  #btn-changelogs-read,
+  #btn-test-vplay-switch,
+  #btn-welcome-close,
+  #btn-under-construction-close,
+  #btn-devmode-close,
+  #btn-hero-watch-now,
+  #btn-add-stream-submit,
+  .bg-\[\#0057A2\],
+  .bg-\[\#0057a2\],
+  .bg-\[\#43AAE0\],
+  .bg-\[\#43aae0\],
+  [style*="background-color: rgb(0, 87, 162)"],
+  [style*="background-color: rgb(67, 170, 224)"],
+  [style*="background-color: rgb(76, 194, 255)"],
+  [style*="background-color: rgb(0, 103, 184)"],
+  [style*="background-color: rgb(0, 99, 184)"],
+  [style*="background-color: rgb(0, 95, 184)"],
+  [style*="background-color: rgb(0, 103, 192)"],
+  [style*="background-color: rgb(0, 120, 212)"]
+),
+html.liquid-glass:not(.light-mode) :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .dark\:bg-\[\#43AAE0\],
+  .dark\:bg-\[\#43aae0\],
+  .dark\:bg-\[\#4cc2ff\],
+  .dark\:bg-\[\#4CC2FF\],
+  .dark\:\!bg-\[\#4cc2ff\],
+  .dark\:\!bg-\[\#4CC2FF\],
+  .dark\:bg-\[\#60cdff\],
+  .dark\:bg-\[\#60CDFF\],
+  .bg-\[\#4cc2ff\]:not([class*="dark:bg-"]),
+  .bg-\[\#4CC2FF\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067c0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067C0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005fb8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005FB8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078d4\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078D4\]:not([class*="dark:bg-"])
+),
+html.liquid-glass.light-mode :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .bg-\[\#0067b8\],
+  .bg-\[\#0067B8\],
+  .bg-\[\#0067c0\],
+  .bg-\[\#0067C0\],
+  .\!bg-\[\#0067c0\],
+  .\!bg-\[\#0067C0\],
+  .bg-\[\#0063b8\],
+  .bg-\[\#0063B8\],
+  .bg-\[\#005fb8\],
+  .bg-\[\#005FB8\],
+  .bg-\[\#0078d4\],
+  .bg-\[\#0078D4\],
+  .bg-\[\#4cc2ff\],
+  .bg-\[\#4CC2FF\]
+) {
+  background-color: #2170cc !important;
+  color: #ffffff !important;
+}
+
+html.liquid-glass :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .fluent-btn-primary,
+  #btn-top-settings-apply-checkbox,
+  #btn-settings-save,
+  #btn-settings-subpage-save,
+  #btn-changelogs-read,
+  #btn-test-vplay-switch,
+  #btn-welcome-close,
+  #btn-under-construction-close,
+  #btn-devmode-close,
+  #btn-hero-watch-now,
+  #btn-add-stream-submit,
+  .bg-\[\#0057A2\],
+  .bg-\[\#0057a2\],
+  .bg-\[\#43AAE0\],
+  .bg-\[\#43aae0\],
+  [style*="background-color: rgb(0, 87, 162)"],
+  [style*="background-color: rgb(67, 170, 224)"],
+  [style*="background-color: rgb(76, 194, 255)"],
+  [style*="background-color: rgb(0, 103, 184)"],
+  [style*="background-color: rgb(0, 99, 184)"],
+  [style*="background-color: rgb(0, 95, 184)"],
+  [style*="background-color: rgb(0, 103, 192)"],
+  [style*="background-color: rgb(0, 120, 212)"]
+) *,
+html.liquid-glass:not(.light-mode) :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .dark\:bg-\[\#43AAE0\],
+  .dark\:bg-\[\#43aae0\],
+  .dark\:bg-\[\#4cc2ff\],
+  .dark\:bg-\[\#4CC2FF\],
+  .dark\:\!bg-\[\#4cc2ff\],
+  .dark\:\!bg-\[\#4CC2FF\],
+  .dark\:bg-\[\#60cdff\],
+  .dark\:bg-\[\#60CDFF\],
+  .bg-\[\#4cc2ff\]:not([class*="dark:bg-"]),
+  .bg-\[\#4CC2FF\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067c0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067C0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005fb8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005FB8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078d4\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078D4\]:not([class*="dark:bg-"])
+) *,
+html.liquid-glass.light-mode :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .bg-\[\#0067b8\],
+  .bg-\[\#0067B8\],
+  .bg-\[\#0067c0\],
+  .bg-\[\#0067C0\],
+  .\!bg-\[\#0067c0\],
+  .\!bg-\[\#0067C0\],
+  .bg-\[\#0063b8\],
+  .bg-\[\#0063B8\],
+  .bg-\[\#005fb8\],
+  .bg-\[\#005FB8\],
+  .bg-\[\#0078d4\],
+  .bg-\[\#0078D4\],
+  .bg-\[\#4cc2ff\],
+  .bg-\[\#4CC2FF\]
+) * {
+  color: #ffffff !important;
+}
+
+html.liquid-glass :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .fluent-btn-primary,
+  #btn-top-settings-apply-checkbox,
+  #btn-settings-save,
+  #btn-settings-subpage-save,
+  #btn-changelogs-read,
+  #btn-test-vplay-switch,
+  #btn-welcome-close,
+  #btn-under-construction-close,
+  #btn-devmode-close,
+  #btn-hero-watch-now,
+  #btn-add-stream-submit,
+  .bg-\[\#0057A2\],
+  .bg-\[\#0057a2\],
+  .bg-\[\#43AAE0\],
+  .bg-\[\#43aae0\],
+  [style*="background-color: rgb(0, 87, 162)"],
+  [style*="background-color: rgb(67, 170, 224)"],
+  [style*="background-color: rgb(76, 194, 255)"],
+  [style*="background-color: rgb(0, 103, 184)"],
+  [style*="background-color: rgb(0, 99, 184)"],
+  [style*="background-color: rgb(0, 95, 184)"],
+  [style*="background-color: rgb(0, 103, 192)"],
+  [style*="background-color: rgb(0, 120, 212)"]
+):hover,
+html.liquid-glass:not(.light-mode) :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .dark\:bg-\[\#43AAE0\],
+  .dark\:bg-\[\#43aae0\],
+  .dark\:bg-\[\#4cc2ff\],
+  .dark\:bg-\[\#4CC2FF\],
+  .dark\:\!bg-\[\#4cc2ff\],
+  .dark\:\!bg-\[\#4CC2FF\],
+  .dark\:bg-\[\#60cdff\],
+  .dark\:bg-\[\#60CDFF\],
+  .bg-\[\#4cc2ff\]:not([class*="dark:bg-"]),
+  .bg-\[\#4CC2FF\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067c0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067C0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005fb8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005FB8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078d4\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078D4\]:not([class*="dark:bg-"])
+):hover,
+html.liquid-glass.light-mode :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .bg-\[\#0067b8\],
+  .bg-\[\#0067B8\],
+  .bg-\[\#0067c0\],
+  .bg-\[\#0067C0\],
+  .\!bg-\[\#0067c0\],
+  .\!bg-\[\#0067C0\],
+  .bg-\[\#0063b8\],
+  .bg-\[\#0063B8\],
+  .bg-\[\#005fb8\],
+  .bg-\[\#005FB8\],
+  .bg-\[\#0078d4\],
+  .bg-\[\#0078D4\],
+  .bg-\[\#4cc2ff\],
+  .bg-\[\#4CC2FF\]
+):hover {
+  background-color: #2a7cdb !important;
+  color: #ffffff !important;
+}
+
+html.liquid-glass :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .fluent-btn-primary,
+  #btn-top-settings-apply-checkbox,
+  #btn-settings-save,
+  #btn-settings-subpage-save,
+  #btn-changelogs-read,
+  #btn-test-vplay-switch,
+  #btn-welcome-close,
+  #btn-under-construction-close,
+  #btn-devmode-close,
+  #btn-hero-watch-now,
+  #btn-add-stream-submit,
+  .bg-\[\#0057A2\],
+  .bg-\[\#0057a2\],
+  .bg-\[\#43AAE0\],
+  .bg-\[\#43aae0\],
+  [style*="background-color: rgb(0, 87, 162)"],
+  [style*="background-color: rgb(67, 170, 224)"],
+  [style*="background-color: rgb(76, 194, 255)"],
+  [style*="background-color: rgb(0, 103, 184)"],
+  [style*="background-color: rgb(0, 99, 184)"],
+  [style*="background-color: rgb(0, 95, 184)"],
+  [style*="background-color: rgb(0, 103, 192)"],
+  [style*="background-color: rgb(0, 120, 212)"]
+):active,
+html.liquid-glass:not(.light-mode) :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .dark\:bg-\[\#43AAE0\],
+  .dark\:bg-\[\#43aae0\],
+  .dark\:bg-\[\#4cc2ff\],
+  .dark\:bg-\[\#4CC2FF\],
+  .dark\:\!bg-\[\#4cc2ff\],
+  .dark\:\!bg-\[\#4CC2FF\],
+  .dark\:bg-\[\#60cdff\],
+  .dark\:bg-\[\#60CDFF\],
+  .bg-\[\#4cc2ff\]:not([class*="dark:bg-"]),
+  .bg-\[\#4CC2FF\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067c0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0067C0\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063b8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0063B8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005fb8\]:not([class*="dark:bg-"]),
+  .bg-\[\#005FB8\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078d4\]:not([class*="dark:bg-"]),
+  .bg-\[\#0078D4\]:not([class*="dark:bg-"])
+):active,
+html.liquid-glass.light-mode :is(
+  button,
+  [role="button"],
+  a,
+  input[type="submit"],
+  input[type="button"]
+):is(
+  .bg-\[\#0067b8\],
+  .bg-\[\#0067B8\],
+  .bg-\[\#0067c0\],
+  .bg-\[\#0067C0\],
+  .\!bg-\[\#0067c0\],
+  .\!bg-\[\#0067C0\],
+  .bg-\[\#0063b8\],
+  .bg-\[\#0063B8\],
+  .bg-\[\#005fb8\],
+  .bg-\[\#005FB8\],
+  .bg-\[\#0078d4\],
+  .bg-\[\#0078D4\],
+  .bg-\[\#4cc2ff\],
+  .bg-\[\#4CC2FF\]
+):active {
+  background-color: #1b5fad !important;
+  color: #ffffff !important;
 }

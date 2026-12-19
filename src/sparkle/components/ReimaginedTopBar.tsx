@@ -850,7 +850,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
               style={{
                 backgroundColor: isLightMode
                   ? "rgba(255, 255, 255, 0.6)"
-                  : "rgba(15, 17, 22, 0.56)",
+                  : "rgba(255, 255, 255, 0.15)",
               }}
               className="h-[30px] rounded-full p-[2px] flex items-center border-0 outline-none transition-colors"
             >
