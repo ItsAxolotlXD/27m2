@@ -684,12 +684,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-file-explorer",
-        title: "Flow Explorer",
+        title: "Searcher",
         subtitle: "Switch page",
         keywords:
-          "flow explorer file explorer files folders drives documents downloads pictures explorer tep tin thu muc",
+          "searcher flower new flow explorer file explorer files folders drives documents downloads pictures explorer tep tin thu muc",
         type: "page",
-        onSelect: () => navigate("/file-explorer"),
+        onSelect: () => navigate("/flower"),
       },
       {
         id: "page-task-manager",
@@ -718,11 +718,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-project-odion",
-        title: "Preferences",
+        title: "System Preferences",
         subtitle: "Switch page",
-        keywords: "cài đặt hệ thống settings preferences personalization display system",
+        keywords: "cài đặt hệ thống system preferences settings personalization display system",
         type: "page",
-        onSelect: () => navigate("/project-odion"),
+        onSelect: () => navigate("/system-settings"),
       },
       // All Interactive System Settings & Action Toggles (Search & execute right on Search UI)
       {
@@ -2241,8 +2241,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                           return "Search Screenbox";
                         if (currentRoute.startsWith("/craftmine")) return "Search Craftmine";
                         if (currentRoute.startsWith("/photopea")) return "Search Photopea";
-                        if (currentRoute.startsWith("/file-explorer"))
-                          return "Search Flow Explorer";
+                        if (
+                          currentRoute.startsWith("/file-explorer") ||
+                          currentRoute.startsWith("/flower") ||
+                          currentRoute.startsWith("/searcher")
+                        )
+                          return "Search Searcher";
                         if (currentRoute.startsWith("/notepad")) return "Search Notes";
                         if (currentRoute.startsWith("/task-manager")) return "Search Task Monitor";
                         if (currentRoute.startsWith("/html-writer"))
@@ -2454,8 +2458,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                                 appId: "app-screensight",
                               },
                               "page-file-explorer": {
-                                route: "/file-explorer",
-                                appId: "app-file-explorer",
+                                route: "/flower",
+                                appId: "app-flower",
                               },
                               "page-notepad": { route: "/notepad", appId: "app-notepad" },
                               "page-html-writer": {
@@ -2463,8 +2467,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                                 appId: "app-html-writer",
                               },
                               "page-project-odion": {
-                                route: "/project-odion",
-                                appId: "app-project-odion",
+                                route: "/system-settings",
+                                appId: "app-system-settings",
                               },
                               "trending-craftmine": { route: "/craftmine", appId: "app-craftmine" },
                               "trending-memories": { route: "/photos", appId: "app-photos" },
@@ -2880,7 +2884,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ? "bg-black/10 dark:bg-white/15"
                 : "hover:bg-black/5 dark:hover:bg-white/10"
             }`}
-            aria-label="Preferences"
+            aria-label="System Preferences"
           >
             <FluentSettingsIcon
               className={`w-5 h-5 shrink-0 text-[#111827] dark:text-white transition-opacity duration-200 ${

@@ -22,8 +22,10 @@ import {
   MoreHorizontal,
   PanelLeft,
   Pencil,
+  Plus,
   RotateCcw,
   Search,
+  SearchSparkle,
   Share2,
   Tag,
   Trash2,
@@ -41,6 +43,7 @@ import {
 import { START_APPS } from "../data/startApps";
 import { START_APP_ICONS } from "../components/StartAppIcons";
 import { useSettings } from "../hooks/useSettings";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import { showAppToast } from "../utils/toast";
 import {
   dispatchOpenInPhotos,
@@ -50,12 +53,23 @@ import {
   isSlateboardAssociatedFile,
 } from "../utils/fileAssociations";
 import {
+  createDesktopFolder,
+  DESKTOP_ICONS_UPDATED_EVENT,
   emptyRecycleTrash,
+  findNearestFreeGridCell,
+  getGridBounds,
+  gridCellToPixel,
+  loadAutoArrange,
+  loadDesktopIcons,
   loadRecycleTrash,
+  moveDesktopIconToTrash,
   permanentlyDeleteTrashItem,
   RECYCLE_TRASH_UPDATED_EVENT,
+  renameDesktopIcon,
   restoreAllRecycleTrash,
   restoreFromRecycleTrash,
+  saveDesktopIcons,
+  type DesktopIconItem,
   type RecycleTrashItem,
 } from "../services/desktopStore";
 import {
@@ -112,8 +126,11 @@ interface FlowerEntry {
   textContent?: string;
   targetRoute?: string;
   targetDirId?: string;
-  linkedSource?: "custom" | "gallery" | "notes" | "html-writer" | "notepad" | "system" | "flower";
+  linkedSource?:
+    "custom" | "gallery" | "notes" | "html-writer" | "notepad" | "system" | "flower" | "desktop";
   appId?: string;
+  desktopIconId?: string;
+  desktopIconKind?: DesktopIconItem["kind"];
   previewPreset?:
     | "cat-poster"
     | "all-bodies"
@@ -303,16 +320,7 @@ const FLOWER_DIRECTORIES: Record<string, FlowerDirectoryMeta> = {
 
 const BASE_TIME = new Date("2026-11-04T15:12:00").getTime();
 
-const DEFAULT_TAGS: Record<string, FlowerTagId[]> = {
-  "flw-doc-all-bodies": ["blue"],
-  "flw-doc-pictures-folder": ["green"],
-  "flw-doc-briefing": ["green"],
-  "flw-doc-ceramic-peaks": ["yellow"],
-  "flw-doc-editing-checklist": ["red"],
-  "flw-doc-korean-diner": ["orange"],
-  "sys-doc-ui-trends": ["blue"],
-  "sys-doc-reports-july": ["green"],
-};
+const DEFAULT_TAGS: Record<string, FlowerTagId[]> = {};
 
 const SEEDED_FLOWER_ENTRIES: FlowerEntry[] = [
   // Rich macOS-style Documents items (matching reference screenshot)
@@ -652,33 +660,33 @@ const SEEDED_FLOWER_ENTRIES: FlowerEntry[] = [
     locationLabel: "Desktop",
     pathLabel: "Desktop/Welcome to Build 27001.txt",
     textContent:
-      "Sodium OS — Insider Preview Build 27001\n\nIncludes:\n- Flower (new) Liquid Glass File Browser\n- Flow Explorer\n- Preferences & Quick Controls",
+      "Sodium OS — Insider Preview Build 27001\n\nIncludes:\n- Searcher Liquid Glass File Browser\n- System Preferences & Quick Controls",
     linkedSource: "flower",
   },
   {
     id: "flw-desk-prefs",
     parentId: "dir-desktop",
-    name: "Preferences",
+    name: "System Preferences",
     kind: "app",
     sizeBytes: 128000,
     modifiedAt: BASE_TIME - 1000 * 60 * 120,
     locationLabel: "Desktop",
-    pathLabel: "Desktop/Preferences",
-    targetRoute: "/project-odion",
-    appId: "app-project-odion",
+    pathLabel: "Desktop/System Preferences",
+    targetRoute: "/system-settings",
+    appId: "app-system-settings",
     linkedSource: "flower",
   },
   {
     id: "flw-desk-flow",
     parentId: "dir-desktop",
-    name: "Flow Explorer",
+    name: "Searcher",
     kind: "app",
     sizeBytes: 196000,
     modifiedAt: BASE_TIME - 1000 * 60 * 150,
     locationLabel: "Desktop",
-    pathLabel: "Desktop/Flow Explorer",
-    targetRoute: "/file-explorer",
-    appId: "app-file-explorer",
+    pathLabel: "Desktop/Searcher",
+    targetRoute: "/flower",
+    appId: "app-flower",
     linkedSource: "flower",
   },
 
@@ -891,6 +899,244 @@ const SEEDED_FLOWER_ENTRIES: FlowerEntry[] = [
   },
 ];
 
+const LOCAL_DISK_ROOT_ENTRIES: FlowerEntry[] = [
+  {
+    id: "flw-pc-apps",
+    parentId: "dir-this-pc",
+    name: "Applications",
+    kind: "folder",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Sodium",
+    pathLabel: "Sodium/Applications",
+    targetDirId: "dir-applications",
+    linkedSource: "system",
+  },
+  {
+    id: "flw-pc-desktop",
+    parentId: "dir-this-pc",
+    name: "Desktop",
+    kind: "folder",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Sodium",
+    pathLabel: "Sodium/Desktop",
+    targetDirId: "dir-desktop",
+    linkedSource: "system",
+  },
+  {
+    id: "flw-pc-docs",
+    parentId: "dir-this-pc",
+    name: "Documents",
+    kind: "folder",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Sodium",
+    pathLabel: "Sodium/Documents",
+    targetDirId: "dir-documents",
+    linkedSource: "system",
+  },
+  {
+    id: "flw-pc-dl",
+    parentId: "dir-this-pc",
+    name: "Downloads",
+    kind: "folder",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Sodium",
+    pathLabel: "Sodium/Downloads",
+    targetDirId: "dir-downloads",
+    linkedSource: "system",
+  },
+  {
+    id: "flw-pc-pics",
+    parentId: "dir-this-pc",
+    name: "Pictures",
+    kind: "folder",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Sodium",
+    pathLabel: "Sodium/Pictures",
+    targetDirId: "dir-pictures",
+    linkedSource: "system",
+  },
+];
+
+const EXCLUDED_APP_IDS = new Set(["app-channels", "app-favorites", "app-notes", "app-search"]);
+
+function buildApplicationEntries(): FlowerEntry[] {
+  return START_APPS.filter(
+    (app) => !app.legacyHidden && !app.devOnly && !EXCLUDED_APP_IDS.has(app.id),
+  ).map((app) => ({
+    id: `flw-app-${app.id}`,
+    parentId: "dir-applications",
+    name: app.label,
+    kind: "app",
+    modifiedAt: BASE_TIME - 1000 * 60 * 60,
+    locationLabel: "Applications",
+    pathLabel: `Applications/${app.label}`,
+    targetRoute: app.route,
+    appId: app.id,
+    linkedSource: "system",
+  }));
+}
+
+function inferKindFromFileMeta(
+  name: string,
+  mimeType?: string,
+  fileExtension?: string,
+): FlowerItemKind {
+  const ext = (fileExtension || getFileExtension(name) || "").toLowerCase();
+  const mime = (mimeType || "").toLowerCase();
+  if (mime.startsWith("image/") || isPhotosAssociatedFile(name, ext)) return "image";
+  if (mime.startsWith("video/") || ["mp4", "mov", "webm", "mkv"].includes(ext)) return "video";
+  if (mime.startsWith("audio/") || ["mp3", "wav", "m4a", "flac", "ogg"].includes(ext))
+    return "audio";
+  if (ext === "pdf" || mime === "application/pdf") return "pdf";
+  if (["doc", "docx"].includes(ext)) return "word";
+  if (["xls", "xlsx", "csv"].includes(ext)) return "excel";
+  if (["ppt", "pptx"].includes(ext)) return "ppt";
+  if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) return "archive";
+  if (ext === "html" || ext === "htm") return "html";
+  if (["js", "ts", "tsx", "jsx", "css", "json", "py"].includes(ext)) return "code";
+  if (["txt", "md", "log"].includes(ext) || mime.startsWith("text/")) return "text";
+  return "document";
+}
+
+function mapDesktopIconToFlowerEntry(icon: DesktopIconItem): FlowerEntry {
+  const entryId = icon.explorerEntryId || icon.id;
+  if (icon.kind === "system-computer") {
+    return {
+      id: entryId,
+      parentId: "dir-desktop",
+      name: icon.name,
+      kind: "folder",
+      modifiedAt: icon.modifiedAt,
+      locationLabel: "Desktop",
+      pathLabel: `Desktop/${icon.name}`,
+      targetDirId: "dir-this-pc",
+      linkedSource: "desktop",
+      desktopIconId: icon.id,
+      desktopIconKind: icon.kind,
+    };
+  }
+  if (icon.kind === "system-recycle-trash") {
+    return {
+      id: entryId,
+      parentId: "dir-desktop",
+      name: icon.name,
+      kind: "folder",
+      modifiedAt: icon.modifiedAt,
+      locationLabel: "Desktop",
+      pathLabel: `Desktop/${icon.name}`,
+      targetDirId: "dir-recycle-trash",
+      linkedSource: "desktop",
+      desktopIconId: icon.id,
+      desktopIconKind: icon.kind,
+    };
+  }
+  if (icon.kind === "folder") {
+    return {
+      id: entryId,
+      parentId: "dir-desktop",
+      name: icon.name,
+      kind: "folder",
+      modifiedAt: icon.modifiedAt,
+      locationLabel: "Desktop",
+      pathLabel: `Desktop/${icon.name}`,
+      targetDirId: icon.targetDirId || entryId,
+      linkedSource: "desktop",
+      desktopIconId: icon.id,
+      desktopIconKind: icon.kind,
+    };
+  }
+  if (icon.kind === "app" || icon.kind === "channel" || icon.kind === "setting") {
+    return {
+      id: entryId,
+      parentId: "dir-desktop",
+      name: icon.name,
+      kind: "app",
+      modifiedAt: icon.modifiedAt,
+      locationLabel: "Desktop",
+      pathLabel: `Desktop/${icon.name}`,
+      targetRoute: icon.route,
+      appId: icon.appId,
+      thumbnailUrl: icon.logo || icon.thumbnailUrl,
+      linkedSource: "desktop",
+      desktopIconId: icon.id,
+      desktopIconKind: icon.kind,
+    };
+  }
+  if (icon.kind === "note") {
+    return {
+      id: entryId,
+      parentId: "dir-desktop",
+      name: icon.name,
+      kind: "note",
+      sizeBytes: icon.sizeBytes,
+      modifiedAt: icon.modifiedAt,
+      locationLabel: "Desktop",
+      pathLabel: `Desktop/${icon.name}`,
+      textContent: icon.textContent,
+      targetRoute: icon.route,
+      linkedSource: "desktop",
+      desktopIconId: icon.id,
+      desktopIconKind: icon.kind,
+    };
+  }
+  const inferredKind =
+    icon.fileKind &&
+    [
+      "image",
+      "video",
+      "audio",
+      "document",
+      "word",
+      "excel",
+      "ppt",
+      "pdf",
+      "html",
+      "note",
+      "text",
+      "code",
+      "archive",
+      "file",
+    ].includes(icon.fileKind)
+      ? (icon.fileKind as FlowerItemKind)
+      : inferKindFromFileMeta(icon.name, icon.mimeType, icon.fileExtension);
+  return {
+    id: entryId,
+    parentId: "dir-desktop",
+    name: icon.name,
+    kind: inferredKind,
+    sizeBytes: icon.sizeBytes,
+    modifiedAt: icon.modifiedAt,
+    locationLabel: "Desktop",
+    pathLabel: `Desktop/${icon.name}`,
+    thumbnailUrl: icon.thumbnailUrl,
+    mediaUrl: icon.mediaUrl,
+    mimeType: icon.mimeType,
+    fileExtension: icon.fileExtension,
+    textContent: icon.textContent,
+    linkedSource: "desktop",
+    desktopIconId: icon.id,
+    desktopIconKind: icon.kind,
+  };
+}
+
+function isEditableEntry(entry: FlowerEntry): boolean {
+  if (entry.linkedSource === "custom") return true;
+  if (
+    entry.linkedSource === "desktop" &&
+    entry.desktopIconKind !== "system-computer" &&
+    entry.desktopIconKind !== "system-recycle-trash"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isProtectedSystemEntry(entry: FlowerEntry): boolean {
+  return (
+    entry.desktopIconKind === "system-computer" || entry.desktopIconKind === "system-recycle-trash"
+  );
+}
+
 function formatBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null) return "—";
   if (bytes === 0) return "0 B";
@@ -1096,6 +1342,26 @@ const FlowerPreviewGraphic: React.FC<{
   size?: "lg" | "sm";
   folderColorId?: FolderColorId;
 }> = ({ entry, size = "lg", folderColorId = "blue" }) => {
+  if (entry.desktopIconKind === "system-computer") {
+    return size === "lg" ? (
+      <div className="w-[62px] h-[62px] rounded-[14px] bg-gradient-to-br from-[#38bdf8] via-[#0284c7] to-[#1e3a8a] flex items-center justify-center shadow-[0_4px_12px_rgba(2,132,199,0.28)]">
+        <Monitor className="w-8 h-8 text-white" />
+      </div>
+    ) : (
+      <Monitor className="w-4 h-4 text-[#007aff] shrink-0" />
+    );
+  }
+
+  if (entry.desktopIconKind === "system-recycle-trash") {
+    return size === "lg" ? (
+      <div className="w-[62px] h-[62px] rounded-[14px] bg-gradient-to-br from-[#f1f5f9] to-[#cbd5e1] dark:from-[#475569] dark:to-[#1e293b] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.16)] border border-black/[0.06] dark:border-white/10">
+        <Trash2 className="w-8 h-8 text-[#475569] dark:text-[#e2e8f0]" />
+      </div>
+    ) : (
+      <Trash2 className="w-4 h-4 text-black/60 dark:text-white/70 shrink-0" />
+    );
+  }
+
   if (entry.kind === "folder") {
     return <MacFolderGraphic size={size} colorId={folderColorId} />;
   }
@@ -1511,6 +1777,9 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [customEntries, setCustomEntries] = useState<FlowerEntry[]>(loadCustomFsEntries);
+  const [desktopIcons, setDesktopIcons] = useState<DesktopIconItem[]>(() =>
+    typeof window !== "undefined" ? loadDesktopIcons() : [],
+  );
   const [tagsMap, setTagsMap] = useState<Record<string, FlowerTagId[]>>(loadFlowerTags);
   const [trashedIds, setTrashedIds] = useState<string[]>([]);
   const [trashItems, setTrashItems] = useState<RecycleTrashItem[]>(() =>
@@ -1536,16 +1805,41 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   } | null>(null);
 
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const fileImportInputRef = useRef<HTMLInputElement>(null);
+  const { scrollRef: mainScrollRef, innerRef: mainBounceRef } = useRubberBandBounce<
+    HTMLDivElement,
+    HTMLDivElement
+  >(undefined, {
+    maxOffset: 38,
+    disabled: settings.reduceAllMotion,
+  });
+  const { scrollRef: sidebarScrollRef, innerRef: sidebarBounceRef } = useRubberBandBounce<
+    HTMLDivElement,
+    HTMLDivElement
+  >(undefined, {
+    maxOffset: 30,
+    disabled: settings.reduceAllMotion,
+  });
 
-  // Sync custom FS entries from Flow Explorer / Slateboard
+  // Sync custom FS entries, Desktop icons, and Trash across OS
   useEffect(() => {
     const syncFs = () => setCustomEntries(loadCustomFsEntries());
+    const syncDesktop = () => setDesktopIcons(loadDesktopIcons());
     const syncTrash = () => setTrashItems(loadRecycleTrash());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "sodium_desktop_icons_v1") syncDesktop();
+      if (e.key === CUSTOM_FS_STORAGE_KEY) syncFs();
+      if (e.key === "sodium_recycle_trash_v1") syncTrash();
+    };
     window.addEventListener("sparkle:file-explorer-fs-updated", syncFs);
+    window.addEventListener(DESKTOP_ICONS_UPDATED_EVENT, syncDesktop);
     window.addEventListener(RECYCLE_TRASH_UPDATED_EVENT, syncTrash);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("sparkle:file-explorer-fs-updated", syncFs);
+      window.removeEventListener(DESKTOP_ICONS_UPDATED_EVENT, syncDesktop);
       window.removeEventListener(RECYCLE_TRASH_UPDATED_EVENT, syncTrash);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -1577,37 +1871,32 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
     return () => window.removeEventListener("mousedown", onDown);
   }, []);
 
-  // Combined live filesystem (Seeded macOS-style Documents + user's Flow Explorer entries + live Apps)
-  const appEntries = useMemo<FlowerEntry[]>(() => {
-    const EXCLUDED_APP_IDS = new Set(["app-channels", "app-favorites", "app-notes", "app-search"]);
-    return START_APPS.filter(
-      (a) => !a.legacyHidden && !a.devOnly && !EXCLUDED_APP_IDS.has(a.id),
-    ).map((app, i) => ({
-      id: `flw-app-${app.id}`,
-      parentId: "dir-applications",
-      name: app.label,
-      kind: "app",
-      sizeBytes: 18_400_000 + i * 3_100_000,
-      modifiedAt: BASE_TIME - i * 1000 * 60 * 90,
-      locationLabel: "Applications",
-      pathLabel: `Applications/${app.label}`,
-      targetRoute: app.route,
-      appId: app.id,
-      linkedSource: "flower",
-    }));
-  }, []);
+  const applicationEntries = useMemo<FlowerEntry[]>(() => buildApplicationEntries(), []);
+  const desktopEntries = useMemo<FlowerEntry[]>(
+    () => desktopIcons.map(mapDesktopIconToFlowerEntry),
+    [desktopIcons],
+  );
 
+  // Local Disk + Applications stay populated, Desktop mirrors screen icons, other user folders stay empty
   const allEntries = useMemo<FlowerEntry[]>(() => {
     const seenIds = new Set<string>();
     const combined: FlowerEntry[] = [];
-    for (const item of [...SEEDED_FLOWER_ENTRIES, ...appEntries, ...customEntries]) {
-      if (trashedIds.includes(item.id)) continue;
-      if (seenIds.has(item.id)) continue;
-      seenIds.add(item.id);
-      combined.push(item);
+    const sources: FlowerEntry[][] = [
+      LOCAL_DISK_ROOT_ENTRIES,
+      applicationEntries,
+      desktopEntries,
+      customEntries.filter((item) => item.parentId !== "dir-desktop"),
+    ];
+    for (const list of sources) {
+      for (const item of list) {
+        if (trashedIds.includes(item.id)) continue;
+        if (seenIds.has(item.id)) continue;
+        seenIds.add(item.id);
+        combined.push(item);
+      }
     }
     return combined;
-  }, [appEntries, customEntries, trashedIds]);
+  }, [applicationEntries, desktopEntries, customEntries, trashedIds]);
 
   const navigateToDir = useCallback(
     (dirId: string) => {
@@ -1684,7 +1973,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
       list = allEntries.filter((e) => (tagsMap[e.id] || []).includes(activeTagFilter));
     } else if (currentDirId === "dir-recents") {
       list = allEntries
-        .filter((e) => e.kind !== "folder" && e.kind !== "app")
+        .filter((e) => e.kind !== "folder" && e.kind !== "app" && !isProtectedSystemEntry(e))
         .sort((a, b) => b.modifiedAt - a.modifiedAt)
         .slice(0, 24);
     } else if (currentDirId === "dir-recycle-trash") {
@@ -1714,19 +2003,36 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
         pathSegments: [{ id: currentDirId, label: meta.label }],
       };
     }
-    return (
-      FLOWER_DIRECTORIES[currentDirId] || {
-        id: currentDirId,
-        name: "Documents",
-        subtitle: "Local",
-        parentId: "dir-this-pc",
-        pathSegments: [
-          { id: "dir-this-pc", label: "Sodium" },
-          { id: "dir-documents", label: "Documents" },
-        ],
-      }
+    if (FLOWER_DIRECTORIES[currentDirId]) {
+      return FLOWER_DIRECTORIES[currentDirId];
+    }
+    const dirEntry = allEntries.find(
+      (e) => e.kind === "folder" && (e.targetDirId === currentDirId || e.id === currentDirId),
     );
-  }, [currentDirId, activeTagFilter]);
+    if (dirEntry) {
+      const parentMeta = FLOWER_DIRECTORIES[dirEntry.parentId];
+      const baseSegments = parentMeta
+        ? [...parentMeta.pathSegments]
+        : [{ id: "dir-this-pc", label: "Sodium" }];
+      return {
+        id: currentDirId,
+        name: dirEntry.name,
+        subtitle: dirEntry.locationLabel,
+        parentId: dirEntry.parentId,
+        pathSegments: [...baseSegments, { id: currentDirId, label: dirEntry.name }],
+      };
+    }
+    return {
+      id: currentDirId,
+      name: "Documents",
+      subtitle: "Local",
+      parentId: "dir-this-pc",
+      pathSegments: [
+        { id: "dir-this-pc", label: "Sodium" },
+        { id: "dir-documents", label: "Documents" },
+      ],
+    };
+  }, [currentDirId, activeTagFilter, allEntries]);
 
   const getItemTags = useCallback((id: string): FlowerTagId[] => tagsMap[id] || [], [tagsMap]);
 
@@ -1802,15 +2108,39 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   );
 
   const handleCreateFolder = useCallback(() => {
+    const targetParent =
+      activeTagFilter ||
+      currentDirId === "dir-recents" ||
+      currentDirId === "dir-airdrop" ||
+      currentDirId === "dir-recycle-trash" ||
+      currentDirId === "dir-applications" ||
+      currentDirId === "dir-this-pc"
+        ? "dir-documents"
+        : currentDirId;
+
+    if (targetParent === "dir-desktop") {
+      const { icons, created } = createDesktopFolder("untitled folder");
+      setDesktopIcons(icons);
+      setCustomEntries(loadCustomFsEntries());
+      const createdEntryId = created.explorerEntryId || created.id;
+      setSelectedId(createdEntryId);
+      setRenamingId(createdEntryId);
+      setRenameDraft(created.name);
+      setMoreMenuOpen(false);
+      showAppToast("Created new folder on Desktop", { appName: "Searcher" });
+      return;
+    }
+
     const dirId = `flw-dir-${Date.now()}`;
+    const targetName = FLOWER_DIRECTORIES[targetParent]?.name || currentDirMeta.name;
     const newFolder: FlowerEntry = {
       id: dirId,
-      parentId: activeTagFilter || currentDirId === "dir-recents" ? "dir-documents" : currentDirId,
+      parentId: targetParent,
       name: "untitled folder",
       kind: "folder",
       modifiedAt: Date.now(),
-      locationLabel: currentDirMeta.name,
-      pathLabel: `${currentDirMeta.name}/untitled folder`,
+      locationLabel: targetName,
+      pathLabel: `${targetName}/untitled folder`,
       targetDirId: dirId,
       linkedSource: "custom",
     };
@@ -1821,27 +2151,213 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
     setRenamingId(dirId);
     setRenameDraft("untitled folder");
     setMoreMenuOpen(false);
-    showAppToast("Created new folder", { appName: "Flower" });
+    showAppToast("Created new folder", { appName: "Searcher" });
   }, [activeTagFilter, currentDirId, currentDirMeta.name, customEntries]);
+
+  const handleImportDeviceFiles = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (files.length === 0) return;
+
+      const targetDirId =
+        activeTagFilter ||
+        currentDirId === "dir-recents" ||
+        currentDirId === "dir-airdrop" ||
+        currentDirId === "dir-recycle-trash" ||
+        currentDirId === "dir-applications" ||
+        currentDirId === "dir-this-pc"
+          ? "dir-documents"
+          : currentDirId;
+      const targetDirName = FLOWER_DIRECTORIES[targetDirId]?.name || currentDirMeta.name;
+
+      const imported: FlowerEntry[] = await Promise.all(
+        files.map(
+          (file, idx) =>
+            new Promise<FlowerEntry>((resolve) => {
+              const ext = getFileExtension(file.name, undefined);
+              const mime = file.type || "";
+              let kind: FlowerItemKind = "document";
+              if (mime.startsWith("image/") || isPhotosAssociatedFile(file.name, ext)) {
+                kind = "image";
+              } else if (mime.startsWith("video/") || ["mp4", "mov", "webm", "mkv"].includes(ext)) {
+                kind = "video";
+              } else if (
+                mime.startsWith("audio/") ||
+                ["mp3", "wav", "m4a", "flac", "ogg"].includes(ext)
+              ) {
+                kind = "audio";
+              } else if (ext === "pdf" || mime === "application/pdf") {
+                kind = "pdf";
+              } else if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) {
+                kind = "archive";
+              } else if (["js", "ts", "tsx", "jsx", "css", "html", "json", "py"].includes(ext)) {
+                kind = "code";
+              }
+
+              const baseEntry: FlowerEntry = {
+                id: `flw-imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                parentId: targetDirId,
+                name: file.name,
+                kind,
+                sizeBytes: file.size,
+                modifiedAt: file.lastModified || Date.now(),
+                locationLabel: targetDirName,
+                pathLabel: `${targetDirName}/${file.name}`,
+                fileExtension: ext || undefined,
+                mimeType: mime || undefined,
+                linkedSource: "custom",
+              };
+
+              if (kind === "image" && file.size <= 3 * 1024 * 1024) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const dataUrl = typeof reader.result === "string" ? reader.result : undefined;
+                  resolve({ ...baseEntry, mediaUrl: dataUrl, thumbnailUrl: dataUrl });
+                };
+                reader.onerror = () => resolve(baseEntry);
+                reader.readAsDataURL(file);
+                return;
+              }
+
+              if (
+                (kind === "document" || kind === "code" || mime.startsWith("text/")) &&
+                file.size <= 256 * 1024
+              ) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const textContent = typeof reader.result === "string" ? reader.result : undefined;
+                  resolve({ ...baseEntry, textContent });
+                };
+                reader.onerror = () => resolve(baseEntry);
+                reader.readAsText(file);
+                return;
+              }
+
+              try {
+                const objectUrl = URL.createObjectURL(file);
+                resolve({ ...baseEntry, mediaUrl: objectUrl });
+              } catch {
+                resolve(baseEntry);
+              }
+            }),
+        ),
+      );
+
+      if (targetDirId === "dir-desktop") {
+        const currentIcons = loadDesktopIcons();
+        const wsW = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const wsH = typeof window !== "undefined" ? Math.max(400, window.innerHeight - 64) : 720;
+        const { cols, rows } = getGridBounds(wsW, wsH, "medium");
+        const occupied = new Set(currentIcons.map((ic) => `${ic.gridCol}:${ic.gridRow}`));
+        const autoArrange = loadAutoArrange();
+        const addedIcons: DesktopIconItem[] = imported.map((item, idx) => {
+          const cell = findNearestFreeGridCell(occupied, 0, autoArrange ? 0 : idx, cols, rows);
+          occupied.add(`${cell.col}:${cell.row}`);
+          const pos = gridCellToPixel(cell.col, cell.row, "medium", wsW);
+          return {
+            id: `desk-imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            kind: "file",
+            name: item.name,
+            explorerEntryId: item.id,
+            gridCol: cell.col,
+            gridRow: cell.row,
+            freeX: pos.x,
+            freeY: pos.y,
+            fileKind: item.kind,
+            fileExtension: item.fileExtension,
+            mimeType: item.mimeType,
+            sizeBytes: item.sizeBytes,
+            modifiedAt: item.modifiedAt,
+            mediaUrl: item.mediaUrl,
+            thumbnailUrl: item.thumbnailUrl,
+            textContent: item.textContent,
+            linkedSource: "custom",
+          };
+        });
+        const nextIcons = [...currentIcons, ...addedIcons];
+        saveDesktopIcons(nextIcons);
+        setDesktopIcons(nextIcons);
+      }
+
+      const next = [...customEntries, ...imported];
+      setCustomEntries(next);
+      saveCustomFsEntries(next);
+      if (imported.length > 0) {
+        setSelectedId(imported[imported.length - 1].id);
+        if (currentDirId !== targetDirId) {
+          navigateToDir(targetDirId);
+        }
+      }
+      showAppToast(
+        imported.length === 1
+          ? `Imported "${imported[0].name}"`
+          : `Imported ${imported.length} files`,
+        { appName: "Searcher" },
+      );
+    },
+    [activeTagFilter, currentDirId, currentDirMeta.name, customEntries, navigateToDir],
+  );
 
   const handleCommitRename = useCallback(
     (id: string) => {
       const trimmed = renameDraft.trim();
       setRenamingId(null);
       if (!trimmed) return;
+      const matchingDesktopIcon = desktopIcons.find(
+        (ic) => ic.id === id || ic.explorerEntryId === id,
+      );
+      if (matchingDesktopIcon) {
+        if (
+          matchingDesktopIcon.kind === "system-computer" ||
+          matchingDesktopIcon.kind === "system-recycle-trash"
+        ) {
+          return;
+        }
+        const nextIcons = renameDesktopIcon(matchingDesktopIcon.id, trimmed);
+        setDesktopIcons(nextIcons);
+        setCustomEntries(loadCustomFsEntries());
+        showAppToast(`Renamed to "${trimmed}"`, { appName: "Searcher" });
+        return;
+      }
       const inCustom = customEntries.some((e) => e.id === id);
       if (inCustom) {
         const next = customEntries.map((e) => (e.id === id ? { ...e, name: trimmed } : e));
         setCustomEntries(next);
         saveCustomFsEntries(next);
-        showAppToast(`Renamed to "${trimmed}"`, { appName: "Flower" });
+        showAppToast(`Renamed to "${trimmed}"`, { appName: "Searcher" });
       }
     },
-    [customEntries, renameDraft],
+    [customEntries, desktopIcons, renameDraft],
   );
 
   const handleMoveToTrash = useCallback(
     (entry: FlowerEntry) => {
+      if (isProtectedSystemEntry(entry)) {
+        showAppToast("System icons cannot be moved to Trash", { appName: "Searcher" });
+        return;
+      }
+      const matchingDesktopIcon = desktopIcons.find(
+        (ic) =>
+          (entry.desktopIconId && ic.id === entry.desktopIconId) ||
+          ic.id === entry.id ||
+          ic.explorerEntryId === entry.id,
+      );
+      if (matchingDesktopIcon) {
+        const res = moveDesktopIconToTrash(matchingDesktopIcon.id);
+        setDesktopIcons(res.icons);
+        setTrashItems(res.trash);
+        const filteredCustom = customEntries.filter(
+          (e) => e.id !== entry.id && e.id !== matchingDesktopIcon.explorerEntryId,
+        );
+        if (filteredCustom.length !== customEntries.length) {
+          setCustomEntries(filteredCustom);
+          saveCustomFsEntries(filteredCustom);
+        }
+        setSelectedId(null);
+        showAppToast(`Moved "${entry.name}" to Trash`, { appName: "Searcher" });
+        return;
+      }
       if (entry.linkedSource === "custom") {
         const next = customEntries.filter((e) => e.id !== entry.id);
         setCustomEntries(next);
@@ -1850,31 +2366,111 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
         setTrashedIds((prev) => [...prev, entry.id]);
       }
       setSelectedId(null);
-      showAppToast(`Moved "${entry.name}" to Trash`, { appName: "Flower" });
+      showAppToast(`Moved "${entry.name}" to Trash`, { appName: "Searcher" });
     },
-    [customEntries],
+    [customEntries, desktopIcons],
   );
 
   const handleDuplicate = useCallback(
     (entry: FlowerEntry) => {
-      const copyId = `flw-copy-${Date.now()}`;
+      if (isProtectedSystemEntry(entry)) {
+        showAppToast("System icons cannot be duplicated", { appName: "Searcher" });
+        return;
+      }
+      const stamp = Date.now();
+      const copyId = `flw-copy-${stamp}`;
       const dotIdx = entry.name.lastIndexOf(".");
       const nextName =
         dotIdx > 0
           ? `${entry.name.slice(0, dotIdx)} copy${entry.name.slice(dotIdx)}`
           : `${entry.name} copy`;
+
+      if (entry.parentId === "dir-desktop") {
+        const currentIcons = loadDesktopIcons();
+        const sourceIcon = currentIcons.find(
+          (ic) =>
+            (entry.desktopIconId && ic.id === entry.desktopIconId) ||
+            ic.id === entry.id ||
+            ic.explorerEntryId === entry.id,
+        );
+        const wsW = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const wsH = typeof window !== "undefined" ? Math.max(400, window.innerHeight - 64) : 720;
+        const { cols, rows } = getGridBounds(wsW, wsH, "medium");
+        const occupied = new Set(currentIcons.map((ic) => `${ic.gridCol}:${ic.gridRow}`));
+        const cell = findNearestFreeGridCell(
+          occupied,
+          sourceIcon?.gridCol ?? 0,
+          sourceIcon?.gridRow ?? 0,
+          cols,
+          rows,
+        );
+        const pos = gridCellToPixel(cell.col, cell.row, "medium", wsW);
+        const newIcon: DesktopIconItem = sourceIcon
+          ? {
+              ...sourceIcon,
+              id: `desk-copy-${stamp}`,
+              name: nextName,
+              explorerEntryId: copyId,
+              targetDirId: sourceIcon.kind === "folder" ? `dir-desk-${stamp}` : undefined,
+              gridCol: cell.col,
+              gridRow: cell.row,
+              freeX: pos.x,
+              freeY: pos.y,
+              modifiedAt: stamp,
+            }
+          : {
+              id: `desk-copy-${stamp}`,
+              kind: entry.kind === "folder" ? "folder" : entry.kind === "app" ? "app" : "file",
+              name: nextName,
+              explorerEntryId: copyId,
+              targetDirId: entry.kind === "folder" ? `dir-desk-${stamp}` : undefined,
+              appId: entry.appId,
+              route: entry.targetRoute,
+              fileKind: entry.kind,
+              fileExtension: entry.fileExtension,
+              mimeType: entry.mimeType,
+              sizeBytes: entry.sizeBytes,
+              mediaUrl: entry.mediaUrl,
+              thumbnailUrl: entry.thumbnailUrl,
+              textContent: entry.textContent,
+              gridCol: cell.col,
+              gridRow: cell.row,
+              freeX: pos.x,
+              freeY: pos.y,
+              modifiedAt: stamp,
+            };
+        const nextIcons = [...currentIcons, newIcon];
+        saveDesktopIcons(nextIcons);
+        setDesktopIcons(nextIcons);
+        const copy: FlowerEntry = {
+          ...entry,
+          id: copyId,
+          desktopIconId: newIcon.id,
+          name: nextName,
+          targetDirId: newIcon.targetDirId ?? entry.targetDirId,
+          modifiedAt: stamp,
+          linkedSource: "custom",
+        };
+        const next = [...customEntries, copy];
+        setCustomEntries(next);
+        saveCustomFsEntries(next);
+        setSelectedId(copyId);
+        showAppToast(`Duplicated "${entry.name}"`, { appName: "Searcher" });
+        return;
+      }
+
       const copy: FlowerEntry = {
         ...entry,
         id: copyId,
         name: nextName,
-        modifiedAt: Date.now(),
+        modifiedAt: stamp,
         linkedSource: "custom",
       };
       const next = [...customEntries, copy];
       setCustomEntries(next);
       saveCustomFsEntries(next);
       setSelectedId(copyId);
-      showAppToast(`Duplicated "${entry.name}"`, { appName: "Flower" });
+      showAppToast(`Duplicated "${entry.name}"`, { appName: "Searcher" });
     },
     [customEntries],
   );
@@ -1882,7 +2478,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   const handleShare = useCallback(() => {
     const label = selectedEntry ? selectedEntry.pathLabel : currentDirMeta.name;
     navigator.clipboard?.writeText(label).catch(() => {});
-    showAppToast(`Copied path: ${label}`, { appName: "Flower" });
+    showAppToast(`Copied path: ${label}`, { appName: "Searcher" });
   }, [selectedEntry, currentDirMeta.name]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1971,7 +2567,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
       }}
       className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#111827] dark:text-white"
     >
-      {/* Translucent Left Sidebar (50% opacity, 2px blur) */}
+      {/* Translucent Left Sidebar (60% opacity, 10px blur) */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
@@ -1991,97 +2587,100 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
               />
             )}
             <div
-              className={`flex-1 min-h-0 overflow-y-auto px-2.5 ${
+              ref={sidebarScrollRef}
+              className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 ${
                 isInsideWindowFrame ? "pt-1 pb-3" : "py-3"
-              } space-y-4`}
+              }`}
             >
-              {/* Top group */}
-              <div className="space-y-0.5">
-                {renderSidebarItem(
-                  "dir-recents",
-                  "Recents",
-                  <Clock className="w-[15px] h-[15px] text-[#007aff]" />,
-                )}
-                {renderSidebarItem(
-                  "dir-shared",
-                  "Shared",
-                  <Users className="w-[15px] h-[15px] text-[#007aff]" />,
-                )}
-              </div>
-
-              {/* Favorites */}
-              <div className="space-y-0.5">
-                <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
-                  Favorites
+              <div ref={sidebarBounceRef} className="space-y-4">
+                {/* Top group */}
+                <div className="space-y-0.5">
+                  {renderSidebarItem(
+                    "dir-recents",
+                    "Recents",
+                    <Clock className="w-[15px] h-[15px] text-[#007aff]" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-shared",
+                    "Shared",
+                    <Users className="w-[15px] h-[15px] text-[#007aff]" />,
+                  )}
                 </div>
-                {renderSidebarItem(
-                  "dir-applications",
-                  "Applications",
-                  <ApplicationsIcon className="w-[15px] h-[15px] text-black/60 dark:text-white/65" />,
-                )}
-                {renderSidebarItem(
-                  "dir-desktop",
-                  "Desktop",
-                  <Monitor className="w-[15px] h-[15px] text-[#007aff]" />,
-                )}
-                {renderSidebarItem(
-                  "dir-documents",
-                  "Documents",
-                  <span className="w-[13px] h-[15px] rounded-[2.5px] border-[1.5px] border-black/55 dark:border-white/60 flex flex-col justify-center gap-[2px] px-[2px]">
-                    <span className="h-[1.2px] bg-black/55 dark:bg-white/60 rounded-full" />
-                    <span className="h-[1.2px] bg-black/55 dark:bg-white/60 rounded-full w-2/3" />
-                  </span>,
-                )}
-                {renderSidebarItem(
-                  "dir-downloads",
-                  "Downloads",
-                  <Download className="w-[15px] h-[15px] text-[#007aff]" />,
-                )}
-              </div>
 
-              {/* Locations */}
-              <div className="space-y-0.5">
-                <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
-                  Locations
+                {/* Favorites */}
+                <div className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
+                    Favorites
+                  </div>
+                  {renderSidebarItem(
+                    "dir-applications",
+                    "Applications",
+                    <ApplicationsIcon className="w-[15px] h-[15px] text-black/60 dark:text-white/65" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-desktop",
+                    "Desktop",
+                    <Monitor className="w-[15px] h-[15px] text-[#007aff]" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-documents",
+                    "Documents",
+                    <span className="w-[13px] h-[15px] rounded-[2.5px] border-[1.5px] border-black/55 dark:border-white/60 flex flex-col justify-center gap-[2px] px-[2px]">
+                      <span className="h-[1.2px] bg-black/55 dark:bg-white/60 rounded-full" />
+                      <span className="h-[1.2px] bg-black/55 dark:bg-white/60 rounded-full w-2/3" />
+                    </span>,
+                  )}
+                  {renderSidebarItem(
+                    "dir-downloads",
+                    "Downloads",
+                    <Download className="w-[15px] h-[15px] text-[#007aff]" />,
+                  )}
                 </div>
-                {renderSidebarItem(
-                  "dir-cloud",
-                  "Sodium Drive",
-                  <Cloud className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
-                )}
-                {renderSidebarItem(
-                  "dir-airdrop",
-                  "AirDrop",
-                  <AirDropIcon className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
-                )}
-                {renderSidebarItem(
-                  "dir-this-pc",
-                  "Local Disk",
-                  <HardDrive className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
-                )}
-                {renderSidebarItem(
-                  "dir-recycle-trash",
-                  "Trash",
-                  <Trash2 className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
-                  trashItems.length + trashedIds.length,
-                )}
-              </div>
 
-              {/* Tags */}
-              <div className="space-y-0.5">
-                <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
-                  Tags
+                {/* Locations */}
+                <div className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
+                    Locations
+                  </div>
+                  {renderSidebarItem(
+                    "dir-cloud",
+                    "Sodium Drive",
+                    <Cloud className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-airdrop",
+                    "AirDrop",
+                    <AirDropIcon className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-this-pc",
+                    "Local Disk",
+                    <HardDrive className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
+                  )}
+                  {renderSidebarItem(
+                    "dir-recycle-trash",
+                    "Trash",
+                    <Trash2 className="w-[15px] h-[15px] text-black/55 dark:text-white/60" />,
+                    trashItems.length + trashedIds.length,
+                  )}
                 </div>
-                {FLOWER_TAGS.map((tag) =>
-                  renderSidebarItem(
-                    `tag-${tag.id}`,
-                    tag.label,
-                    <span
-                      className="w-[10px] h-[10px] rounded-full shrink-0"
-                      style={{ backgroundColor: tag.color }}
-                    />,
-                  ),
-                )}
+
+                {/* Tags */}
+                <div className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
+                    Tags
+                  </div>
+                  {FLOWER_TAGS.map((tag) =>
+                    renderSidebarItem(
+                      `tag-${tag.id}`,
+                      tag.label,
+                      <span
+                        className="w-[10px] h-[10px] rounded-full shrink-0"
+                        style={{ backgroundColor: tag.color }}
+                      />,
+                    ),
+                  )}
+                </div>
               </div>
             </div>
           </motion.aside>
@@ -2303,7 +2902,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
               data-flower-pill-btn="true"
               onClick={() => {
                 if (!selectedEntry) {
-                  showAppToast("Select an item to add tags", { appName: "Flower" });
+                  showAppToast("Select an item to add tags", { appName: "Searcher" });
                   return;
                 }
                 setTagMenuOpen((p) => !p);
@@ -2409,19 +3008,21 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                           <Eye className="w-4 h-4 shrink-0 group-hover:text-white" />
                           <span>Quick Look</span>
                         </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            handleDuplicate(selectedEntry);
-                            setMoreMenuOpen(false);
-                          }}
-                          className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
-                        >
-                          <Copy className="w-4 h-4 shrink-0 group-hover:text-white" />
-                          <span>Duplicate</span>
-                        </button>
-                        {selectedEntry.linkedSource === "custom" && (
+                        {!isProtectedSystemEntry(selectedEntry) && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              handleDuplicate(selectedEntry);
+                              setMoreMenuOpen(false);
+                            }}
+                            className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                          >
+                            <Copy className="w-4 h-4 shrink-0 group-hover:text-white" />
+                            <span>Duplicate</span>
+                          </button>
+                        )}
+                        {isEditableEntry(selectedEntry) && (
                           <button
                             type="button"
                             role="menuitem"
@@ -2436,43 +3037,60 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                             <span>Rename</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            handleMoveToTrash(selectedEntry);
-                            setMoreMenuOpen(false);
-                          }}
-                          className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none text-[#c42b1c] dark:text-[#ff99a4] hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
-                        >
-                          <Trash2 className="w-4 h-4 shrink-0 group-hover:text-white" />
-                          <span>Move to Trash</span>
-                        </button>
+                        {!isProtectedSystemEntry(selectedEntry) && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              handleMoveToTrash(selectedEntry);
+                              setMoreMenuOpen(false);
+                            }}
+                            className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none text-[#c42b1c] dark:text-[#ff99a4] hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
+                          >
+                            <Trash2 className="w-4 h-4 shrink-0 group-hover:text-white" />
+                            <span>Move to Trash</span>
+                          </button>
+                        )}
                       </>
                     )}
-                    <div className="h-px bg-black/10 dark:bg-white/10 my-1 mx-1" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        navigate?.("/file-explorer", { targetDirId: currentDirId });
-                      }}
-                      className="group w-full h-[36px] px-3 rounded-[6px] flex items-center gap-3 text-[13px] font-medium cursor-pointer border-0 outline-none transition-none hover:bg-[#2170CC] hover:text-white focus-visible:bg-[#2170CC] focus-visible:text-white"
-                    >
-                      <ExternalLink className="w-4 h-4 shrink-0 group-hover:text-white" />
-                      <span>Open in Flow Explorer</span>
-                    </button>
                   </motion.div>
                 </div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Search Pill / Circle Button */}
+          {/* Import files from device (+) button beside Search */}
+          <input
+            ref={fileImportInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            aria-label="Import files from device"
+            onChange={handleImportDeviceFiles}
+          />
+          <button
+            type="button"
+            data-flower-pill-btn="true"
+            onClick={() => fileImportInputRef.current?.click()}
+            aria-label="Import files from device"
+            title="Import files from device"
+            className={`menubar-search-capsule w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer border-0 shrink-0 ${
+              isLightMode
+                ? "text-[#111827]/75 hover:text-[#111827]"
+                : "text-white/85 hover:text-white"
+            }`}
+          >
+            <Plus className="w-[15px] h-[15px] shrink-0" />
+          </button>
+
+          {/* Search Pill / Icon-Only Button matching menubar search bar */}
           {searchOpen ? (
-            <div className="h-[34px] w-[178px] px-2.5 rounded-full flex items-center gap-1.5 flower-toolbar-pill shrink-0">
-              <Search className="w-3.5 h-3.5 opacity-60 shrink-0" />
+            <div className="menubar-search-capsule h-[30px] w-[184px] pl-3 pr-2.5 rounded-full flex items-center gap-2 shrink-0">
+              <SearchSparkle
+                className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
+                  isLightMode ? "text-[#111827]/75" : "text-white/85"
+                }`}
+              />
               <input
                 ref={searchInputRef}
                 value={searchQuery}
@@ -2484,7 +3102,12 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                   }
                 }}
                 placeholder="Search"
-                className="w-full bg-transparent border-0 outline-none text-[12.5px] text-current placeholder:opacity-50"
+                aria-label="Search"
+                className={`w-full bg-transparent border-0 outline-none text-[12px] ${
+                  isLightMode
+                    ? "text-[#111827] placeholder:text-[#111827]/65"
+                    : "text-white placeholder:text-white/70"
+                }`}
               />
               <button
                 type="button"
@@ -2494,7 +3117,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                   setSearchOpen(false);
                 }}
                 aria-label="Close search"
-                className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer"
+                className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer border-0 bg-transparent shrink-0"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -2505,269 +3128,170 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
               data-flower-pill-btn="true"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              title="Search"
-              className="w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer flower-toolbar-pill shrink-0"
+              className={`menubar-search-capsule w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer border-0 shrink-0 ${
+                isLightMode
+                  ? "text-[#111827]/75 hover:text-[#111827]"
+                  : "text-white/85 hover:text-white"
+              }`}
             >
-              <Search className="w-[15px] h-[15px]" />
+              <SearchSparkle className="w-[15px] h-[15px] shrink-0 opacity-90" />
             </button>
           )}
         </header>
 
         {/* Main Content Viewport */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto relative"
+          ref={mainScrollRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain relative"
           onClick={() => setSelectedId(null)}
           onContextMenu={(e) => {
             e.preventDefault();
             setContextMenu({ x: e.clientX, y: e.clientY, entry: null });
           }}
         >
-          {/* Special AirDrop View */}
-          {currentDirId === "dir-airdrop" && !searchQuery.trim() ? (
-            <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
-              <div className="w-20 h-20 rounded-full bg-[#007aff]/12 flex items-center justify-center text-[#007aff]">
-                <AirDropIcon className="w-11 h-11" />
+          <div ref={mainBounceRef} className="min-h-full flex flex-col">
+            {/* Special AirDrop View */}
+            {currentDirId === "dir-airdrop" && !searchQuery.trim() ? (
+              <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
+                <div className="w-20 h-20 rounded-full bg-[#007aff]/12 flex items-center justify-center text-[#007aff]">
+                  <AirDropIcon className="w-11 h-11" />
+                </div>
+                <h2 className="text-[18px] font-semibold">AirDrop</h2>
+                <p className="text-[13px] opacity-60 max-w-[320px]">
+                  No nearby Sodium devices found right now. Keep Bluetooth and Wi-Fi turned on to
+                  share files instantaneously.
+                </p>
               </div>
-              <h2 className="text-[18px] font-semibold">AirDrop</h2>
-              <p className="text-[13px] opacity-60 max-w-[320px]">
-                No nearby Sodium devices found right now. Keep Bluetooth and Wi-Fi turned on to
-                share files instantaneously.
-              </p>
-            </div>
-          ) : currentDirId === "dir-recycle-trash" && !searchQuery.trim() ? (
-            /* Live Trash View */
-            <div className="h-full flex flex-col">
-              <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px]">
-                <span className="opacity-65">
-                  {trashItems.length + trashedIds.length} item
-                  {trashItems.length + trashedIds.length === 1 ? "" : "s"} in Trash
-                </span>
-                {(trashItems.length > 0 || trashedIds.length > 0) && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      data-flower-pill-btn="true"
-                      onClick={() => {
-                        restoreAllRecycleTrash();
-                        setTrashedIds([]);
-                        setTrashItems([]);
-                        showAppToast("Restored all items from Trash", { appName: "Flower" });
-                      }}
-                      className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer flower-toolbar-pill flex items-center gap-1"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Put Back All
-                    </button>
-                    <button
-                      type="button"
-                      data-flower-pill-btn="true"
-                      onClick={() => {
-                        emptyRecycleTrash();
-                        setTrashedIds([]);
-                        setTrashItems([]);
-                        showAppToast("Trash emptied", { appName: "Flower" });
-                      }}
-                      className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer bg-[#ef4444] text-white"
-                    >
-                      Empty Trash
-                    </button>
+            ) : currentDirId === "dir-recycle-trash" && !searchQuery.trim() ? (
+              /* Live Trash View */
+              <div className="h-full flex flex-col">
+                <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px]">
+                  <span className="opacity-65">
+                    {trashItems.length + trashedIds.length} item
+                    {trashItems.length + trashedIds.length === 1 ? "" : "s"} in Trash
+                  </span>
+                  {(trashItems.length > 0 || trashedIds.length > 0) && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-flower-pill-btn="true"
+                        onClick={() => {
+                          restoreAllRecycleTrash();
+                          setTrashedIds([]);
+                          setTrashItems([]);
+                          showAppToast("Restored all items from Trash", { appName: "Searcher" });
+                        }}
+                        className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer flower-toolbar-pill flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Put Back All
+                      </button>
+                      <button
+                        type="button"
+                        data-flower-pill-btn="true"
+                        onClick={() => {
+                          emptyRecycleTrash();
+                          setTrashedIds([]);
+                          setTrashItems([]);
+                          showAppToast("Trash emptied", { appName: "Searcher" });
+                        }}
+                        className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer bg-[#ef4444] text-white"
+                      >
+                        Empty Trash
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {trashItems.length === 0 && trashedIds.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center opacity-55 gap-2">
+                    <Trash2 className="w-10 h-10" />
+                    <span className="text-[13.5px] font-medium">Trash is empty</span>
+                  </div>
+                ) : (
+                  <div className="p-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-4 gap-y-5">
+                    {trashedIds.map((tid) => {
+                      const entry = SEEDED_FLOWER_ENTRIES.find((x) => x.id === tid);
+                      if (!entry) return null;
+                      return (
+                        <div
+                          key={tid}
+                          className="flex flex-col items-center gap-1.5 text-center group"
+                        >
+                          <div className="h-[72px] flex items-center justify-center">
+                            <FlowerPreviewGraphic entry={entry} size="lg" />
+                          </div>
+                          <span className="text-[12px] leading-tight line-clamp-2">
+                            {entry.name}
+                          </span>
+                          <button
+                            type="button"
+                            data-flower-pill-btn="true"
+                            onClick={() => setTrashedIds((prev) => prev.filter((x) => x !== tid))}
+                            className="text-[11px] text-[#007aff] hover:underline cursor-pointer"
+                          >
+                            Put Back
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {trashItems.map((ti) => {
+                      const previewEntry = ti.originalDesktopIcon
+                        ? mapDesktopIconToFlowerEntry(ti.originalDesktopIcon)
+                        : null;
+                      return (
+                        <div key={ti.id} className="flex flex-col items-center gap-1.5 text-center">
+                          <div className="h-[72px] flex items-center justify-center">
+                            {previewEntry ? (
+                              <FlowerPreviewGraphic entry={previewEntry} size="lg" />
+                            ) : (
+                              <MacFolderGraphic size="lg" colorId="graphite" />
+                            )}
+                          </div>
+                          <span className="text-[12px] leading-tight line-clamp-2">
+                            {ti.originalDesktopIcon?.name || "Item"}
+                          </span>
+                          <div className="flex gap-2 text-[10.5px]">
+                            <button
+                              type="button"
+                              data-flower-pill-btn="true"
+                              onClick={() => {
+                                const res = restoreFromRecycleTrash(ti.id);
+                                setDesktopIcons(res.icons);
+                                setTrashItems(res.trash);
+                              }}
+                              className="text-[#007aff] hover:underline cursor-pointer"
+                            >
+                              Restore
+                            </button>
+                            <button
+                              type="button"
+                              data-flower-pill-btn="true"
+                              onClick={() => {
+                                permanentlyDeleteTrashItem(ti.id);
+                                setTrashItems(loadRecycleTrash());
+                              }}
+                              className="text-[#ef4444] hover:underline cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
-              {trashItems.length === 0 && trashedIds.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center opacity-55 gap-2">
-                  <Trash2 className="w-10 h-10" />
-                  <span className="text-[13.5px] font-medium">Trash is empty</span>
-                </div>
-              ) : (
-                <div className="p-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-4 gap-y-5">
-                  {trashedIds.map((tid) => {
-                    const entry = SEEDED_FLOWER_ENTRIES.find((x) => x.id === tid);
-                    if (!entry) return null;
-                    return (
-                      <div
-                        key={tid}
-                        className="flex flex-col items-center gap-1.5 text-center group"
-                      >
-                        <div className="h-[72px] flex items-center justify-center">
-                          <FlowerPreviewGraphic entry={entry} size="lg" />
-                        </div>
-                        <span className="text-[12px] leading-tight line-clamp-2">{entry.name}</span>
-                        <button
-                          type="button"
-                          data-flower-pill-btn="true"
-                          onClick={() => setTrashedIds((prev) => prev.filter((x) => x !== tid))}
-                          className="text-[11px] text-[#007aff] hover:underline cursor-pointer"
-                        >
-                          Put Back
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {trashItems.map((ti) => (
-                    <div
-                      key={ti.trashId}
-                      className="flex flex-col items-center gap-1.5 text-center"
-                    >
-                      <div className="h-[72px] flex items-center justify-center">
-                        <MacFolderGraphic size="lg" colorId="graphite" />
-                      </div>
-                      <span className="text-[12px] leading-tight line-clamp-2">{ti.name}</span>
-                      <div className="flex gap-2 text-[10.5px]">
-                        <button
-                          type="button"
-                          data-flower-pill-btn="true"
-                          onClick={() => {
-                            restoreFromRecycleTrash(ti.trashId);
-                            setTrashItems(loadRecycleTrash());
-                          }}
-                          className="text-[#007aff] hover:underline cursor-pointer"
-                        >
-                          Restore
-                        </button>
-                        <button
-                          type="button"
-                          data-flower-pill-btn="true"
-                          onClick={() => {
-                            permanentlyDeleteTrashItem(ti.trashId);
-                            setTrashItems(loadRecycleTrash());
-                          }}
-                          className="text-[#ef4444] hover:underline cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : viewMode === "icons" ? (
-            /* ── ICON VIEW (matching Image 1) ── */
-            <div className="px-6 py-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-5 gap-y-6">
-              {visibleEntries.map((entry) => {
-                const selected = selectedId === entry.id;
-                const entryTags = getItemTags(entry.id);
-                const firstTag = entryTags[0] ? TAG_META_MAP[entryTags[0]] : null;
-                return (
-                  <div
-                    key={entry.id}
-                    data-flower-item="true"
-                    data-selected={selected ? "true" : "false"}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(entry.id);
-                    }}
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      openEntry(entry);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSelectedId(entry.id);
-                      setContextMenu({ x: e.clientX, y: e.clientY, entry });
-                    }}
-                    className="flex flex-col items-center gap-2 cursor-default group"
-                  >
-                    <div
-                      className={`w-[92px] h-[78px] rounded-[10px] flex items-center justify-center transition-colors ${
-                        selected ? "bg-black/[0.08] dark:bg-white/[0.14]" : ""
-                      }`}
-                    >
-                      <FlowerPreviewGraphic
-                        entry={entry}
-                        size="lg"
-                        folderColorId={resolveFolderColor(entry)}
-                      />
-                    </div>
-                    {renamingId === entry.id ? (
-                      <input
-                        autoFocus
-                        value={renameDraft}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        onBlur={() => handleCommitRename(entry.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleCommitRename(entry.id);
-                          if (e.key === "Escape") setRenamingId(null);
-                        }}
-                        className="w-full px-1 py-0.5 text-[12px] text-center rounded-[4px] bg-white dark:bg-[#2c2c2e] border border-[#007aff] outline-none"
-                      />
-                    ) : (
-                      <div
-                        className={`max-w-full px-1.5 py-[2px] rounded-[5px] text-[12px] leading-[1.28] text-center line-clamp-2 ${
-                          selected
-                            ? "bg-[#007aff] text-white font-medium"
-                            : "text-[#1d1d1f] dark:text-white/90"
-                        }`}
-                      >
-                        {firstTag && (
-                          <span
-                            className="inline-block w-[7.5px] h-[7.5px] rounded-full mr-1 align-middle -translate-y-[0.5px]"
-                            style={{ backgroundColor: selected ? "#ffffff" : firstTag.color }}
-                          />
-                        )}
-                        {entry.name}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              {visibleEntries.length === 0 && (
-                <div className="col-span-full py-20 text-center text-[13px] opacity-50">
-                  This folder is empty
-                </div>
-              )}
-            </div>
-          ) : viewMode === "list" ? (
-            /* ── LIST VIEW (matching Image 2) ── */
-            <div className="w-full min-h-full flex flex-col">
-              {/* Column Headers */}
-              <div className="h-[26px] px-4 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 flower-list-header z-10">
-                {(
-                  [
-                    { id: "name", label: "Name" },
-                    { id: "modifiedAt", label: "Date Modified" },
-                    { id: "sizeBytes", label: "Size" },
-                    { id: "kind", label: "Kind" },
-                  ] as const
-                ).map((col) => (
-                  <button
-                    key={col.id}
-                    type="button"
-                    data-flower-pill-btn="true"
-                    onClick={() => {
-                      if (sortField === col.id) setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
-                      else {
-                        setSortField(col.id);
-                        setSortOrder("asc");
-                      }
-                    }}
-                    className={`flex items-center gap-1 cursor-pointer bg-transparent border-0 text-left ${
-                      col.id === "sizeBytes" ? "justify-end" : ""
-                    }`}
-                  >
-                    <span>{col.label}</span>
-                    {sortField === col.id &&
-                      (sortOrder === "asc" ? (
-                        <ChevronUp className="w-3 h-3" />
-                      ) : (
-                        <ChevronDown className="w-3 h-3" />
-                      ))}
-                  </button>
-                ))}
-              </div>
-
-              {/* Alternating Rows */}
-              <div className="flex-1 py-0.5">
-                {visibleEntries.map((entry, idx) => {
+            ) : viewMode === "icons" ? (
+              /* ── ICON VIEW (matching Image 1) ── */
+              <div className="px-6 py-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-5 gap-y-6">
+                {visibleEntries.map((entry) => {
                   const selected = selectedId === entry.id;
                   const entryTags = getItemTags(entry.id);
+                  const firstTag = entryTags[0] ? TAG_META_MAP[entryTags[0]] : null;
                   return (
                     <div
                       key={entry.id}
-                      data-flower-row="true"
+                      data-flower-item="true"
                       data-selected={selected ? "true" : "false"}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -2783,231 +3307,352 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                         setSelectedId(entry.id);
                         setContextMenu({ x: e.clientX, y: e.clientY, entry });
                       }}
-                      className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                        selected
-                          ? "bg-[#007aff] text-white"
-                          : idx % 2 === 1
-                            ? "bg-black/[0.025] dark:bg-white/[0.03]"
-                            : ""
-                      }`}
+                      className="flex flex-col items-center gap-2 cursor-default group"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className={`w-[92px] h-[78px] rounded-[10px] flex items-center justify-center transition-colors ${
+                          selected ? "bg-black/[0.08] dark:bg-white/[0.14]" : ""
+                        }`}
+                      >
                         <FlowerPreviewGraphic
                           entry={entry}
-                          size="sm"
+                          size="lg"
                           folderColorId={resolveFolderColor(entry)}
                         />
-                        <span className="truncate font-normal">{entry.name}</span>
-                        <span className="ml-auto flex items-center gap-1 shrink-0">
-                          {entryTags.map((tid) => (
-                            <span
-                              key={tid}
-                              className="w-[7px] h-[7px] rounded-full"
-                              style={{
-                                backgroundColor: selected ? "#ffffff" : TAG_META_MAP[tid].color,
-                              }}
-                            />
-                          ))}
-                        </span>
                       </div>
-                      <span
-                        className={`truncate tabular-nums text-[12px] ${
-                          selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                        }`}
-                      >
-                        {formatMacDate(entry.modifiedAt)}
-                      </span>
-                      <span
-                        className={`text-right tabular-nums text-[12px] ${
-                          selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                        }`}
-                      >
-                        {entry.kind === "folder" ? "—" : formatBytes(entry.sizeBytes)}
-                      </span>
-                      <span
-                        className={`truncate text-[12px] ${
-                          selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                        }`}
-                      >
-                        {kindLabel(entry)}
-                      </span>
+                      {renamingId === entry.id ? (
+                        <input
+                          autoFocus
+                          value={renameDraft}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onBlur={() => handleCommitRename(entry.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleCommitRename(entry.id);
+                            if (e.key === "Escape") setRenamingId(null);
+                          }}
+                          className="w-full px-1 py-0.5 text-[12px] text-center rounded-[4px] bg-white dark:bg-[#2c2c2e] border border-[#007aff] outline-none"
+                        />
+                      ) : (
+                        <div
+                          className={`max-w-full px-1.5 py-[2px] rounded-[5px] text-[12px] leading-[1.28] text-center line-clamp-2 ${
+                            selected
+                              ? "bg-[#007aff] text-white font-medium"
+                              : "text-[#1d1d1f] dark:text-white/90"
+                          }`}
+                        >
+                          {firstTag && (
+                            <span
+                              className="inline-block w-[7.5px] h-[7.5px] rounded-full mr-1 align-middle -translate-y-[0.5px]"
+                              style={{ backgroundColor: selected ? "#ffffff" : firstTag.color }}
+                            />
+                          )}
+                          {entry.name}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
                 {visibleEntries.length === 0 && (
-                  <div className="py-16 text-center text-[13px] opacity-50">
+                  <div className="col-span-full py-20 text-center text-[13px] opacity-50">
                     This folder is empty
                   </div>
                 )}
               </div>
-            </div>
-          ) : viewMode === "columns" ? (
-            /* ── COLUMNS (MILLER) VIEW ── */
-            <div className="h-full flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.1]">
-              {columnParentIds.map((colDirId, colIdx) => {
-                const colItems = sortEntries(allEntries.filter((e) => e.parentId === colDirId));
-                return (
-                  <div
-                    key={`${colDirId}-${colIdx}`}
-                    className="w-[228px] shrink-0 h-full overflow-y-auto p-1.5 space-y-0.5"
-                  >
-                    {colItems.map((entry) => {
-                      const active =
-                        selectedId === entry.id ||
-                        (entry.kind === "folder" &&
-                          columnParentIds[colIdx + 1] === (entry.targetDirId || entry.id));
-                      return (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          data-flower-pill-btn="true"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedId(entry.id);
-                            if (entry.kind === "folder") {
-                              setColumnParentIds((prev) => [
-                                ...prev.slice(0, colIdx + 1),
-                                entry.targetDirId || entry.id,
-                              ]);
-                            } else {
-                              setColumnParentIds((prev) => prev.slice(0, colIdx + 1));
-                            }
-                          }}
-                          onDoubleClick={(e) => {
-                            e.stopPropagation();
-                            openEntry(entry);
-                          }}
-                          className={`w-full h-[28px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-left cursor-pointer border-0 ${
-                            active
-                              ? "bg-[#007aff] text-white"
-                              : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                          }`}
-                        >
+            ) : viewMode === "list" ? (
+              /* ── LIST VIEW (matching Image 2) ── */
+              <div className="w-full min-h-full flex flex-col">
+                {/* Column Headers */}
+                <div className="h-[26px] px-4 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 flower-list-header z-10">
+                  {(
+                    [
+                      { id: "name", label: "Name" },
+                      { id: "modifiedAt", label: "Date Modified" },
+                      { id: "sizeBytes", label: "Size" },
+                      { id: "kind", label: "Kind" },
+                    ] as const
+                  ).map((col) => (
+                    <button
+                      key={col.id}
+                      type="button"
+                      data-flower-pill-btn="true"
+                      onClick={() => {
+                        if (sortField === col.id)
+                          setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+                        else {
+                          setSortField(col.id);
+                          setSortOrder("asc");
+                        }
+                      }}
+                      className={`flex items-center gap-1 cursor-pointer bg-transparent border-0 text-left ${
+                        col.id === "sizeBytes" ? "justify-end" : ""
+                      }`}
+                    >
+                      <span>{col.label}</span>
+                      {sortField === col.id &&
+                        (sortOrder === "asc" ? (
+                          <ChevronUp className="w-3 h-3" />
+                        ) : (
+                          <ChevronDown className="w-3 h-3" />
+                        ))}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Alternating Rows */}
+                <div className="flex-1 py-0.5">
+                  {visibleEntries.map((entry, idx) => {
+                    const selected = selectedId === entry.id;
+                    const entryTags = getItemTags(entry.id);
+                    return (
+                      <div
+                        key={entry.id}
+                        data-flower-row="true"
+                        data-selected={selected ? "true" : "false"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(entry.id);
+                        }}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          openEntry(entry);
+                        }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedId(entry.id);
+                          setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                        }}
+                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                          selected
+                            ? "bg-[#007aff] text-white"
+                            : idx % 2 === 1
+                              ? "bg-black/[0.025] dark:bg-white/[0.03]"
+                              : ""
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
                           <FlowerPreviewGraphic
                             entry={entry}
                             size="sm"
                             folderColorId={resolveFolderColor(entry)}
                           />
-                          <span className="truncate flex-1">{entry.name}</span>
-                          {entry.kind === "folder" && (
-                            <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                          )}
-                        </button>
-                      );
-                    })}
-                    {colItems.length === 0 && (
-                      <div className="p-4 text-[12px] opacity-45">Empty</div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Right Preview Inspector Column */}
-              {selectedEntry && (
-                <div className="flex-1 min-w-[240px] h-full p-6 flex flex-col items-center justify-center gap-3 overflow-y-auto">
-                  <div className="scale-[1.8] my-6">
-                    <FlowerPreviewGraphic
-                      entry={selectedEntry}
-                      size="lg"
-                      folderColorId={resolveFolderColor(selectedEntry)}
-                    />
-                  </div>
-                  <div className="text-[15px] font-semibold text-center">{selectedEntry.name}</div>
-                  <div className="text-[12px] opacity-60">
-                    {kindLabel(selectedEntry)}
-                    {selectedEntry.sizeBytes ? ` — ${formatBytes(selectedEntry.sizeBytes)}` : ""}
-                  </div>
-                  <div className="w-full max-w-[240px] pt-2 border-t border-black/[0.08] dark:border-white/[0.1] text-[11.5px] space-y-1.5">
-                    <div className="flex justify-between gap-3">
-                      <span className="opacity-55">Modified</span>
-                      <span className="tabular-nums text-right">
-                        {formatMacDate(selectedEntry.modifiedAt)}
-                      </span>
-                    </div>
-                    {selectedEntry.dimensions && (
-                      <div className="flex justify-between gap-3">
-                        <span className="opacity-55">Dimensions</span>
-                        <span className="tabular-nums">
-                          {selectedEntry.dimensions.width} × {selectedEntry.dimensions.height}
+                          <span className="truncate font-normal">{entry.name}</span>
+                          <span className="ml-auto flex items-center gap-1 shrink-0">
+                            {entryTags.map((tid) => (
+                              <span
+                                key={tid}
+                                className="w-[7px] h-[7px] rounded-full"
+                                style={{
+                                  backgroundColor: selected ? "#ffffff" : TAG_META_MAP[tid].color,
+                                }}
+                              />
+                            ))}
+                          </span>
+                        </div>
+                        <span
+                          className={`truncate tabular-nums text-[12px] ${
+                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                          }`}
+                        >
+                          {formatMacDate(entry.modifiedAt)}
+                        </span>
+                        <span
+                          className={`text-right tabular-nums text-[12px] ${
+                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                          }`}
+                        >
+                          {entry.kind === "folder" ? "—" : formatBytes(entry.sizeBytes)}
+                        </span>
+                        <span
+                          className={`truncate text-[12px] ${
+                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                          }`}
+                        >
+                          {kindLabel(entry)}
                         </span>
                       </div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    data-flower-pill-btn="true"
-                    onClick={() => openEntry(selectedEntry)}
-                    className="mt-2 h-8 px-4 rounded-full bg-[#007aff] text-white text-[12.5px] font-medium cursor-pointer"
-                  >
-                    {selectedEntry.kind === "folder" ? "Open Folder" : "Open"}
-                  </button>
+                    );
+                  })}
+                  {visibleEntries.length === 0 && (
+                    <div className="py-16 text-center text-[13px] opacity-50">
+                      This folder is empty
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ) : (
-            /* ── GALLERY VIEW ── */
-            <div className="h-full flex flex-col">
-              <div className="flex-1 min-h-0 flex items-center justify-center p-6">
-                {(() => {
-                  const previewItem = selectedEntry || visibleEntries[0] || null;
-                  if (!previewItem) {
-                    return <div className="text-[13px] opacity-50">No items to preview</div>;
-                  }
+              </div>
+            ) : viewMode === "columns" ? (
+              /* ── COLUMNS (MILLER) VIEW ── */
+              <div className="h-full flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.1]">
+                {columnParentIds.map((colDirId, colIdx) => {
+                  const colItems = sortEntries(allEntries.filter((e) => e.parentId === colDirId));
                   return (
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="scale-[2.2] my-10">
-                        <FlowerPreviewGraphic
-                          entry={previewItem}
-                          size="lg"
-                          folderColorId={resolveFolderColor(previewItem)}
-                        />
-                      </div>
-                      <div className="text-center">
-                        <div className="text-[15px] font-semibold">{previewItem.name}</div>
-                        <div className="text-[12px] opacity-60">
-                          {kindLabel(previewItem)}
-                          {previewItem.sizeBytes ? ` • ${formatBytes(previewItem.sizeBytes)}` : ""}
-                        </div>
-                      </div>
+                    <div
+                      key={`${colDirId}-${colIdx}`}
+                      className="w-[228px] shrink-0 h-full overflow-y-auto p-1.5 space-y-0.5"
+                    >
+                      {colItems.map((entry) => {
+                        const active =
+                          selectedId === entry.id ||
+                          (entry.kind === "folder" &&
+                            columnParentIds[colIdx + 1] === (entry.targetDirId || entry.id));
+                        return (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            data-flower-pill-btn="true"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedId(entry.id);
+                              if (entry.kind === "folder") {
+                                setColumnParentIds((prev) => [
+                                  ...prev.slice(0, colIdx + 1),
+                                  entry.targetDirId || entry.id,
+                                ]);
+                              } else {
+                                setColumnParentIds((prev) => prev.slice(0, colIdx + 1));
+                              }
+                            }}
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
+                              openEntry(entry);
+                            }}
+                            className={`w-full h-[28px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-left cursor-pointer border-0 ${
+                              active
+                                ? "bg-[#007aff] text-white"
+                                : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                            }`}
+                          >
+                            <FlowerPreviewGraphic
+                              entry={entry}
+                              size="sm"
+                              folderColorId={resolveFolderColor(entry)}
+                            />
+                            <span className="truncate flex-1">{entry.name}</span>
+                            {entry.kind === "folder" && (
+                              <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                      {colItems.length === 0 && (
+                        <div className="p-4 text-[12px] opacity-45">Empty</div>
+                      )}
                     </div>
                   );
-                })()}
-              </div>
-              <div className="h-[88px] px-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-3 overflow-x-auto shrink-0">
-                {visibleEntries.map((entry) => {
-                  const active = (selectedEntry || visibleEntries[0])?.id === entry.id;
-                  return (
+                })}
+
+                {/* Right Preview Inspector Column */}
+                {selectedEntry && (
+                  <div className="flex-1 min-w-[240px] h-full p-6 flex flex-col items-center justify-center gap-3 overflow-y-auto">
+                    <div className="scale-[1.8] my-6">
+                      <FlowerPreviewGraphic
+                        entry={selectedEntry}
+                        size="lg"
+                        folderColorId={resolveFolderColor(selectedEntry)}
+                      />
+                    </div>
+                    <div className="text-[15px] font-semibold text-center">
+                      {selectedEntry.name}
+                    </div>
+                    <div className="text-[12px] opacity-60">
+                      {kindLabel(selectedEntry)}
+                      {selectedEntry.sizeBytes ? ` — ${formatBytes(selectedEntry.sizeBytes)}` : ""}
+                    </div>
+                    <div className="w-full max-w-[240px] pt-2 border-t border-black/[0.08] dark:border-white/[0.1] text-[11.5px] space-y-1.5">
+                      <div className="flex justify-between gap-3">
+                        <span className="opacity-55">Modified</span>
+                        <span className="tabular-nums text-right">
+                          {formatMacDate(selectedEntry.modifiedAt)}
+                        </span>
+                      </div>
+                      {selectedEntry.dimensions && (
+                        <div className="flex justify-between gap-3">
+                          <span className="opacity-55">Dimensions</span>
+                          <span className="tabular-nums">
+                            {selectedEntry.dimensions.width} × {selectedEntry.dimensions.height}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                     <button
-                      key={entry.id}
                       type="button"
                       data-flower-pill-btn="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedId(entry.id);
-                      }}
-                      onDoubleClick={(e) => {
-                        e.stopPropagation();
-                        openEntry(entry);
-                      }}
-                      className={`h-[66px] min-w-[66px] px-2 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-all ${
-                        active
-                          ? "ring-2 ring-[#007aff] bg-[#007aff]/10"
-                          : "opacity-80 hover:opacity-100"
-                      }`}
+                      onClick={() => openEntry(selectedEntry)}
+                      className="mt-2 h-8 px-4 rounded-full bg-[#007aff] text-white text-[12.5px] font-medium cursor-pointer"
                     >
-                      <div className="scale-[0.72]">
-                        <FlowerPreviewGraphic
-                          entry={entry}
-                          size="lg"
-                          folderColorId={resolveFolderColor(entry)}
-                        />
-                      </div>
+                      {selectedEntry.kind === "folder" ? "Open Folder" : "Open"}
                     </button>
-                  );
-                })}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            ) : (
+              /* ── GALLERY VIEW ── */
+              <div className="h-full flex flex-col">
+                <div className="flex-1 min-h-0 flex items-center justify-center p-6">
+                  {(() => {
+                    const previewItem = selectedEntry || visibleEntries[0] || null;
+                    if (!previewItem) {
+                      return <div className="text-[13px] opacity-50">No items to preview</div>;
+                    }
+                    return (
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="scale-[2.2] my-10">
+                          <FlowerPreviewGraphic
+                            entry={previewItem}
+                            size="lg"
+                            folderColorId={resolveFolderColor(previewItem)}
+                          />
+                        </div>
+                        <div className="text-center">
+                          <div className="text-[15px] font-semibold">{previewItem.name}</div>
+                          <div className="text-[12px] opacity-60">
+                            {kindLabel(previewItem)}
+                            {previewItem.sizeBytes
+                              ? ` • ${formatBytes(previewItem.sizeBytes)}`
+                              : ""}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+                <div className="h-[88px] px-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-3 overflow-x-auto shrink-0">
+                  {visibleEntries.map((entry) => {
+                    const active = (selectedEntry || visibleEntries[0])?.id === entry.id;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        data-flower-pill-btn="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(entry.id);
+                        }}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          openEntry(entry);
+                        }}
+                        className={`h-[66px] min-w-[66px] px-2 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-all ${
+                          active
+                            ? "ring-2 ring-[#007aff] bg-[#007aff]/10"
+                            : "opacity-80 hover:opacity-100"
+                        }`}
+                      >
+                        <div className="scale-[0.72]">
+                          <FlowerPreviewGraphic
+                            entry={entry}
+                            size="lg"
+                            folderColorId={resolveFolderColor(entry)}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Bottom Path Bar (matching Image 2) */}
@@ -3075,13 +3720,17 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                         icon: <Eye className="w-4 h-4" />,
                         onSelect: () => setQuickLookEntry(entry),
                       },
-                      {
-                        id: "duplicate",
-                        label: "Duplicate",
-                        icon: <Copy className="w-4 h-4" />,
-                        onSelect: () => handleDuplicate(entry),
-                      },
-                      ...(entry.linkedSource === "custom"
+                      ...(!isProtectedSystemEntry(entry)
+                        ? [
+                            {
+                              id: "duplicate",
+                              label: "Duplicate",
+                              icon: <Copy className="w-4 h-4" />,
+                              onSelect: () => handleDuplicate(entry),
+                            },
+                          ]
+                        : []),
+                      ...(isEditableEntry(entry)
                         ? [
                             {
                               id: "rename",
@@ -3112,7 +3761,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                           onSelect: () => toggleTagOnEntry(entry, tag.id),
                         })),
                       },
-                      ...(entry.kind === "folder"
+                      ...(entry.kind === "folder" && !isProtectedSystemEntry(entry)
                         ? [
                             {
                               id: "folder-color",
@@ -3132,14 +3781,18 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                             },
                           ]
                         : []),
-                      { id: "div-trash", divider: true },
-                      {
-                        id: "trash",
-                        label: "Move to Trash",
-                        danger: true,
-                        icon: <Trash2 className="w-4 h-4" />,
-                        onSelect: () => handleMoveToTrash(entry),
-                      },
+                      ...(!isProtectedSystemEntry(entry)
+                        ? [
+                            { id: "div-trash", divider: true },
+                            {
+                              id: "trash",
+                              label: "Move to Trash",
+                              danger: true,
+                              icon: <Trash2 className="w-4 h-4" />,
+                              onSelect: () => handleMoveToTrash(entry),
+                            },
+                          ]
+                        : []),
                     ];
                     return menuItems;
                   })()
@@ -3178,13 +3831,6 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                       icon: <Eye className="w-4 h-4" />,
                       checked: viewMode === "gallery",
                       onSelect: () => setViewMode("gallery"),
-                    },
-                    { id: "div-open-flow", divider: true },
-                    {
-                      id: "open-flow",
-                      label: "Open in Flow Explorer",
-                      icon: <ExternalLink className="w-4 h-4" />,
-                      onSelect: () => navigate?.("/file-explorer", { targetDirId: currentDirId }),
                     },
                   ]
             }

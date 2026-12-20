@@ -20,8 +20,11 @@ export function getAppGroup(route: string): string {
   if (b === "/draws" || b.startsWith("/draws/")) return "draws";
   if (b === "/notepad" || b.startsWith("/notepad/")) return "notepad";
   if (b === "/html-writer" || b.startsWith("/html-writer/")) return "html-writer";
-  if (b === "/system-settings" || b.startsWith("/system-settings/")) return "system-settings";
   if (
+    b === "/system-settings" ||
+    b.startsWith("/system-settings/") ||
+    b === "/system-preferences" ||
+    b.startsWith("/system-preferences/") ||
     b === "/project-odion" ||
     b.startsWith("/project-odion/") ||
     b === "/pc-settings" ||
@@ -29,9 +32,16 @@ export function getAppGroup(route: string): string {
     b === "/settings" ||
     b.startsWith("/settings")
   )
-    return "project-odion";
-  if (b === "/file-explorer" || b.startsWith("/file-explorer/")) return "file-explorer";
-  if (b === "/flower" || b.startsWith("/flower/")) return "flower";
+    return "system-settings";
+  if (
+    b === "/file-explorer" ||
+    b.startsWith("/file-explorer/") ||
+    b === "/flower" ||
+    b.startsWith("/flower/") ||
+    b === "/searcher" ||
+    b.startsWith("/searcher/")
+  )
+    return "flower";
   if (b === "/calculator" || b.startsWith("/calculator/")) return "calculator";
   if (b === "/weather" || b.startsWith("/weather/")) return "weather";
   if (b === "/clock" || b.startsWith("/clock/")) return "clock";
@@ -51,10 +61,10 @@ const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   draws: "/draws",
   notepad: "/notepad",
   "html-writer": "/html-writer",
-  "project-odion": "/project-odion",
   "system-settings": "/system-settings",
-  "file-explorer": "/file-explorer",
+  "file-explorer": "/flower",
   flower: "/flower",
+  searcher: "/flower",
   calculator: "/calculator",
   weather: "/weather",
   clock: "/clock",
@@ -71,9 +81,8 @@ export function getAppLaunchRoute(route: string): string {
   return GROUP_LAUNCH_ROUTES[group] ?? baseOf(route);
 }
 
-/** Apps that, like Preferences, only ever have one window. */
+/** Apps that, like System Preferences, only ever have one window. */
 const SINGLE_INSTANCE_GROUPS = new Set([
-  "project-odion",
   "system-settings",
   "sodver",
   "task-manager",

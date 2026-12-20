@@ -157,7 +157,7 @@ export const DEFAULT_DESKTOP_ICONS: DesktopIconItem[] = [
     id: COMPUTER_DESKTOP_ICON_ID,
     kind: "system-computer",
     name: "Computer",
-    route: "/file-explorer",
+    route: "/flower",
     targetDirId: "dir-this-pc",
     gridCol: 0,
     gridRow: 0,
@@ -167,7 +167,7 @@ export const DEFAULT_DESKTOP_ICONS: DesktopIconItem[] = [
     id: RECYCLE_TRASH_DESKTOP_ICON_ID,
     kind: "system-recycle-trash",
     name: "Trashcan",
-    route: "/file-explorer",
+    route: "/flower",
     targetDirId: "dir-recycle-trash",
     gridCol: 0,
     gridRow: 1,
@@ -176,9 +176,9 @@ export const DEFAULT_DESKTOP_ICONS: DesktopIconItem[] = [
   {
     id: "desk-seed-file-explorer",
     kind: "app",
-    appId: "app-file-explorer",
-    name: "Flow Explorer",
-    route: "/file-explorer",
+    appId: "app-flower",
+    name: "Searcher",
+    route: "/flower",
     gridCol: 0,
     gridRow: 2,
     sizeBytes: 256000,
@@ -512,11 +512,24 @@ export function loadDesktopIcons(): DesktopIconItem[] {
     if (Array.isArray(parsed)) {
       const filtered = (parsed as DesktopIconItem[])
         .filter((item) => !isHiddenLegacyDesktopShortcut(item))
-        .map((item) =>
-          item.kind === "system-recycle-trash" && item.name === "Recycle Trash"
-            ? { ...item, name: "Trashcan" }
-            : item,
-        );
+        .map((item) => {
+          if (item.kind === "system-recycle-trash" && item.name === "Recycle Trash") {
+            return { ...item, name: "Trashcan", route: "/flower" };
+          }
+          if (item.kind === "system-computer" && item.route === "/file-explorer") {
+            return { ...item, route: "/flower" };
+          }
+          if (
+            item.kind === "app" &&
+            (item.appId === "app-file-explorer" ||
+              item.route === "/file-explorer" ||
+              item.name === "Flow Explorer" ||
+              item.name === "Flower (new)")
+          ) {
+            return { ...item, appId: "app-flower", name: "Searcher", route: "/flower" };
+          }
+          return item;
+        });
       return ensureSystemDesktopIcons(filtered);
     }
   } catch {

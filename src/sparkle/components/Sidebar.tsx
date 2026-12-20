@@ -890,8 +890,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     )
       return true;
     if (
-      route === "/file-explorer" &&
-      (currentRoute === "/file-explorer" || currentRoute.startsWith("/file-explorer"))
+      (route === "/file-explorer" || route === "/flower") &&
+      (currentRoute === "/file-explorer" ||
+        currentRoute.startsWith("/file-explorer") ||
+        currentRoute === "/flower" ||
+        currentRoute.startsWith("/flower") ||
+        currentRoute === "/searcher" ||
+        currentRoute.startsWith("/searcher"))
     )
       return true;
     if (
@@ -1173,17 +1178,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "file-explorer" })}
           onClick={() => {
             setIsToolsFlyoutOpen(false);
-            handleNavClick("/file-explorer");
+            handleNavClick("/flower");
           }}
           className="w-full h-[36px] px-3 rounded-[4px] flex items-center justify-between text-[13px] text-[#111827] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15 transition-colors cursor-pointer text-left"
         >
           <div className="flex items-center gap-2.5">
             <FluentFileExplorerIcon className="w-4 h-4 shrink-0 text-black dark:text-white" />
-            <span>Flow Explorer</span>
+            <span>Searcher</span>
           </div>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 font-medium">
-            WinUI 3
-          </span>
         </button>
 
         {/* Slateboard Tool */}
@@ -1902,29 +1904,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
               draggable
               onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "file-explorer" })}
               data-nav-active={
-                currentRoute === "/file-explorer" || currentRoute.startsWith("/file-explorer")
+                currentRoute === "/file-explorer" ||
+                currentRoute.startsWith("/file-explorer") ||
+                currentRoute === "/flower" ||
+                currentRoute.startsWith("/flower") ||
+                currentRoute === "/searcher" ||
+                currentRoute.startsWith("/searcher")
                   ? "true"
                   : undefined
               }
-              onClick={() => handleNavClick("/file-explorer")}
-              aria-label="Flow Explorer"
-              className={`sidebar-nav-item w-full h-[34px] flex items-center justify-between px-3 cursor-pointer relative text-left rounded-[6px] transition-colors ${
-                currentRoute === "/file-explorer" || currentRoute.startsWith("/file-explorer")
-                  ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
-                  : "text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
+              onClick={() => handleNavClick("/flower")}
+              aria-label="Searcher"
+              className={`sidebar-nav-item w-full h-[30px] flex items-center justify-between px-2.5 cursor-pointer relative text-left rounded-[7px] transition-colors ${
+                currentRoute === "/file-explorer" ||
+                currentRoute.startsWith("/file-explorer") ||
+                currentRoute === "/flower" ||
+                currentRoute.startsWith("/flower") ||
+                currentRoute === "/searcher" ||
+                currentRoute.startsWith("/searcher")
+                  ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white font-medium"
+                  : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white"
               }`}
             >
-              <div className="flex items-center gap-3.5 truncate">
+              <div className="flex items-center gap-2.5 truncate">
                 {useFluent3DForContent ? (
-                  <Fluent3DFileExplorerIcon className="w-5 h-5 shrink-0" />
+                  <Fluent3DFileExplorerIcon className="w-4 h-4 shrink-0" />
                 ) : (
-                  <FluentFileExplorerIcon className="w-5 h-5 shrink-0 text-black dark:text-white" />
+                  <FluentFileExplorerIcon className="w-4 h-4 shrink-0 text-black dark:text-white" />
                 )}
-                <span className="truncate text-[13.5px]">Flow Explorer</span>
+                <span className="truncate text-[13px]">Searcher</span>
               </div>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-white font-medium">
-                WinUI 3
-              </span>
             </button>
           </div>
 
@@ -2575,18 +2584,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   draggable
                   onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "file-explorer" })}
                   data-nav-active={
-                    currentRoute === "/file-explorer" || currentRoute.startsWith("/file-explorer")
+                    currentRoute === "/file-explorer" ||
+                    currentRoute.startsWith("/file-explorer") ||
+                    currentRoute === "/flower" ||
+                    currentRoute.startsWith("/flower") ||
+                    currentRoute === "/searcher" ||
+                    currentRoute.startsWith("/searcher")
                       ? "true"
                       : undefined
                   }
-                  onClick={() => handleNavClick("/file-explorer")}
-                  onMouseEnter={(e) => showTooltip("Flow Explorer", e)}
+                  onClick={() => handleNavClick("/flower")}
+                  onMouseEnter={(e) => showTooltip("Searcher", e)}
                   onMouseLeave={hideTooltip}
-                  aria-label="Flow Explorer"
-                  className={`sidebar-nav-item w-10 h-[34px] rounded-[6px] shrink-0 flex items-center justify-center relative transition-colors cursor-pointer ${
-                    currentRoute === "/file-explorer" || currentRoute.startsWith("/file-explorer")
-                      ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
-                      : "text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
+                  aria-label="Searcher"
+                  className={`sidebar-nav-item w-10 h-[30px] rounded-[7px] shrink-0 flex items-center justify-center relative transition-colors cursor-pointer ${
+                    currentRoute === "/file-explorer" ||
+                    currentRoute.startsWith("/file-explorer") ||
+                    currentRoute === "/flower" ||
+                    currentRoute.startsWith("/flower") ||
+                    currentRoute === "/searcher" ||
+                    currentRoute.startsWith("/searcher")
+                      ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white"
+                      : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white"
                   }`}
                 >
                   {useFluent3DForContent ? (

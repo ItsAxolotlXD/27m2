@@ -59,9 +59,9 @@ describe("desktopStore", () => {
     expect(loadSnapToGrid()).toBe(false);
   });
 
-  it("seeds only Computer, Trashcan, and Flow Explorer by default and migrates legacy Recycle Trash", () => {
+  it("seeds only Computer, Trashcan, and Searcher by default and migrates legacy Recycle Trash", () => {
     const defaults = loadDesktopIcons();
-    expect(defaults.map((item) => item.name)).toEqual(["Computer", "Trashcan", "Flow Explorer"]);
+    expect(defaults.map((item) => item.name)).toEqual(["Computer", "Trashcan", "Searcher"]);
 
     const metrics = getDesktopGridMetrics(BASE_CONFIG.viewSize);
     const defaultLayout = computeDesktopLayout(defaults, BASE_CONFIG);

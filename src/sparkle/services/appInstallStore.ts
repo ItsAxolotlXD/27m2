@@ -4,8 +4,12 @@ import { START_APPS, type StartAppDef } from "../data/startApps";
 export const UNINSTALLED_APPS_STORAGE_KEY = "sparkle_uninstalled_apps_v1";
 export const INSTALLED_APPS_CHANGED_EVENT = "sparkle:installed-apps-updated";
 
-/** System settings app IDs that cannot be uninstalled from inside Project Odion. */
-export const PROTECTED_APP_IDS: ReadonlySet<string> = new Set(["app-project-odion"]);
+/** Protected core OS app IDs that cannot be uninstalled. */
+export const PROTECTED_APP_IDS: ReadonlySet<string> = new Set([
+  "app-system-settings",
+  "app-project-odion",
+  "app-flower",
+]);
 
 function readUninstalledAppIds(): string[] {
   if (typeof window === "undefined") return [];

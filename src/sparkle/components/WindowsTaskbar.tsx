@@ -285,11 +285,11 @@ const ALL_CONTROL_CENTER_ITEMS: ReadonlyArray<{
   { id: "mobile-mode", label: "Mobile mode", removable: true },
   { id: "screensight", label: "Screensight", removable: true },
   { id: "speedtest", label: "Speedtest", removable: true },
-  { id: "pc-settings", label: "Preferences", removable: true },
+  { id: "pc-settings", label: "System Preferences", removable: true },
   { id: "wifi", label: "Wi-Fi", removable: true },
   { id: "bluetooth", label: "Bluetooth", removable: true },
   { id: "personalization", label: "Personalization", removable: true },
-  { id: "file-explorer", label: "Flow Explorer", removable: true },
+  { id: "file-explorer", label: "Searcher", removable: true },
   { id: "notes", label: "Notes", removable: true },
   { id: "camera", label: "Camera", removable: true },
   { id: "calculator", label: "Calculator", removable: true },
@@ -2331,13 +2331,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-file-explorer",
-        title: "Flow Explorer",
+        title: "Searcher",
         subtitle: "Open",
-        startAppId: "app-file-explorer",
+        startAppId: "app-flower",
         keywords:
-          "flow explorer file explorer files folders drives documents downloads pictures explorer tep tin thu muc",
+          "searcher flower new finder flow explorer file explorer files folders drives documents downloads pictures explorer tep tin thu muc",
         type: "page",
-        onSelect: () => onLaunchRoute("/file-explorer"),
+        onSelect: () => onLaunchRoute("/flower"),
       },
       {
         id: "page-notepad",
@@ -2359,13 +2359,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-project-odion",
-        title: "Preferences",
+        title: "System Preferences",
         subtitle: "Open",
-        startAppId: "app-project-odion",
+        startAppId: "app-system-settings",
         keywords:
-          "preferences settings project odion cài đặt hệ thống windows 11 system bluetooth network personalization",
+          "system preferences settings macos appearance liquid glass cài đặt hệ thống windows 11 system bluetooth network personalization",
         type: "page",
-        onSelect: () => onLaunchRoute("/project-odion"),
+        onSelect: () => onLaunchRoute("/system-settings"),
       },
       {
         id: "page-screensight",
@@ -2666,7 +2666,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         searchCategory: "Folders",
         suggestionCategory: "folder",
         type: "tool",
-        startAppId: "app-file-explorer",
+        startAppId: "app-flower",
         keywords: `folder thư mục ${folder.title} ${folder.subtitle}`,
         dragPayload: folder.dragPayload,
         onSelect: folder.onSelect,
@@ -3362,7 +3362,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       type: item.type,
       logo: item.logo,
       startAppId:
-        item.startAppId || (item.suggestionCategory === "folder" ? "app-file-explorer" : undefined),
+        item.startAppId || (item.suggestionCategory === "folder" ? "app-flower" : undefined),
       subtitle: item.subtitle,
     });
     item.onSelect();
@@ -3852,11 +3852,11 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         };
         break;
       case "pc-settings":
-        label = "Preferences";
+        label = "System Preferences";
         icon = <SettingsIcon className={`${iconSizeClass} shrink-0`} />;
         onTrigger = () => {
           if (source === "control-center") setIsQuickSettingsOpen(false);
-          onLaunchRoute("/project-odion");
+          onLaunchRoute("/system-settings");
         };
         break;
       case "wifi":
@@ -3889,11 +3889,11 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         };
         break;
       case "file-explorer":
-        label = "Flow Explorer";
+        label = "Searcher";
         icon = <FolderOpen className={`${iconSizeClass} shrink-0`} />;
         onTrigger = () => {
           if (source === "control-center") setIsQuickSettingsOpen(false);
-          onLaunchRoute("/file-explorer");
+          onLaunchRoute("/flower");
         };
         break;
       case "notes":
@@ -5286,8 +5286,8 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                               appId: "app-sound-memos",
                                             },
                                             "page-file-explorer": {
-                                              route: "/file-explorer",
-                                              appId: "app-file-explorer",
+                                              route: "/flower",
+                                              appId: "app-flower",
                                             },
                                             "page-notepad": {
                                               route: "/notepad",
@@ -6778,7 +6778,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                           detail: { targetDirId: "dir-recycle-trash" },
                         }),
                       );
-                      onLaunchRoute("/file-explorer", { targetDirId: "dir-recycle-trash" });
+                      onLaunchRoute("/flower", { targetDirId: "dir-recycle-trash" });
                     }}
                     onMouseEnter={(e) => showTooltip("Trashcan", e)}
                     onMouseLeave={() => setHoverTooltip(null)}
@@ -7991,10 +7991,10 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                           type="button"
                           onClick={() => {
                             setIsQuickSettingsOpen(false);
-                            onLaunchRoute("/project-odion");
+                            onLaunchRoute("/system-settings");
                           }}
-                          aria-label="Open Preferences"
-                          title="Preferences"
+                          aria-label="Open System Preferences"
+                          title="System Preferences"
                           className="w-7 h-7 rounded-[6px] flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-none cursor-pointer transition-colors"
                         >
                           <SettingsIcon className="w-4 h-4" aria-hidden="true" />

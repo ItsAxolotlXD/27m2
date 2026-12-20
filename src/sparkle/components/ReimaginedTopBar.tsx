@@ -419,10 +419,10 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
       file: [
         {
           id: "file-explorer",
-          label: "New Flow Explorer Window",
+          label: "New Searcher Window",
           shortcut: "Ctrl+N",
           icon: <FolderOpen className="w-4 h-4" />,
-          onSelect: () => onLaunchNewWindow("/file-explorer"),
+          onSelect: () => onLaunchNewWindow("/flower"),
         },
         {
           id: "file-note",
@@ -584,16 +584,16 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
         },
         {
           id: "tools-prefs",
-          label: "Preferences...",
+          label: "System Preferences...",
           shortcut: "Ctrl+,",
           icon: <Settings className="w-4 h-4" />,
-          onSelect: () => onLaunchRoute("/project-odion"),
+          onSelect: () => onLaunchRoute("/system-settings"),
         },
         {
           id: "tools-personalize",
           label: "Personalization",
           icon: <Paintbrush className="w-4 h-4" />,
-          onSelect: () => onLaunchRoute("/project-odion", { appSection: "personalization" }),
+          onSelect: () => onLaunchRoute("/system-settings", { appSection: "appearance" }),
         },
         { id: "div-tools-1", divider: true },
         {
@@ -1189,7 +1189,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => runMenuAction(() => onLaunchRoute("/project-odion"))}
+                            onClick={() => runMenuAction(() => onLaunchRoute("/system-settings"))}
                             className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
                           >
                             <Settings className="w-4 h-4 shrink-0" />

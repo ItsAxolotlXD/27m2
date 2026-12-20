@@ -62,7 +62,7 @@ export const DISCOVER_TOPICS: readonly DiscoverGuideTopic[] = [
       {
         title: "Built-In WinUI 3 Workspace",
         description:
-          "From Flow Explorer, Notes, Slateboard, and HTML Writer to Screenbox and Photopea, every core experience shares Fluent iconography, adaptive Day/Night themes, and keyboard shortcuts.",
+          "From Searcher, Notes, Slateboard, and HTML Writer to Screenbox and Photopea, every core experience shares Fluent iconography, adaptive Day/Night themes, and keyboard shortcuts.",
       },
       {
         title: "Live Broadcasts & Community",
@@ -705,13 +705,13 @@ export const DISCOVER_APPS_AZ: readonly DiscoverAppGuideItem[] = [
   },
   {
     id: "app-guide-file-explorer",
-    startAppId: "app-file-explorer",
-    name: "Flow Explorer",
+    startAppId: "app-flower",
+    name: "Searcher",
     category: "System",
-    route: "/file-explorer",
-    tagline: "Tabbed WinUI 3 file manager with Quick Access and preview pane",
+    route: "/flower",
+    tagline: "Liquid Glass tabbed file manager with sidebar and Quick Look",
     overview:
-      "Flow Explorer provides a modern Windows 11-style tabbed file workspace merged directly into the window title bar, letting you manage virtual folders, documents, media, and saved files.",
+      "Searcher provides a modern tabbed file workspace with a translucent Liquid Glass sidebar, letting you manage virtual folders, documents, media, and saved files.",
     capabilities: [
       {
         title: "Titlebar Tabs & Address Bar",
@@ -719,24 +719,22 @@ export const DISCOVER_APPS_AZ: readonly DiscoverAppGuideItem[] = [
           "Open multiple folders across tabs in the window title bar, navigate via breadcrumbs, and jump Back/Forward/Up.",
       },
       {
-        title: "Quick Access & Standard Libraries",
+        title: "Favorites & Standard Libraries",
         description:
-          "Access Desktop, Downloads, Documents, Pictures, Music, and Videos with List, Compact, and Grid views.",
+          "Access Desktop, Downloads, Documents, Pictures, Music, and Videos with Icon, List, and Column views.",
       },
       {
         title: "File Operations & Preview Pane",
         description:
-          "Create folders, rename items, copy/cut/paste, inspect properties, and toggle the right-hand Preview Pane for instant file inspection.",
+          "Create folders, rename items, copy/cut/paste, inspect properties, and preview files seamlessly.",
       },
     ],
     howToUse: [
-      "Open Flow Explorer and use the left tree or Quick Access tiles to open folders.",
-      "Click the + button in the merged titlebar to open another folder in a new tab.",
-      "Right-click files or folders for Rename, Copy, Delete, and Properties options.",
+      "Open Searcher and use the left sidebar or Favorites to jump into folders.",
+      "Click the + button in the titlebar to open another folder in a new tab.",
+      "Right-click files or folders for Rename, Copy, Delete, and Info options.",
     ],
-    tips: [
-      "Drag the empty area around titlebar tabs to move or Aero Snap the Flow Explorer window.",
-    ],
+    tips: ["Drag the empty area around titlebar tabs to move or snap the Searcher window."],
     shortcuts: [
       { keys: ["F2"], action: "Rename selected item" },
       { keys: ["Delete"], action: "Move selected item to Recycle Bin / delete" },
@@ -935,7 +933,7 @@ export const DISCOVER_APPS_AZ: readonly DiscoverAppGuideItem[] = [
       {
         title: "Desktop Window Multitasking",
         description:
-          "Maximize Photopea or snap it beside Photos, Photos (Legacy), and Flow Explorer while assembling assets.",
+          "Maximize Photopea or snap it beside Photos, Photos (Legacy), and Searcher while assembling assets.",
       },
     ],
     howToUse: [

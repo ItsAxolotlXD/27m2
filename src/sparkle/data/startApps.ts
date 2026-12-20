@@ -120,19 +120,11 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Creativity",
   },
   {
-    id: "app-file-explorer",
-    label: "Flow Explorer",
-    route: "/file-explorer",
-    keywords:
-      "flow explorer file explorer files folders drives documents downloads pictures explorer tep tin thu muc",
-    category: "Utilities & Tools",
-  },
-  {
     id: "app-flower",
-    label: "Flower (new)",
+    label: "Searcher",
     route: "/flower",
     keywords:
-      "flower new finder file explorer files folders documents downloads pictures macos liquid glass tep tin thu muc",
+      "searcher flower new finder file explorer flow explorer files folders drives documents downloads pictures macos liquid glass tep tin thu muc",
     category: "Utilities & Tools",
   },
   {
@@ -185,19 +177,11 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Other",
   },
   {
-    id: "app-project-odion",
-    label: "Preferences",
-    route: "/project-odion",
-    keywords:
-      "preferences settings project odion winui 3 system network bluetooth personalization apps accounts date time accessibility about sodium",
-    category: "Utilities & Tools",
-  },
-  {
     id: "app-system-settings",
-    label: "System Settings",
+    label: "System Preferences",
     route: "/system-settings",
     keywords:
-      "system settings macos preferences appearance liquid glass desktop dock displays menu bar wallpaper sound network bluetooth lock screen date time apps accounts accessibility insider about",
+      "system preferences settings macos appearance liquid glass desktop dock displays menu bar wallpaper sound network bluetooth lock screen date time apps accounts accessibility insider about",
     category: "Utilities & Tools",
   },
   {

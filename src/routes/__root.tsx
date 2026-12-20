@@ -122,7 +122,7 @@ function RootShell({ children }: { children: ReactNode }) {
         className="bg-[#202020] min-h-screen text-[#F3F4F6] antialiased selection:bg-[#d946ef] selection:text-white dark:selection:bg-[#ff2d92] dark:selection:text-white"
         style={{
           fontFamily:
-            "'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif",
+            "'Inter', 'Integer', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         }}
       >
         {children}

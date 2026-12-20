@@ -14,7 +14,7 @@ export interface PinState {
 }
 
 export const DEFAULT_TASKBAR_PINS: readonly TaskbarPin[] = [
-  { route: "/file-explorer", title: "Flow Explorer" },
+  { route: "/flower", title: "Searcher" },
   { route: "/photos", title: "Photos" },
   { route: "/notepad", title: "Notes" },
   { route: "/live-tv", title: "TV" },
@@ -22,7 +22,7 @@ export const DEFAULT_TASKBAR_PINS: readonly TaskbarPin[] = [
   { route: "/screensight", title: "Screensight" },
   { route: "/feedback", title: "Feedback" },
   { route: "/task-manager", title: "Task Monitor" },
-  { route: "/project-odion", title: "Preferences" },
+  { route: "/system-settings", title: "System Preferences" },
 ];
 
 const TASKBAR_PINS_KEY = "sparkle_taskbar_pins_v1";
@@ -32,6 +32,8 @@ const TASKBAR_PINS_MIGRATED_V4_KEY = "sparkle_taskbar_pins_migrated_v4";
 const TASKBAR_PINS_MIGRATED_V5_KEY = "sparkle_taskbar_pins_migrated_v5";
 const TASKBAR_PINS_MIGRATED_V6_KEY = "sparkle_taskbar_pins_migrated_v6";
 const TASKBAR_PINS_MIGRATED_V7_KEY = "sparkle_taskbar_pins_migrated_v7";
+const TASKBAR_PINS_MIGRATED_V8_KEY = "sparkle_taskbar_pins_migrated_v8";
+const TASKBAR_PINS_MIGRATED_V9_KEY = "sparkle_taskbar_pins_migrated_v9";
 const TASKBAR_ORDER_KEY = "sparkle_taskbar_order_v1";
 const START_UNPINNED_KEY = "sparkle_start_unpinned_v1";
 
@@ -166,6 +168,59 @@ const loadState = (): PinState => {
       localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
       localStorage.removeItem(TASKBAR_ORDER_KEY);
       localStorage.setItem(TASKBAR_PINS_MIGRATED_V7_KEY, "1");
+    }
+    if (!localStorage.getItem(TASKBAR_PINS_MIGRATED_V8_KEY)) {
+      if (Array.isArray(rawPins)) {
+        let replaced = false;
+        const next: TaskbarPin[] = [];
+        for (const p of taskbarPins) {
+          if (
+            routeBelongsTo(p.route, "/project-odion") ||
+            routeBelongsTo(p.route, "/pc-settings") ||
+            routeBelongsTo(p.route, "/settings")
+          ) {
+            if (!replaced) {
+              next.push({ route: "/system-settings", title: "System Preferences" });
+              replaced = true;
+            }
+            continue;
+          }
+          if (routeBelongsTo(p.route, "/system-settings")) {
+            if (!replaced) {
+              next.push({ route: "/system-settings", title: "System Preferences" });
+              replaced = true;
+            }
+            continue;
+          }
+          next.push(p);
+        }
+        taskbarPins = next;
+        localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
+      }
+      localStorage.setItem(TASKBAR_PINS_MIGRATED_V8_KEY, "1");
+    }
+    if (!localStorage.getItem(TASKBAR_PINS_MIGRATED_V9_KEY)) {
+      if (Array.isArray(rawPins)) {
+        let replaced = false;
+        const next: TaskbarPin[] = [];
+        for (const p of taskbarPins) {
+          if (
+            routeBelongsTo(p.route, "/file-explorer") ||
+            routeBelongsTo(p.route, "/flower") ||
+            routeBelongsTo(p.route, "/searcher")
+          ) {
+            if (!replaced) {
+              next.push({ route: "/flower", title: "Searcher" });
+              replaced = true;
+            }
+            continue;
+          }
+          next.push(p);
+        }
+        taskbarPins = next;
+        localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
+      }
+      localStorage.setItem(TASKBAR_PINS_MIGRATED_V9_KEY, "1");
     }
   } catch {
     // ignore storage errors

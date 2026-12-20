@@ -12,7 +12,7 @@ import {
 describe("taskbar pins", () => {
   it("starts with the expected default dock apps pinned", () => {
     expect(DEFAULT_TASKBAR_PINS.map((p) => p.route)).toEqual([
-      "/file-explorer",
+      "/flower",
       "/photos",
       "/notepad",
       "/live-tv",
@@ -20,7 +20,7 @@ describe("taskbar pins", () => {
       "/screensight",
       "/feedback",
       "/task-manager",
-      "/project-odion",
+      "/system-settings",
     ]);
   });
 
@@ -35,8 +35,8 @@ describe("taskbar pins", () => {
   });
 
   it("unpinning removes the app from the taskbar", () => {
-    const pins = removeTaskbarPin(DEFAULT_TASKBAR_PINS, "/file-explorer");
-    expect(isRoutePinnedToTaskbar(pins, "/file-explorer")).toBe(false);
+    const pins = removeTaskbarPin(DEFAULT_TASKBAR_PINS, "/flower");
+    expect(isRoutePinnedToTaskbar(pins, "/flower")).toBe(false);
     expect(isRoutePinnedToTaskbar(pins, "/live-tv")).toBe(true);
   });
 

@@ -966,12 +966,6 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
     navContainerRef: React.RefObject<HTMLDivElement | null>,
   ) => (
     <div ref={navContainerRef} className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <ClockMorphingVerticalIndicator
-        containerRef={navContainerRef}
-        dependencyKey={indicatorDependencyKey}
-        reduceMotion={settings.reduceAllMotion || settings.animateControls === false}
-      />
-
       {/* Primary Clock Modes */}
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2 pt-1 pb-2 space-y-1">
         {navItems.map((item) => {
@@ -987,12 +981,12 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
-              className={`sidebar-nav-item relative w-full h-[34px] flex items-center ${
-                collapsed ? "justify-center px-0" : "gap-3 px-3"
-              } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+              className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+                collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+              } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
                 isActive
-                  ? "bg-black/[0.06] dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-                  : "text-black/80 dark:text-[#cccccc] hover:bg-black/[0.045] dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+                  ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
+                  : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
               }`}
             >
               <Icon className="w-4 h-4 shrink-0 stroke-[1.75]" />
@@ -1019,9 +1013,9 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
           onMouseEnter={collapsed ? (e) => showNavTooltip(accountLabel || "Sign in", e) : undefined}
           onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
           aria-label={accountLabel || "Sign in"}
-          className={`sidebar-nav-item relative w-full h-[34px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-3 px-3"
-          } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none text-black/80 dark:text-[#cccccc] hover:bg-black/[0.045] dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal`}
+          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal`}
         >
           <User className="w-4 h-4 shrink-0 stroke-[1.75]" />
           {!collapsed && <span className="truncate">{accountLabel || "Sign in"}</span>}
@@ -1035,12 +1029,12 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
           onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
           aria-label="Settings"
           aria-current={activeTab === "settings" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[34px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-3 px-3"
-          } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
             activeTab === "settings"
-              ? "bg-black/[0.06] dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-              : "text-black/80 dark:text-[#cccccc] hover:bg-black/[0.045] dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
+              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
           }`}
         >
           <FluentSettingsIcon className="w-[17px] h-[17px] shrink-0 text-black dark:text-white" />
@@ -3372,10 +3366,11 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
         {!effectiveIsCompact && (
           <aside
             aria-label="Calendar and Clock navigation"
+            data-unified-sidebar="true"
             style={embeddedSurfaceStyle}
             className={`${
               isInsideWindowFrame ? "flex" : "hidden md:flex"
-            } relative z-20 h-full flex-col pt-1 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
+            } window-app-sidebar relative z-20 h-full flex-col pt-1 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
               effectiveIsCollapsed ? "w-[52px]" : "w-[248px]"
             }`}
           >
@@ -3426,7 +3421,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 exit={{ x: -260 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 style={overlaySurfaceStyle}
-                className="relative z-10 w-[252px] max-w-[82%] h-full flex flex-col border-r border-[#e5e5e5] dark:border-[#2e2e2e] text-[#111827] dark:text-white select-none shadow-xl"
+                className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
               >
                 <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 px-1">

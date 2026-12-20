@@ -155,49 +155,59 @@ export function getWindowFrameSurfaceStyle(theme: string): React.CSSProperties {
 export function getWindowStandaloneSidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(243, 243, 243, 0.8)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "rgba(255, 255, 255, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(0, 0, 0, 0.08)",
+        boxShadow: "none",
       }
     : {
-        backgroundColor: "rgba(26, 29, 34, 0.95)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(255, 255, 255, 0.1)",
+        boxShadow: "none",
       };
 }
 
 export function getWindowOverlaySidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(243, 243, 243, 0.88)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "rgba(255, 255, 255, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(0, 0, 0, 0.08)",
+        boxShadow: "none",
       }
     : {
-        backgroundColor: "rgba(26, 29, 34, 0.95)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(255, 255, 255, 0.1)",
+        boxShadow: "none",
       };
 }
 
 export function getWindowSidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
-    ? { backgroundColor: "transparent" }
-    : { backgroundColor: "rgba(22, 25, 30, 0.5)" };
+    ? {
+        backgroundColor: "rgba(255, 255, 255, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(0, 0, 0, 0.08)",
+        boxShadow: "none",
+      }
+    : {
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+        backdropFilter: "blur(10px) saturate(150%)",
+        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        borderRight: "1px solid rgba(255, 255, 255, 0.1)",
+        boxShadow: "none",
+      };
 }
 
 export function getWindowMainContentSurfaceStyle(theme: string): React.CSSProperties {
-  return theme === "light"
-    ? { backgroundColor: "rgba(255, 255, 255, 0.35)" }
-    : { backgroundColor: "rgba(255, 255, 255, 0.025)" };
+  return theme === "light" ? { backgroundColor: "#f6f6f7" } : { backgroundColor: "#1e1f24" };
 }
 
 interface WindowMorphingIndicatorProps {
@@ -1139,8 +1149,8 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
           );
         }
         const itemColorClass = entry.active
-          ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
-          : "text-black/80 dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal";
+          ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white font-medium"
+          : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal";
 
         return (
           <button
@@ -1152,11 +1162,13 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
             onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
             aria-label={entry.label}
             aria-current={entry.active ? "page" : undefined}
-            className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-              collapsed ? "justify-center px-0" : "gap-3 px-3"
-            } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${itemColorClass}`}
+            className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+              collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+            } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${itemColorClass}`}
           >
-            <span className="flex items-center justify-center shrink-0">{entry.icon}</span>
+            <span className="flex items-center justify-center shrink-0 text-black dark:text-white">
+              {entry.icon}
+            </span>
             {!collapsed && <span className="truncate">{entry.label}</span>}
           </button>
         );
@@ -1184,12 +1196,12 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
         onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
         aria-label="Settings"
         aria-current={isSettingsActive ? "page" : undefined}
-        className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-          collapsed ? "justify-center px-0" : "gap-3 px-3"
-        } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+        className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+          collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+        } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
           isSettingsActive
-            ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
-            : "text-black/80 dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+            ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white font-medium"
+            : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
         }`}
       >
         <FluentSettingsIcon className="w-[18px] h-[18px] shrink-0 settings-spin-icon text-black dark:text-white" />
@@ -1236,9 +1248,9 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
         <div ref={containerRef} className="px-2.5 pb-2.5 shrink-0 relative z-40">
           <div
             id="odion-settings-search-box"
-            className="app-search-box relative flex items-center gap-2 px-2.5 h-[34px] rounded-[6px] transition-colors"
+            className="menubar-search-capsule relative flex items-center gap-2 pl-3 pr-2.5 h-[30px] rounded-full transition-colors"
           >
-            <FluentSearchIcon className="w-[15px] h-[15px] text-[#111827] dark:text-white shrink-0 pointer-events-none" />
+            <SearchSparkle className="w-[14px] h-[14px] text-black/70 dark:text-white/85 shrink-0 pointer-events-none" />
             <input
               ref={inputRef}
               type="text"
@@ -1354,8 +1366,8 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
 
     return (
       <div className="px-2.5 pb-2.5 shrink-0">
-        <div className="app-search-box relative flex items-center gap-2 px-2.5 h-[34px] rounded-[6px] transition-colors">
-          <FluentSearchIcon className="w-[15px] h-[15px] text-[#111827] dark:text-white shrink-0 pointer-events-none" />
+        <div className="menubar-search-capsule relative flex items-center gap-2 pl-3 pr-2.5 h-[30px] rounded-full transition-colors">
+          <SearchSparkle className="w-[14px] h-[14px] text-black/70 dark:text-white/85 shrink-0 pointer-events-none" />
           <input
             ref={inputRef}
             type="text"
@@ -1412,11 +1424,6 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
             ref={desktopNavRef}
             className="relative flex-1 min-h-0 flex flex-col overflow-hidden"
           >
-            <WindowMorphingVerticalIndicator
-              containerRef={desktopNavRef}
-              dependencyKey={indicatorDependencyKey}
-              reduceMotion={settings.reduceAllMotion || settings.animateControls === false}
-            />
             {renderNavItems(isCollapsed)}
             {!isProjectOdionRoute && renderFooterSettings(isCollapsed)}
           </div>
@@ -1464,14 +1471,14 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
                   : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
               }
               style={overlaySurfaceStyle}
-              className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col border-r border-[#e5e5e5] dark:border-[#2e2e2e] text-[#111827] dark:text-white select-none shadow-xl"
+              className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
             >
               <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-end shrink-0">
                 <button
                   type="button"
                   onClick={onCloseMobile}
                   aria-label="Close navigation"
-                  className="w-8 h-8 rounded-[6px] flex items-center justify-center text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
+                  className="w-8 h-8 rounded-[7px] flex items-center justify-center text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
                 >
                   <X className="w-4 h-4 stroke-[1.75]" />
                 </button>
@@ -1481,11 +1488,6 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
                 ref={drawerNavRef}
                 className="relative flex-1 min-h-0 flex flex-col overflow-hidden"
               >
-                <WindowMorphingVerticalIndicator
-                  containerRef={drawerNavRef}
-                  dependencyKey={indicatorDependencyKey}
-                  reduceMotion={settings.reduceAllMotion || settings.animateControls === false}
-                />
                 {renderNavItems(false)}
                 {!isProjectOdionRoute && renderFooterSettings(false)}
               </div>

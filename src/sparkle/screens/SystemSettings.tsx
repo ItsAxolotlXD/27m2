@@ -27,9 +27,7 @@ import {
   MoreHorizontal,
   MousePointer2,
   Paintbrush,
-  PanelBottom,
   PanelLeft,
-  PanelTop,
   Pause,
   Plane,
   Play,
@@ -38,6 +36,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  SearchSparkle,
   Share2,
   Smartphone,
   Sparkles,
@@ -58,6 +57,7 @@ import {
   type TaskbarLocation,
   useSettings,
 } from "../hooks/useSettings";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
 import { getWindowFrameSurfaceStyle } from "../components/WindowAppSidebar";
 import { START_APP_ICONS } from "../components/StartAppIcons";
@@ -122,9 +122,7 @@ import {
 
 export type SystemSettingsSection =
   | "appearance"
-  | "desktop-dock"
   | "displays"
-  | "menu-bar"
   | "wallpaper"
   | "sound"
   | "network"
@@ -182,19 +180,10 @@ const NAV_ITEMS: readonly NavItemDef[] = [
     id: "appearance",
     label: "Appearance",
     keywords:
-      "appearance light dark auto theme liquid glass spatial blur opacity colour accent font icons",
+      "appearance light day dark night auto theme mode liquid glass spatial blur opacity colour accent font icons dock location top bottom left right size magnification auto hide smart overlay menubar menu bar search widgets window titles tray icons date time profile",
     badgeBg: "linear-gradient(180deg, #2c2c2e 0%, #141416 100%)",
     group: "look",
     icon: Sparkles,
-  },
-  {
-    id: "desktop-dock",
-    label: "Desktop & Dock",
-    keywords:
-      "desktop dock taskbar position bottom top left right size magnification auto hide floatbar widgets",
-    badgeBg: "linear-gradient(180deg, #3a3a3c 0%, #1c1c1e 100%)",
-    group: "look",
-    icon: PanelBottom,
   },
   {
     id: "displays",
@@ -203,14 +192,6 @@ const NAV_ITEMS: readonly NavItemDef[] = [
     badgeBg: "linear-gradient(180deg, #35a0ff 0%, #007aff 100%)",
     group: "look",
     icon: Sun,
-  },
-  {
-    id: "menu-bar",
-    label: "Menu Bar",
-    keywords: "menu bar top bar navigation mode sidebar floaty search tray clock profile charms",
-    badgeBg: "linear-gradient(180deg, #a4a4aa 0%, #76767d 100%)",
-    group: "look",
-    icon: PanelTop,
   },
   {
     id: "wallpaper",
@@ -309,11 +290,18 @@ const BLUETOOTH_ICONS: Record<
 function normalizeSection(raw?: string): SystemSettingsSection | null {
   if (!raw) return null;
   const s = raw.toLowerCase().trim();
-  if (s === "appearance" || s === "personalization" || s === "home") return "appearance";
-  if (s === "desktop-dock" || s === "personalization-dockbar" || s === "dock")
-    return "desktop-dock";
+  if (
+    s === "appearance" ||
+    s === "personalization" ||
+    s === "home" ||
+    s === "desktop-dock" ||
+    s === "personalization-dockbar" ||
+    s === "dock" ||
+    s === "menu-bar" ||
+    s === "personalization-menubar"
+  )
+    return "appearance";
   if (s === "displays" || s === "system") return "displays";
-  if (s === "menu-bar" || s === "personalization-menubar") return "menu-bar";
   if (s === "wallpaper" || s === "personalization-desktop") return "wallpaper";
   if (s === "sound" || s === "audio") return "sound";
   if (s === "network" || s === "bluetooth" || s === "network-and-connection") return "network";
@@ -333,7 +321,7 @@ const MacToggle: React.FC<{
   label: string;
   accentHex?: string;
   disabled?: boolean;
-}> = ({ checked, onChange, label, accentHex = "#007aff", disabled = false }) => (
+}> = ({ checked, onChange, label, accentHex = "#34c759", disabled = false }) => (
   <button
     type="button"
     role="switch"
@@ -343,16 +331,18 @@ const MacToggle: React.FC<{
     onClick={() => {
       if (!disabled) onChange(!checked);
     }}
-    style={checked ? { backgroundColor: accentHex } : undefined}
-    className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 border-0 outline-none ${
-      checked ? "" : "bg-black/[0.15] dark:bg-white/[0.2]"
-    } ${disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
+    style={
+      {
+        "--settings-toggle-accent": accentHex,
+      } as React.CSSProperties
+    }
+    className={`mac-oval-toggle relative inline-flex h-[22px] w-[44px] shrink-0 items-center rounded-full p-[2px] border-0 outline-none ${
+      disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+    }`}
   >
     <span
       aria-hidden="true"
-      className={`pointer-events-none block h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        checked ? "translate-x-[16px]" : "translate-x-0"
-      }`}
+      className="pointer-events-none block h-[18px] w-[26px] rounded-full bg-white"
     />
   </button>
 );
@@ -361,12 +351,23 @@ const MacSlider: React.FC<{
   value: number;
   min: number;
   max: number;
+  step?: number;
   label: string;
   accentHex?: string;
   onChange: (next: number) => void;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
-}> = ({ value, min, max, label, accentHex = "#007aff", onChange, leftIcon, rightIcon }) => {
+}> = ({
+  value,
+  min,
+  max,
+  step = 1,
+  label,
+  accentHex = "#007aff",
+  onChange,
+  leftIcon,
+  rightIcon,
+}) => {
   const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
   return (
     <div className="flex items-center gap-2.5 w-full">
@@ -388,6 +389,7 @@ const MacSlider: React.FC<{
           aria-label={label}
           min={min}
           max={max}
+          step={step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
@@ -526,6 +528,83 @@ const MacAppearanceThumbnail: React.FC<{ mode: "light" | "dark" | "auto" }> = ({
   );
 };
 
+const DOCK_PREVIEW_DOTS = ["#3b82f6", "#34c759", "#ff9500", "#ff3b30"] as const;
+
+const MacDockPositionThumbnail: React.FC<{ position: TaskbarLocation; isDark: boolean }> = ({
+  position,
+  isDark,
+}) => {
+  const isVertical = position === "left" || position === "right";
+  const dockPositionClass =
+    position === "top"
+      ? "top-[3px] left-1/2 -translate-x-1/2 flex-row px-[3px] py-[2px] gap-[2px]"
+      : position === "left"
+        ? "left-[3px] top-1/2 -translate-y-1/2 flex-col py-[3px] px-[2px] gap-[2px]"
+        : position === "right"
+          ? "right-[3px] top-1/2 -translate-y-1/2 flex-col py-[3px] px-[2px] gap-[2px]"
+          : "bottom-[3px] left-1/2 -translate-x-1/2 flex-row px-[3px] py-[2px] gap-[2px]";
+
+  const windowInsetClass =
+    position === "top"
+      ? "left-2.5 right-2.5 top-[15px] bottom-[5px]"
+      : position === "left"
+        ? "left-[16px] right-2 top-[11px] bottom-[6px]"
+        : position === "right"
+          ? "left-2 right-[16px] top-[11px] bottom-[6px]"
+          : "left-2.5 right-2.5 top-[11px] bottom-[15px]";
+
+  return (
+    <div
+      className={`w-[68px] h-[44px] rounded-[6px] overflow-hidden relative ${
+        isDark
+          ? "bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#312e81]"
+          : "bg-gradient-to-br from-[#93c5fd] via-[#c4b5fd] to-[#fbcfe8]"
+      }`}
+    >
+      {/* Top menu bar when dock isn't occupying top */}
+      {position !== "top" && (
+        <div className={`h-[6px] w-full ${isDark ? "bg-black/45" : "bg-white/55"}`} />
+      )}
+      {/* Simulated window */}
+      <div
+        className={`absolute rounded-[4px] border overflow-hidden ${windowInsetClass} ${
+          isDark ? "bg-[#1c1d22]/85 border-white/15" : "bg-white/85 border-black/10"
+        }`}
+      >
+        <div
+          className={`h-[6px] px-1 flex items-center gap-[2px] ${
+            isDark ? "bg-white/5" : "bg-black/[0.04]"
+          }`}
+        >
+          <span className="w-[2.5px] h-[2.5px] rounded-full bg-[#ff5f57]" />
+          <span className="w-[2.5px] h-[2.5px] rounded-full bg-[#febc2e]" />
+          <span className="w-[2.5px] h-[2.5px] rounded-full bg-[#28c840]" />
+        </div>
+        <div className="p-1 space-y-[2.5px]">
+          <div className="h-[3px] w-2/3 rounded-full bg-[#007aff]/75" />
+          <div
+            className={`h-[2.5px] w-1/2 rounded-full ${isDark ? "bg-white/20" : "bg-black/15"}`}
+          />
+        </div>
+      </div>
+      {/* Dock preview pill */}
+      <div
+        className={`absolute flex items-center rounded-[4px] border shadow-sm ${dockPositionClass} ${
+          isDark ? "bg-black/55 border-white/25" : "bg-white/75 border-black/10"
+        }`}
+      >
+        {DOCK_PREVIEW_DOTS.map((color) => (
+          <span
+            key={color}
+            style={{ backgroundColor: color }}
+            className={`rounded-[1.5px] ${isVertical ? "w-[4.5px] h-[4.5px]" : "w-[5px] h-[5px]"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeState }) => {
   const { settings, updateSetting, updateMultipleSettings } = useSettings();
   const isLightMode = settings.theme === "light";
@@ -600,6 +679,17 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
   const wallpaperInputRef = useRef<HTMLInputElement | null>(null);
   const dreamVideoInputRef = useRef<HTMLInputElement | null>(null);
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
+  const { innerRef: contentBounceRef } = useRubberBandBounce(contentScrollRef, {
+    maxOffset: 38,
+    disabled: settings.reduceAllMotion,
+  });
+  const { scrollRef: sidebarScrollRef, innerRef: sidebarBounceRef } = useRubberBandBounce<
+    HTMLElement,
+    HTMLDivElement
+  >(undefined, {
+    maxOffset: 30,
+    disabled: settings.reduceAllMotion,
+  });
 
   const historyIndexRef = useRef(historyIndex);
   historyIndexRef.current = historyIndex;
@@ -680,7 +770,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     }
     const found = ACCENT_COLORS.find((c) => c.id === id);
     if (found) {
-      showAppToast(`Accent colour set to ${found.label}`, { appName: "System Settings" });
+      showAppToast(`Accent colour set to ${found.label}`, { appName: "System Preferences" });
     }
   }, []);
 
@@ -736,9 +826,9 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         windowsWallpaper: CUSTOM_WALLPAPER_ID,
         desktopWallpaperFollowsTheme: false,
       });
-      showAppToast("Custom wallpaper applied", { appName: "System Settings" });
+      showAppToast("Custom wallpaper applied", { appName: "System Preferences" });
     } catch {
-      showAppToast("Could not import image", { appName: "System Settings" });
+      showAppToast("Could not import image", { appName: "System Preferences" });
     }
   };
 
@@ -753,10 +843,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         dreamScenePaused: false,
         windowsWallpaper: DREAMSCENE_WALLPAPER_ID,
       });
-      showAppToast("DreamScene video applied", { appName: "System Settings" });
+      showAppToast("DreamScene video applied", { appName: "System Preferences" });
     } catch (err) {
       showAppToast(err instanceof Error ? err.message : "Could not import video", {
-        appName: "System Settings",
+        appName: "System Preferences",
       });
     }
   };
@@ -764,7 +854,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
   const handleSaveAccount = () => {
     const cleanName = accountNameDraft.trim();
     if (!cleanName) {
-      showAppToast("Display name cannot be empty", { appName: "System Settings" });
+      showAppToast("Display name cannot be empty", { appName: "System Preferences" });
       return;
     }
     const cleanEmail = session?.user?.email
@@ -786,7 +876,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         })
         .catch(() => {});
     }
-    showAppToast(`Account updated to ${cleanName}`, { appName: "System Settings" });
+    showAppToast(`Account updated to ${cleanName}`, { appName: "System Preferences" });
   };
 
   const handleCopyInfo = (kind: "device" | "sodium") => {
@@ -800,7 +890,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     showAppToast(
       kind === "device" ? "Device specifications copied" : "Sodium specifications copied",
       {
-        appName: "System Settings",
+        appName: "System Preferences",
       },
     );
   };
@@ -817,21 +907,20 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             <button
               key={item.id}
               type="button"
+              data-active={active ? "true" : "false"}
               onClick={() => navigateToSection(item.id)}
               style={active ? { backgroundColor: activeAccent.hex } : undefined}
-              className={`w-full h-[30px] px-2 rounded-[7px] flex items-center gap-2.5 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
+              className={`macos-sidebar-item w-full h-[30px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
                 active
                   ? "text-white shadow-[0_1px_2px_rgba(0,0,0,0.16)]"
                   : "bg-transparent text-[#1d1d1f] dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
               }`}
             >
-              <span
-                aria-hidden="true"
-                style={{ background: item.badgeBg }}
-                className="w-[21px] h-[21px] rounded-[5.5px] shrink-0 flex items-center justify-center text-white shadow-[0_1px_2px_rgba(0,0,0,0.22),inset_0_0_0_0.5px_rgba(255,255,255,0.25)]"
-              >
-                <Icon className="w-[13px] h-[13px]" />
-              </span>
+              <Icon
+                className={`macos-sidebar-icon w-[16px] h-[16px] shrink-0 ${
+                  active ? "text-white" : isLightMode ? "text-black" : "text-white"
+                }`}
+              />
               <span className="truncate">{item.label}</span>
             </button>
           );
@@ -858,224 +947,244 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
       }
     };
 
+    const dockScaleOptions = ["small", "default", "large"] as const;
+    const dockScaleIndex = Math.max(
+      0,
+      dockScaleOptions.indexOf(
+        (settings.taskbarScale ?? "default") as "small" | "default" | "large",
+      ),
+    );
+    const dockScaleLabel =
+      dockScaleIndex === 0 ? "Small" : dockScaleIndex === 2 ? "Large" : "Default";
+
     const glassPreviewOpacity = Math.max(0.18, Math.min(0.92, settings.spatialGlassOpacity / 100));
     const glassPreviewBlur = Math.round((settings.spatialGlassBlur / 100) * 32);
 
     return (
-      <div className="space-y-5">
-        <SettingsCard>
-          {/* Appearance Light / Dark / Auto */}
-          <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
-              Appearance
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                {(["light", "dark", "auto"] as const).map((mode) => {
-                  const selected = appearanceMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => selectAppearanceMode(mode)}
-                      className="flex flex-col items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 group"
-                    >
-                      <div
-                        style={
-                          selected
-                            ? {
-                                borderColor: activeAccent.hex,
-                                boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
-                              }
-                            : undefined
-                        }
-                        className={`p-[2px] rounded-[8px] border-2 transition-all ${
-                          selected
-                            ? ""
-                            : "border-black/[0.08] dark:border-white/[0.12] group-hover:border-black/25 dark:group-hover:border-white/30"
-                        }`}
-                      >
-                        <MacAppearanceThumbnail mode={mode} />
-                      </div>
-                      <span
-                        className={`text-[12px] capitalize ${
-                          selected
-                            ? "font-semibold text-[#1d1d1f] dark:text-white"
-                            : "font-medium text-black/60 dark:text-white/60"
-                        }`}
-                      >
-                        {mode}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {appearanceMode === "auto" && (
-                <div className="flex flex-wrap items-center gap-3 pt-1 text-[12px] text-black/65 dark:text-white/65">
-                  <label className="flex items-center gap-1.5">
-                    <span>Light</span>
-                    <input
-                      type="time"
-                      value={settings.dynamicThemesLightTime}
-                      onChange={(e) => updateSetting("dynamicThemesLightTime", e.target.value)}
-                      className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
-                    />
-                  </label>
-                  <label className="flex items-center gap-1.5">
-                    <span>Dark</span>
-                    <input
-                      type="time"
-                      value={settings.dynamicThemesDarkTime}
-                      onChange={(e) => updateSetting("dynamicThemesDarkTime", e.target.value)}
-                      className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Liquid Glass live preview matching attached screenshot */}
-          <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="space-y-2 sm:w-[150px] shrink-0 pt-0.5">
-              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
-                Liquid Glass
-              </div>
-              <p className="text-[11.5px] leading-snug text-black/50 dark:text-white/50">
-                Adjust translucency and blur across sidebars and glass surfaces.
-              </p>
-            </div>
-            <div className="flex-1 min-w-0 max-w-[390px] space-y-3">
-              <div className="relative h-[168px] rounded-[12px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-[#1e293b]">
-                <img
-                  src={activeWallpaper.image}
-                  alt="Liquid Glass preview"
-                  className="w-full h-full object-cover"
-                />
-                {/* Floating glass toolbar pills matching reference screenshot */}
-                <div className="absolute top-3 inset-x-3 flex items-center gap-2">
-                  <div
-                    style={{
-                      backgroundColor: isLightMode
-                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                    }}
-                    className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2.5 text-[#1d1d1f] dark:text-white"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <MoreHorizontal className="w-3.5 h-3.5" />
-                  </div>
-                  <div
-                    style={{
-                      backgroundColor: isLightMode
-                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                    }}
-                    className="h-9 w-9 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center text-[#1d1d1f] dark:text-white shrink-0"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </div>
-                  <div
-                    style={{
-                      backgroundColor: isLightMode
-                        ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                        : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                      backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                    }}
-                    className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2 text-[#1d1d1f]/80 dark:text-white/85 flex-1 min-w-0"
-                  >
-                    <Search className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-[12.5px] font-medium truncate">Search</span>
-                  </div>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-[#e9e8e3]/92 dark:bg-[#1c1d22]/90 border-t border-black/10 dark:border-white/10">
-                  <div className="text-[14px] font-bold tracking-tight text-[#1d1d1f] dark:text-white truncate">
-                    Welcome to Sodium
-                  </div>
-                </div>
-              </div>
-
-              <MacSlider
-                value={settings.spatialGlassOpacity}
-                min={0}
-                max={100}
-                label="Glass opacity"
-                accentHex={activeAccent.hex}
-                onChange={(val) => updateSetting("spatialGlassOpacity", val)}
-                leftIcon={<Layers className="w-3.5 h-3.5 opacity-60" />}
-                rightIcon={<Layers className="w-3.5 h-3.5 opacity-100" />}
-              />
-              <div className="flex items-center justify-between text-[11px] text-black/50 dark:text-white/50 tabular-nums -mt-1.5 px-6">
-                <span>Clear</span>
-                <span>Opacity: {settings.spatialGlassOpacity}%</span>
-                <span>Tinted</span>
-              </div>
-            </div>
-          </div>
-
-          <SettingsRow
-            title="Glass blur intensity"
-            description={`Current backdrop blur: ${settings.spatialGlassBlur}%`}
-          >
-            <div className="w-[180px]">
-              <MacSlider
-                value={settings.spatialGlassBlur}
-                min={0}
-                max={100}
-                label="Glass blur"
-                accentHex={activeAccent.hex}
-                onChange={(val) => updateSetting("spatialGlassBlur", val)}
-              />
-            </div>
-          </SettingsRow>
-
-          <SettingsRow
-            title="Enable Liquid Glass"
-            description="Pill-shaped controls with luminous glass specular outlines"
-          >
-            <MacToggle
-              checked={settings.liquidGlass !== false}
-              onChange={(val) => updateSetting("liquidGlass", val)}
-              label="Enable Liquid Glass"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            title="Enable Spatial Glass"
-            description="Apply frosted translucent surfaces across windows and flyouts"
-          >
-            <MacToggle
-              checked={settings.spatialGlass !== false}
-              onChange={(val) => updateSetting("spatialGlass", val)}
-              label="Enable Spatial Glass"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            title="Shiny control outlines"
-            description="Show specular edge highlights on Liquid Glass buttons"
-          >
-            <MacToggle
-              checked={!settings.disableShinyOutline}
-              onChange={(val) => updateSetting("disableShinyOutline", !val)}
-              label="Shiny control outlines"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-        </SettingsCard>
-
-        {/* Theme section matching screenshot */}
+      <div className="space-y-6">
+        {/* Block 1: Liquid Glass */}
         <div className="space-y-2">
-          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Theme</h2>
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+            Liquid Glass
+          </h2>
           <SettingsCard>
+            <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-1.5 sm:w-[150px] shrink-0 pt-0.5">
+                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
+                  Preview
+                </div>
+                <p className="text-[11.5px] leading-snug text-black/50 dark:text-white/50">
+                  Adjust translucency and blur across sidebars and glass surfaces.
+                </p>
+              </div>
+              <div className="flex-1 min-w-0 max-w-[390px] space-y-3">
+                <div className="relative h-[168px] rounded-[12px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-[#1e293b]">
+                  <img
+                    src={activeWallpaper.image}
+                    alt="Liquid Glass preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute top-3 inset-x-3 flex items-center gap-2">
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      }}
+                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2.5 text-[#1d1d1f] dark:text-white"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      }}
+                      className="h-9 w-9 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center text-[#1d1d1f] dark:text-white shrink-0"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
+                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
+                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
+                      }}
+                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2 text-[#1d1d1f]/80 dark:text-white/85 flex-1 min-w-0"
+                    >
+                      <Search className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-[12.5px] font-medium truncate">Search</span>
+                    </div>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-[#e9e8e3]/92 dark:bg-[#1c1d22]/90 border-t border-black/10 dark:border-white/10">
+                    <div className="text-[14px] font-bold tracking-tight text-[#1d1d1f] dark:text-white truncate">
+                      Welcome to Sodium
+                    </div>
+                  </div>
+                </div>
+
+                <MacSlider
+                  value={settings.spatialGlassOpacity}
+                  min={0}
+                  max={100}
+                  label="Glass opacity"
+                  accentHex={activeAccent.hex}
+                  onChange={(val) => updateSetting("spatialGlassOpacity", val)}
+                  leftIcon={<Layers className="w-3.5 h-3.5 opacity-60" />}
+                  rightIcon={<Layers className="w-3.5 h-3.5 opacity-100" />}
+                />
+                <div className="flex items-center justify-between text-[11px] text-black/50 dark:text-white/50 tabular-nums -mt-1.5 px-6">
+                  <span>Clear</span>
+                  <span>Opacity: {settings.spatialGlassOpacity}%</span>
+                  <span>Tinted</span>
+                </div>
+              </div>
+            </div>
+
+            <SettingsRow
+              title="Glass blur intensity"
+              description={`Current backdrop blur: ${settings.spatialGlassBlur}%`}
+            >
+              <div className="w-[180px]">
+                <MacSlider
+                  value={settings.spatialGlassBlur}
+                  min={0}
+                  max={100}
+                  label="Glass blur"
+                  accentHex={activeAccent.hex}
+                  onChange={(val) => updateSetting("spatialGlassBlur", val)}
+                />
+              </div>
+            </SettingsRow>
+
+            <SettingsRow
+              title="Enable Liquid Glass"
+              description="Pill-shaped controls with luminous glass specular outlines"
+            >
+              <MacToggle
+                checked={settings.liquidGlass !== false}
+                onChange={(val) => updateSetting("liquidGlass", val)}
+                label="Enable Liquid Glass"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+
+            <SettingsRow
+              title="Enable Spatial Glass"
+              description="Apply frosted translucent surfaces across windows and flyouts"
+            >
+              <MacToggle
+                checked={settings.spatialGlass !== false}
+                onChange={(val) => updateSetting("spatialGlass", val)}
+                label="Enable Spatial Glass"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+
+            <SettingsRow
+              title="Shiny control outlines"
+              description="Show specular edge highlights on Liquid Glass buttons"
+            >
+              <MacToggle
+                checked={!settings.disableShinyOutline}
+                onChange={(val) => updateSetting("disableShinyOutline", !val)}
+                label="Shiny control outlines"
+                accentHex={activeAccent.hex}
+              />
+            </SettingsRow>
+          </SettingsCard>
+        </div>
+
+        {/* Block 2: Theme Mode (Day / Night / Auto) */}
+        <div className="space-y-2">
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Theme Mode</h2>
+          <SettingsCard>
+            <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
+                Mode
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  {(
+                    [
+                      { mode: "light", label: "Day" },
+                      { mode: "dark", label: "Night" },
+                      { mode: "auto", label: "Auto" },
+                    ] as const
+                  ).map(({ mode, label }) => {
+                    const selected = appearanceMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => selectAppearanceMode(mode)}
+                        className="flex flex-col items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 group"
+                      >
+                        <div
+                          style={
+                            selected
+                              ? {
+                                  borderColor: activeAccent.hex,
+                                  boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                                }
+                              : undefined
+                          }
+                          className={`p-[2px] rounded-[8px] border-2 transition-all ${
+                            selected
+                              ? ""
+                              : "border-black/[0.08] dark:border-white/[0.12] group-hover:border-black/25 dark:group-hover:border-white/30"
+                          }`}
+                        >
+                          <MacAppearanceThumbnail mode={mode} />
+                        </div>
+                        <span
+                          className={`text-[12px] ${
+                            selected
+                              ? "font-semibold text-[#1d1d1f] dark:text-white"
+                              : "font-medium text-black/60 dark:text-white/60"
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {appearanceMode === "auto" && (
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[12px] text-black/65 dark:text-white/65">
+                    <label className="flex items-center gap-1.5">
+                      <span>Day</span>
+                      <input
+                        type="time"
+                        value={settings.dynamicThemesLightTime}
+                        onChange={(e) => updateSetting("dynamicThemesLightTime", e.target.value)}
+                        className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                      />
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <span>Night</span>
+                      <input
+                        type="time"
+                        value={settings.dynamicThemesDarkTime}
+                        onChange={(e) => updateSetting("dynamicThemesDarkTime", e.target.value)}
+                        className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">Colour</div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1165,198 +1274,283 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             </SettingsRow>
           </SettingsCard>
         </div>
+
+        {/* Block 3: Dock */}
+        <div className="space-y-3">
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Dock</h2>
+
+          {/* Small block 3.1: Looks */}
+          <div className="space-y-1.5">
+            <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 px-1">
+              Looks
+            </h3>
+            <SettingsCard>
+              <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
+                  Location
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {(["top", "bottom", "left", "right"] as TaskbarLocation[]).map((pos) => {
+                    const selected = (settings.taskbarLocation ?? "bottom") === pos;
+                    return (
+                      <button
+                        key={pos}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => updateSetting("taskbarLocation", pos)}
+                        className="flex flex-col items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 group"
+                      >
+                        <div
+                          style={
+                            selected
+                              ? {
+                                  borderColor: activeAccent.hex,
+                                  boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                                }
+                              : undefined
+                          }
+                          className={`p-[2px] rounded-[8px] border-2 transition-all ${
+                            selected
+                              ? ""
+                              : "border-black/[0.08] dark:border-white/[0.12] group-hover:border-black/25 dark:group-hover:border-white/30"
+                          }`}
+                        >
+                          <MacDockPositionThumbnail position={pos} isDark={!isLightMode} />
+                        </div>
+                        <span
+                          className={`text-[12px] capitalize ${
+                            selected
+                              ? "font-semibold text-[#1d1d1f] dark:text-white"
+                              : "font-medium text-black/60 dark:text-white/60"
+                          }`}
+                        >
+                          {pos}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <SettingsRow title="Size" description={dockScaleLabel}>
+                <div className="w-[180px] flex flex-col gap-1">
+                  <MacSlider
+                    value={dockScaleIndex}
+                    min={0}
+                    max={2}
+                    step={1}
+                    label="Dock size"
+                    accentHex={activeAccent.hex}
+                    onChange={(val) => {
+                      const next = dockScaleOptions[Math.round(val)] ?? "default";
+                      updateSetting("taskbarScale", next);
+                    }}
+                  />
+                  <div className="flex items-center justify-between text-[10.5px] text-black/45 dark:text-white/45 px-0.5">
+                    <span>Small</span>
+                    <span>Default</span>
+                    <span>Large</span>
+                  </div>
+                </div>
+              </SettingsRow>
+
+              <div>
+                <SettingsRow
+                  title="Magnification"
+                  description="Smoothly enlarge icons when hovering across the dock"
+                >
+                  <MacToggle
+                    checked={Boolean(settings.dockbarMagnification)}
+                    onChange={(val) => updateSetting("dockbarMagnification", val)}
+                    label="Magnification"
+                    accentHex={activeAccent.hex}
+                  />
+                </SettingsRow>
+
+                {settings.dockbarMagnification && (
+                  <div className="pl-6 pr-4 py-3 border-t border-black/[0.05] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.025] flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[#1d1d1f] dark:text-white">
+                        Magnification scale
+                      </div>
+                      <div className="text-[11.5px] text-black/50 dark:text-white/50 tabular-nums">
+                        {Math.round((settings.dockbarMagnificationScale ?? 1.45) * 100)}%
+                      </div>
+                    </div>
+                    <div className="w-[170px] shrink-0">
+                      <MacSlider
+                        value={Math.round((settings.dockbarMagnificationScale ?? 1.45) * 100)}
+                        min={110}
+                        max={200}
+                        label="Magnification scale"
+                        accentHex={activeAccent.hex}
+                        onChange={(val) => updateSetting("dockbarMagnificationScale", val / 100)}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </SettingsCard>
+          </div>
+
+          {/* Small block 3.2: Behavior */}
+          <div className="space-y-1.5">
+            <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 px-1">
+              Behavior
+            </h3>
+            <SettingsCard>
+              <SettingsRow title="Overlay over windows">
+                <MacToggle
+                  checked={Boolean(settings.dockbarOverlayWindow)}
+                  onChange={(val) => updateSetting("dockbarOverlayWindow", val)}
+                  label="Overlay over windows"
+                  accentHex={activeAccent.hex}
+                />
+              </SettingsRow>
+
+              <div>
+                <SettingsRow
+                  title="Auto-hide Dock"
+                  description="Hide the dock to maximize workspace area"
+                >
+                  <MacToggle
+                    checked={Boolean(settings.autoHideTaskDock)}
+                    onChange={(val) => updateSetting("autoHideTaskDock", val)}
+                    label="Auto-hide Dock"
+                    accentHex={activeAccent.hex}
+                  />
+                </SettingsRow>
+
+                {settings.autoHideTaskDock && (
+                  <div className="pl-6 pr-4 py-3 border-t border-black/[0.05] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.025] flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[#1d1d1f] dark:text-white">
+                        Smart Auto-hide
+                      </div>
+                      <div className="text-[11.5px] text-black/50 dark:text-white/50">
+                        Hide the dock only when windows overlap it
+                      </div>
+                    </div>
+                    <MacToggle
+                      checked={Boolean(settings.smartAutoHideTaskDock)}
+                      onChange={(val) => updateSetting("smartAutoHideTaskDock", val)}
+                      label="Smart Auto-hide"
+                      accentHex={activeAccent.hex}
+                    />
+                  </div>
+                )}
+              </div>
+            </SettingsCard>
+          </div>
+        </div>
+
+        {/* Block 4: Menubar */}
+        <div className="space-y-3">
+          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Menubar</h2>
+
+          {/* Small block 4.1: Looks */}
+          <div className="space-y-1.5">
+            <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 px-1">
+              Looks
+            </h3>
+            <SettingsCard>
+              <SettingsRow title="Search">
+                <SegmentedControl
+                  ariaLabel="Search"
+                  value={settings.menuBarSearch !== false ? "show" : "hide"}
+                  onChange={(val) => updateSetting("menuBarSearch", val === "show")}
+                  options={[
+                    { value: "show", label: "Show" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+
+              <SettingsRow title="Widgets">
+                <SegmentedControl
+                  ariaLabel="Widgets"
+                  value={settings.menuBarWidgetsStyle ?? "details"}
+                  onChange={(val) =>
+                    updateSetting("menuBarWidgetsStyle", val as "details" | "icon" | "hide")
+                  }
+                  options={[
+                    { value: "details", label: "Detailed" },
+                    { value: "icon", label: "Icon" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+
+              <SettingsRow title="Window titles">
+                <SegmentedControl
+                  ariaLabel="Window titles"
+                  value={settings.menuBarAppTitle !== false ? "show" : "hide"}
+                  onChange={(val) => updateSetting("menuBarAppTitle", val === "show")}
+                  options={[
+                    { value: "show", label: "Show" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+
+              <SettingsRow title="Tray icons">
+                <SegmentedControl
+                  ariaLabel="Tray icons"
+                  value={settings.menuBarTrayIcons !== false ? "show" : "hide"}
+                  onChange={(val) => updateSetting("menuBarTrayIcons", val === "show")}
+                  options={[
+                    { value: "show", label: "Show" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+
+              <SettingsRow title="Date and time">
+                <SegmentedControl
+                  ariaLabel="Date and time"
+                  value={settings.menuBarDateTime !== false ? "show" : "hide"}
+                  onChange={(val) => updateSetting("menuBarDateTime", val === "show")}
+                  options={[
+                    { value: "show", label: "Show" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+
+              <SettingsRow title="User profile">
+                <SegmentedControl
+                  ariaLabel="User profile"
+                  value={settings.menuBarUserProfile !== false ? "show" : "hide"}
+                  onChange={(val) => updateSetting("menuBarUserProfile", val === "show")}
+                  options={[
+                    { value: "show", label: "Show" },
+                    { value: "hide", label: "Hide" },
+                  ]}
+                />
+              </SettingsRow>
+            </SettingsCard>
+          </div>
+
+          {/* Small block 4.2: Behavior */}
+          <div className="space-y-1.5">
+            <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 px-1">
+              Behavior
+            </h3>
+            <SettingsCard>
+              <SettingsRow title="Auto-hide Menubar">
+                <MacToggle
+                  checked={Boolean(settings.autoHideMenuBar)}
+                  onChange={(val) => updateSetting("autoHideMenuBar", val)}
+                  label="Auto-hide Menubar"
+                  accentHex={activeAccent.hex}
+                />
+              </SettingsRow>
+            </SettingsCard>
+          </div>
+        </div>
       </div>
     );
   };
-
-  const renderDesktopDock = () => (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
-          Dock & Taskbar
-        </h2>
-        <SettingsCard>
-          <SettingsRow title="Position on screen">
-            <SegmentedControl<TaskbarLocation>
-              ariaLabel="Dock position"
-              value={(settings.taskbarLocation ?? "bottom") as TaskbarLocation}
-              onChange={(val) => updateSetting("taskbarLocation", val)}
-              options={[
-                { value: "left", label: "Left" },
-                { value: "bottom", label: "Bottom" },
-                { value: "right", label: "Right" },
-                { value: "top", label: "Top" },
-              ]}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Dock size">
-            <SegmentedControl
-              ariaLabel="Dock size"
-              value={settings.taskbarScale ?? "default"}
-              onChange={(val) =>
-                updateSetting("taskbarScale", val as "small" | "default" | "large")
-              }
-              options={[
-                { value: "small", label: "Small" },
-                { value: "default", label: "Default" },
-                { value: "large", label: "Large" },
-              ]}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Alignment">
-            <SegmentedControl
-              ariaLabel="Dock alignment"
-              value={settings.taskbarAlignment ?? "center"}
-              onChange={(val) => updateSetting("taskbarAlignment", val as "center" | "left")}
-              options={[
-                { value: "left", label: "Left" },
-                { value: "center", label: "Center" },
-              ]}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Search style">
-            <SegmentedControl
-              ariaLabel="Search style"
-              value={settings.taskbarSearchStyle ?? "box"}
-              onChange={(val) =>
-                updateSetting("taskbarSearchStyle", val as "box" | "button" | "hide")
-              }
-              options={[
-                { value: "box", label: "Box" },
-                { value: "button", label: "Button" },
-                { value: "hide", label: "Hide" },
-              ]}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Widgets display">
-            <SegmentedControl
-              ariaLabel="Widgets display"
-              value={settings.taskbarWidgetsStyle ?? "details"}
-              onChange={(val) =>
-                updateSetting("taskbarWidgetsStyle", val as "hide" | "icon" | "details")
-              }
-              options={[
-                { value: "hide", label: "Hide" },
-                { value: "icon", label: "Icon" },
-                { value: "details", label: "Details" },
-              ]}
-            />
-          </SettingsRow>
-        </SettingsCard>
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Behavior</h2>
-        <SettingsCard>
-          <SettingsRow
-            title="Magnification"
-            description="Smoothly enlarge icons when hovering across the dock"
-          >
-            <MacToggle
-              checked={Boolean(settings.dockbarMagnification)}
-              onChange={(val) => updateSetting("dockbarMagnification", val)}
-              label="Dock magnification"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          {settings.dockbarMagnification && (
-            <SettingsRow title="Magnification scale">
-              <div className="w-[170px]">
-                <MacSlider
-                  value={Math.round((settings.dockbarMagnificationScale ?? 1.45) * 100)}
-                  min={110}
-                  max={200}
-                  label="Magnification scale"
-                  accentHex={activeAccent.hex}
-                  onChange={(val) => updateSetting("dockbarMagnificationScale", val / 100)}
-                />
-              </div>
-            </SettingsRow>
-          )}
-
-          <SettingsRow
-            title="Floating Dock (FloatBar)"
-            description="Float the dock above the screen edge with rounded corners"
-          >
-            <MacToggle
-              checked={Boolean(settings.floatBar)}
-              onChange={(val) => updateSetting("floatBar", val)}
-              label="Floating Dock"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            title="Reimagined Dockbar"
-            description="Pair a focused bottom app dock with a top menu bar"
-          >
-            <MacToggle
-              checked={Boolean(settings.reimaginedDockbar)}
-              onChange={(val) => updateSetting("reimaginedDockbar", val)}
-              label="Reimagined Dockbar"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            title="Automatically hide and show the Dock"
-            description="Hide the dock to maximize workspace area"
-          >
-            <MacToggle
-              checked={Boolean(settings.autoHideTaskDock)}
-              onChange={(val) => updateSetting("autoHideTaskDock", val)}
-              label="Auto-hide dock"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow
-            title="Smart auto-hide"
-            description="Hide the dock automatically only when windows overlap it"
-          >
-            <MacToggle
-              checked={Boolean(settings.smartAutoHideTaskDock)}
-              onChange={(val) => updateSetting("smartAutoHideTaskDock", val)}
-              label="Smart auto-hide"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Show Task View button">
-            <MacToggle
-              checked={settings.taskbarTaskView !== false}
-              onChange={(val) => updateSetting("taskbarTaskView", val)}
-              label="Show Task View"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Show Direct Command button">
-            <MacToggle
-              checked={settings.taskbarDirectCommand !== false}
-              onChange={(val) => updateSetting("taskbarDirectCommand", val)}
-              label="Show Direct Command"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Overlay dock over windows">
-            <MacToggle
-              checked={Boolean(settings.dockbarOverlayWindow)}
-              onChange={(val) => updateSetting("dockbarOverlayWindow", val)}
-              label="Overlay dock over windows"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-        </SettingsCard>
-      </div>
-    </div>
-  );
 
   const renderDisplays = () => (
     <div className="space-y-5">
@@ -1448,142 +1642,6 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     </div>
   );
 
-  const renderMenuBar = () => (
-    <div className="space-y-5">
-      <SettingsCard>
-        <SettingsRow title="Navigation mode" description="Choose how apps and navigation appear">
-          <SegmentedControl
-            ariaLabel="Navigation mode"
-            value={settings.navigationMode ?? "sidebar"}
-            onChange={(val) =>
-              updateSetting("navigationMode", val as "sidebar" | "topbar" | "floaty")
-            }
-            options={[
-              { value: "sidebar", label: "Sidebar" },
-              { value: "topbar", label: "Top Bar" },
-              { value: "floaty", label: "Floaty" },
-            ]}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Auto-hide Menu Bar">
-          <MacToggle
-            checked={Boolean(settings.autoHideMenuBar)}
-            onChange={(val) => updateSetting("autoHideMenuBar", val)}
-            label="Auto-hide menu bar"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Show app title in Menu Bar">
-          <MacToggle
-            checked={settings.menuBarAppTitle !== false}
-            onChange={(val) => updateSetting("menuBarAppTitle", val)}
-            label="Show app title"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Show Search in Menu Bar">
-          <MacToggle
-            checked={settings.menuBarSearch !== false}
-            onChange={(val) => updateSetting("menuBarSearch", val)}
-            label="Show search"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Show system tray icons">
-          <MacToggle
-            checked={settings.menuBarTrayIcons !== false}
-            onChange={(val) => updateSetting("menuBarTrayIcons", val)}
-            label="Show tray icons"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Show Date & Time in Menu Bar">
-          <MacToggle
-            checked={settings.menuBarDateTime !== false}
-            onChange={(val) => updateSetting("menuBarDateTime", val)}
-            label="Show date and time"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Show user profile badge">
-          <MacToggle
-            checked={settings.menuBarUserProfile !== false}
-            onChange={(val) => updateSetting("menuBarUserProfile", val)}
-            label="Show user profile"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="Menu Bar widgets">
-          <SegmentedControl
-            ariaLabel="Menu Bar widgets"
-            value={settings.menuBarWidgetsStyle ?? "details"}
-            onChange={(val) =>
-              updateSetting("menuBarWidgetsStyle", val as "hide" | "icon" | "details")
-            }
-            options={[
-              { value: "hide", label: "Hide" },
-              { value: "icon", label: "Icon" },
-              { value: "details", label: "Details" },
-            ]}
-          />
-        </SettingsRow>
-      </SettingsCard>
-
-      <div className="space-y-2">
-        <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
-          Sidebar & Edges
-        </h2>
-        <SettingsCard>
-          <SettingsRow title="Sidebar position">
-            <SegmentedControl
-              ariaLabel="Sidebar position"
-              value={settings.sidebarPosition ?? "left"}
-              onChange={(val) => updateSetting("sidebarPosition", val as "left" | "right")}
-              options={[
-                { value: "left", label: "Left" },
-                { value: "right", label: "Right" },
-              ]}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Auto-hide sidebar">
-            <MacToggle
-              checked={Boolean(settings.autoHideSidebar)}
-              onChange={(val) => updateSetting("autoHideSidebar", val)}
-              label="Auto-hide sidebar"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Hover to expand sidebar">
-            <MacToggle
-              checked={settings.hoverToExpand !== false}
-              onChange={(val) => updateSetting("hoverToExpand", val)}
-              label="Hover to expand sidebar"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-
-          <SettingsRow title="Enable Charms Bar">
-            <MacToggle
-              checked={Boolean(settings.charmsBar)}
-              onChange={(val) => updateSetting("charmsBar", val)}
-              label="Enable Charms Bar"
-              accentHex={activeAccent.hex}
-            />
-          </SettingsRow>
-        </SettingsCard>
-      </div>
-    </div>
-  );
-
   const renderWallpaper = () => (
     <div className="space-y-5">
       <input
@@ -1641,7 +1699,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                       "windowsWallpaper",
                       settings.theme === "dark" ? DEFAULT_DARK_WALLPAPER_ID : DEFAULT_WALLPAPER_ID,
                     );
-                    showAppToast("Custom wallpaper removed", { appName: "System Settings" });
+                    showAppToast("Custom wallpaper removed", { appName: "System Preferences" });
                   }}
                   className="h-7 px-3 rounded-[6px] text-[12px] font-medium text-[#c42b1c] dark:text-[#ff99a4] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] cursor-pointer border-0"
                 >
@@ -1734,7 +1792,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 type="button"
                 onClick={() => {
                   void spotlight.refresh(true);
-                  showAppToast("Refreshing Spotlight photos…", { appName: "System Settings" });
+                  showAppToast("Refreshing Spotlight photos…", { appName: "System Preferences" });
                 }}
                 className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] flex items-center gap-1 cursor-pointer border-0"
               >
@@ -2063,7 +2121,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 writeLockBackgroundId(null);
                 setLockBgId(null);
                 showAppToast("Lock screen now follows desktop wallpaper", {
-                  appName: "System Settings",
+                  appName: "System Preferences",
                 });
               }}
               className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
@@ -2082,7 +2140,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 onClick={() => {
                   writeLockBackgroundId(wp.id);
                   setLockBgId(wp.id);
-                  showAppToast(`Lock screen set to ${wp.name}`, { appName: "System Settings" });
+                  showAppToast(`Lock screen set to ${wp.name}`, { appName: "System Preferences" });
                 }}
                 className="group flex flex-col gap-1 text-left cursor-pointer bg-transparent border-0 p-0"
               >
@@ -2142,7 +2200,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                   manualTimeOffsetMs: 0,
                   lastTimeSyncAt: new Date().toLocaleTimeString(),
                 });
-                showAppToast("Clock synchronized", { appName: "System Settings" });
+                showAppToast("Clock synchronized", { appName: "System Preferences" });
               }}
               className="h-8 px-3 rounded-[7px] text-[12.5px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] flex items-center gap-1.5 cursor-pointer border-0"
             >
@@ -2185,7 +2243,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                     );
                     if (offset !== null) {
                       updateOdionState({ manualTimeOffsetMs: offset });
-                      showAppToast("Manual time applied", { appName: "System Settings" });
+                      showAppToast("Manual time applied", { appName: "System Preferences" });
                     }
                   }}
                   style={{ backgroundColor: activeAccent.hex }}
@@ -2287,13 +2345,21 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="relative flex-1 min-w-[180px]">
-            <Search className="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="menubar-search-capsule relative flex-1 min-w-[180px] h-[30px] pl-3 pr-2.5 rounded-full flex items-center gap-2">
+            <SearchSparkle
+              className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
+                isLightMode ? "text-[#111827]/75" : "text-white/85"
+              }`}
+            />
             <input
               value={appsSearchQuery}
               onChange={(e) => setAppsSearchQuery(e.target.value)}
               placeholder="Filter apps…"
-              className="w-full h-8 pl-8 pr-3 rounded-[8px] border border-black/10 dark:border-white/12 bg-white dark:bg-[#2a2b30] text-[12.5px] outline-none"
+              className={`w-full bg-transparent border-0 outline-none text-[12px] ${
+                isLightMode
+                  ? "text-[#111827] placeholder:text-[#111827]/60"
+                  : "text-white placeholder:text-white/65"
+              }`}
             />
           </div>
           <SegmentedControl
@@ -2311,7 +2377,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               type="button"
               onClick={() => {
                 resetInstalledApps();
-                showAppToast("All apps restored", { appName: "System Settings" });
+                showAppToast("All apps restored", { appName: "System Preferences" });
               }}
               className="h-8 px-3 rounded-[7px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1.5"
             >
@@ -2357,7 +2423,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                         onClick={() => {
                           reinstallApp(app.id);
                           showAppToast(`${app.label} reinstalled`, {
-                            appName: "System Settings",
+                            appName: "System Preferences",
                           });
                         }}
                         style={{ backgroundColor: activeAccent.hex }}
@@ -2371,7 +2437,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                         onClick={() => {
                           uninstallApp(app.id);
                           pinActions.unpin(app.id);
-                          showAppToast(`${app.label} removed`, { appName: "System Settings" });
+                          showAppToast(`${app.label} removed`, { appName: "System Preferences" });
                         }}
                         className="h-7 px-2.5 rounded-[6px] text-[11.5px] font-medium text-[#c42b1c] dark:text-[#ff99a4] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] cursor-pointer border-0"
                       >
@@ -2718,16 +2784,6 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             {copiedKey === "device" ? "Copied" : "Copy"}
           </button>
         </SettingsRow>
-        <SettingsRow title="Legacy Preferences">
-          <button
-            type="button"
-            onClick={() => navigate("/project-odion")}
-            className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0 flex items-center gap-1"
-          >
-            <ExternalLink className="w-3 h-3" />
-            Open Preferences
-          </button>
-        </SettingsRow>
       </SettingsCard>
     </div>
   );
@@ -2736,12 +2792,8 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     switch (activeSection) {
       case "appearance":
         return renderAppearance();
-      case "desktop-dock":
-        return renderDesktopDock();
       case "displays":
         return renderDisplays();
-      case "menu-bar":
-        return renderMenuBar();
       case "wallpaper":
         return renderWallpaper();
       case "sound":
@@ -2769,14 +2821,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     <div
       id="system-settings-app"
       data-settings-theme={isLightMode ? "light" : "dark"}
-      style={{
-        ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(settings.theme)),
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
-      }}
+      style={isInsideWindowFrame ? undefined : getWindowFrameSurfaceStyle(settings.theme)}
       className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none text-[#1d1d1f] dark:text-white"
     >
-      {/* Translucent macOS Left Sidebar (matching Flower: 50% opacity, 2px blur) */}
+      {/* Translucent macOS Left Sidebar (matching Flower: 60% opacity, 10px blur) */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
@@ -2794,23 +2842,31 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               />
             )}
 
-            {/* Rounded Search pill */}
+            {/* Menubar-style Search capsule */}
             <div className={`px-3 ${isInsideWindowFrame ? "pb-2.5" : "py-3"} shrink-0`}>
-              <div className="macos-settings-search h-[30px] px-2.5 rounded-full flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5 text-black/45 dark:text-white/50 shrink-0" />
+              <div className="macos-settings-search menubar-search-capsule h-[30px] pl-3 pr-2.5 rounded-full flex items-center gap-2">
+                <SearchSparkle
+                  className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
+                    isLightMode ? "text-[#111827]/75" : "text-white/85"
+                  }`}
+                />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search"
+                  placeholder="Search here"
                   aria-label="Search settings"
-                  className="w-full bg-transparent border-0 outline-none text-[13px] text-[#1d1d1f] dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
+                  className={`w-full bg-transparent border-0 outline-none text-[12px] ${
+                    isLightMode
+                      ? "text-[#111827] placeholder:text-[#111827]/65"
+                      : "text-white placeholder:text-white/70"
+                  }`}
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => setSearchQuery("")}
-                    className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center cursor-pointer border-0"
+                    className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center cursor-pointer border-0 shrink-0"
                   >
                     <X className="w-2.5 h-2.5" />
                   </button>
@@ -2820,55 +2876,58 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
 
             {/* Sidebar sections */}
             <nav
-              aria-label="System Settings categories"
-              className="flex-1 min-h-0 overflow-y-auto px-2.5 pb-4 space-y-3"
+              ref={sidebarScrollRef}
+              aria-label="System Preferences categories"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pb-4"
             >
-              {/* Account Profile Card */}
-              {!searchQuery.trim() && (
-                <button
-                  type="button"
-                  onClick={() => navigateToSection("accounts")}
-                  className={`w-full px-2 py-2 rounded-[9px] flex items-center gap-2.5 text-left cursor-pointer border-0 transition-colors ${
-                    activeSection === "accounts"
-                      ? "bg-black/[0.08] dark:bg-white/[0.14]"
-                      : "bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07]"
-                  }`}
-                >
-                  {resolvedProfile.avatarUrl ? (
-                    <img
-                      src={resolvedProfile.avatarUrl}
-                      alt=""
-                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-black/10"
-                    />
-                  ) : (
-                    <span
-                      style={{ backgroundColor: activeAccent.hex }}
-                      className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-[13px] font-semibold"
-                    >
-                      {resolvedProfile.displayName.charAt(0).toUpperCase()}
+              <div ref={sidebarBounceRef} className="space-y-3">
+                {/* Account Profile Card */}
+                {!searchQuery.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSection("accounts")}
+                    className={`w-full px-2 py-2 rounded-[9px] flex items-center gap-2.5 text-left cursor-pointer border-0 transition-colors ${
+                      activeSection === "accounts"
+                        ? "bg-black/[0.08] dark:bg-white/[0.14]"
+                        : "bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07]"
+                    }`}
+                  >
+                    {resolvedProfile.avatarUrl ? (
+                      <img
+                        src={resolvedProfile.avatarUrl}
+                        alt=""
+                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-black/10"
+                      />
+                    ) : (
+                      <span
+                        style={{ backgroundColor: activeAccent.hex }}
+                        className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-[13px] font-semibold"
+                      >
+                        {resolvedProfile.displayName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold leading-tight truncate">
+                        {resolvedProfile.displayName}
+                      </span>
+                      <span className="block text-[11px] text-black/50 dark:text-white/50 truncate">
+                        Sodium Account
+                      </span>
                     </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold leading-tight truncate">
-                      {resolvedProfile.displayName}
-                    </span>
-                    <span className="block text-[11px] text-black/50 dark:text-white/50 truncate">
-                      Sodium Account
-                    </span>
-                  </span>
-                </button>
-              )}
+                  </button>
+                )}
 
-              {renderSidebarGroup("look")}
-              {renderSidebarGroup("system")}
-              {renderSidebarGroup("prefs")}
-              {renderSidebarGroup("more")}
+                {renderSidebarGroup("look")}
+                {renderSidebarGroup("system")}
+                {renderSidebarGroup("prefs")}
+                {renderSidebarGroup("more")}
 
-              {filteredNavItems.length === 0 && (
-                <div className="px-2.5 py-6 text-center text-[12px] text-black/45 dark:text-white/45">
-                  No results for “{searchQuery}”
-                </div>
-              )}
+                {filteredNavItems.length === 0 && (
+                  <div className="px-2.5 py-6 text-center text-[12px] text-black/45 dark:text-white/45">
+                    No results for “{searchQuery}”
+                  </div>
+                )}
+              </div>
             </nav>
           </motion.aside>
         )}
@@ -2928,8 +2987,13 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         </header>
 
         {/* Scrollable Content */}
-        <div ref={contentScrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 pb-10 pt-1">
-          <div className="max-w-[650px] mx-auto">{renderContent()}</div>
+        <div
+          ref={contentScrollRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-8 sm:px-12 pb-10 pt-1"
+        >
+          <div ref={contentBounceRef} className="max-w-[650px] mx-auto">
+            {renderContent()}
+          </div>
         </div>
       </div>
 
@@ -2966,7 +3030,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                     updateOdionState({ deviceName: renamePcDraft.trim() });
                     setIsRenamePcOpen(false);
                     showAppToast(`Device renamed to ${renamePcDraft.trim()}`, {
-                      appName: "System Settings",
+                      appName: "System Preferences",
                     });
                   }
                 }}
@@ -2987,7 +3051,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                     updateOdionState({ deviceName: renamePcDraft.trim() });
                     setIsRenamePcOpen(false);
                     showAppToast(`Device renamed to ${renamePcDraft.trim()}`, {
-                      appName: "System Settings",
+                      appName: "System Preferences",
                     });
                   }}
                   style={{ backgroundColor: activeAccent.hex }}

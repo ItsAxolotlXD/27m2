@@ -28,7 +28,19 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   const base = (route || "/").split(/[?#]/)[0].toLowerCase();
   if (base === "/file-explorer" || base.startsWith("/file-explorer/")) return true;
   if (base === "/flower" || base.startsWith("/flower/")) return true;
-  if (base === "/system-settings" || base.startsWith("/system-settings/")) return true;
+  if (
+    base === "/system-settings" ||
+    base.startsWith("/system-settings/") ||
+    base === "/system-preferences" ||
+    base.startsWith("/system-preferences/") ||
+    base === "/project-odion" ||
+    base.startsWith("/project-odion/") ||
+    base === "/pc-settings" ||
+    base.startsWith("/pc-settings/") ||
+    base === "/settings" ||
+    base.startsWith("/settings/")
+  )
+    return true;
   if (base === "/notepad" || base.startsWith("/notepad/")) return true;
   if (
     base === "/notes" ||
@@ -1013,10 +1025,25 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   const isProjectOdionRoute =
     tab.route === "/project-odion" || tab.route.startsWith("/project-odion/");
   const isAddWidgetsRoute = tab.route === "/add-widgets" || tab.route.startsWith("/add-widgets/");
-  const isFlowerRoute = tab.route === "/flower" || tab.route.startsWith("/flower/");
+  const isFlowerRoute =
+    tab.route === "/flower" ||
+    tab.route.startsWith("/flower/") ||
+    tab.route === "/file-explorer" ||
+    tab.route.startsWith("/file-explorer/") ||
+    tab.route === "/searcher" ||
+    tab.route.startsWith("/searcher/");
   const isSystemSettingsRoute =
-    tab.route === "/system-settings" || tab.route.startsWith("/system-settings/");
-  const isMacTitlebarlessRoute = isFlowerRoute || isSystemSettingsRoute;
+    tab.route === "/system-settings" ||
+    tab.route.startsWith("/system-settings/") ||
+    tab.route === "/system-preferences" ||
+    tab.route.startsWith("/system-preferences/") ||
+    tab.route === "/project-odion" ||
+    tab.route.startsWith("/project-odion/") ||
+    tab.route === "/pc-settings" ||
+    tab.route.startsWith("/pc-settings/") ||
+    tab.route === "/settings" ||
+    tab.route.startsWith("/settings/");
+  const isMacTitlebarlessRoute = isFlowerRoute || isSystemSettingsRoute || isWeatherRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1051,8 +1078,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     !(isDiscoverRoute && !settings.discoverFunctional),
   );
   const showTitleBarHamburger =
-    showEmbeddedSidebar ||
-    (settings.windowsMode && (isWeatherRoute || isPhotosRoute || isClockRoute));
+    showEmbeddedSidebar || (settings.windowsMode && (isPhotosRoute || isClockRoute));
   const isCompactWindow = isMobileMode || computedWidth < 680;
   const embeddedSidebarNode = showEmbeddedSidebar
     ? renderWindowSidebar?.({
@@ -1250,6 +1276,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-window-snapped={effectiveSnappedSide || "none"}
         data-flower-window={isFlowerRoute ? "true" : undefined}
         data-system-settings-window={isSystemSettingsRoute ? "true" : undefined}
+        data-weather-window={isWeatherRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"

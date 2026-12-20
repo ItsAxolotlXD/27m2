@@ -329,7 +329,7 @@ export function buildStartForYouSuggestions({
       id: `fy-fe-custom-folder-${folder.id}`,
       kind: "folder",
       title: folder.name,
-      subtitle: `${folder.locationLabel || "Flow Explorer"} · Folder`,
+      subtitle: `${folder.locationLabel || "Searcher"} · Folder`,
       dragPayload: {
         kind: "folder",
         name: folder.name,
@@ -337,7 +337,7 @@ export function buildStartForYouSuggestions({
         explorerEntryId: folder.id,
       },
       onSelect: () => {
-        onLaunchRoute("/file-explorer", { targetDirId: folder.id });
+        onLaunchRoute("/flower", { targetDirId: folder.id });
         onClose();
       },
     })),
@@ -352,7 +352,7 @@ export function buildStartForYouSuggestions({
         targetDirId: folder.id,
       },
       onSelect: () => {
-        onLaunchRoute("/file-explorer", { targetDirId: folder.id });
+        onLaunchRoute("/flower", { targetDirId: folder.id });
         onClose();
       },
     })),
@@ -454,7 +454,7 @@ export function buildStartForYouSuggestions({
         title: file.name,
         subtitle: file.isImportedFromDevice
           ? "Imported from device"
-          : `${file.locationLabel || "Flow Explorer"} · File`,
+          : `${file.locationLabel || "Searcher"} · File`,
         ...(thumb ? { imageUrl: thumb, isContainImage: false } : {}),
         fileExt: extUpper,
         dragPayload: {
@@ -470,7 +470,7 @@ export function buildStartForYouSuggestions({
             ? "/notepad"
             : isImageFile
               ? "/photos"
-              : file.targetRoute || "/file-explorer",
+              : file.targetRoute || "/flower",
         },
         onSelect: () => {
           if (isDocFile) {
@@ -497,7 +497,7 @@ export function buildStartForYouSuggestions({
             onClose();
             return;
           }
-          onLaunchRoute(file.targetRoute || "/file-explorer");
+          onLaunchRoute(file.targetRoute || "/flower");
           onClose();
         },
       };
@@ -513,9 +513,7 @@ export function buildStartForYouSuggestions({
           id: `fy-file-${file.id}`,
           kind: "imported",
           title: file.name,
-          subtitle: isDocFile
-            ? `Slateboard · ${file.location}`
-            : `Flow Explorer · ${file.location}`,
+          subtitle: isDocFile ? `Slateboard · ${file.location}` : `Searcher · ${file.location}`,
           fileExt: file.ext,
           dragPayload: {
             kind: "file",
@@ -523,7 +521,7 @@ export function buildStartForYouSuggestions({
             explorerEntryId: file.id,
             fileKind: extLower,
             fileExtension: extLower,
-            targetRoute: isDocFile ? "/notepad" : "/file-explorer",
+            targetRoute: isDocFile ? "/notepad" : "/flower",
           },
           onSelect: () => {
             if (isDocFile) {
@@ -537,7 +535,7 @@ export function buildStartForYouSuggestions({
               onClose();
               return;
             }
-            onLaunchRoute("/file-explorer");
+            onLaunchRoute("/flower");
             onClose();
           },
         };

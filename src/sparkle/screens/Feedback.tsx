@@ -126,7 +126,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
     type: "suggestion",
     title: "Add mini picture-in-picture playback when switching between desktop apps",
     description:
-      "When watching a live channel in Watch and opening Notes or Flow Explorer, having an automatic mini floating player would make multitasking much smoother.",
+      "When watching a live channel in Watch and opening Notes or Searcher, having an automatic mini floating player would make multitasking much smoother.",
     category: "Live TV & Watch",
     subCategory: "Video Player",
     status: "We've made improvements",
@@ -196,7 +196,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
   {
     id: "comm-4",
     type: "compliment",
-    title: "Love the Windows 11 Mica blur and Fluent icons across Preferences and Flow Explorer",
+    title: "Love the macOS Liquid Glass blur and Fluent icons across Preferences and Searcher",
     description:
       "The layered Mica translucency, smooth window snapping, and responsive keyboard shortcuts feel remarkably cohesive across every built-in app.",
     category: "Desktop & Dockbar",

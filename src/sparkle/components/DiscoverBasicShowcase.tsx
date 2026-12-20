@@ -84,10 +84,10 @@ const REAL_SEARCH_MOCK_ITEMS: SearchMockItem[] = [
   },
   {
     id: "page-file-explorer",
-    title: "Flow Explorer",
+    title: "Searcher",
     subtitle: "Open",
     isOpen: true,
-    startAppId: "app-file-explorer",
+    startAppId: "app-flower",
   },
   {
     id: "page-notes",
@@ -144,7 +144,7 @@ const INITIAL_TASKVIEW_DESKTOPS: PreviewDesktop[] = [
     name: "Desktop 1",
     windows: [
       { id: "win-discover", route: "/", title: "Discover" },
-      { id: "win-explorer", route: "/file-explorer", title: "Flow Explorer", snapped: true },
+      { id: "win-explorer", route: "/flower", title: "Searcher", snapped: true },
       { id: "win-notes", route: "/notes", title: "Notes", snapped: true },
     ],
   },
@@ -728,8 +728,8 @@ export const DiscoverBasicShowcase: React.FC<DiscoverBasicShowcaseProps> = ({ to
               <div className="w-full rounded-[10px] bg-white/90 dark:bg-[#20232a]/92 backdrop-blur-xl border border-black/10 dark:border-white/12 p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {START_APP_ICONS["app-file-explorer"]?.("w-5 h-5")}
-                    <span className="text-[13px] font-semibold">Flow Explorer</span>
+                    {START_APP_ICONS["app-flower"]?.("w-5 h-5")}
+                    <span className="text-[13px] font-semibold">Searcher</span>
                   </div>
                   <span className="text-[11px] opacity-60">Single-window full screen</span>
                 </div>
@@ -753,8 +753,8 @@ export const DiscoverBasicShowcase: React.FC<DiscoverBasicShowcaseProps> = ({ to
                 <div className="flex-1 rounded-[8px] bg-white/88 dark:bg-[#20232a]/90 backdrop-blur-xl border border-black/10 dark:border-white/12 flex flex-col overflow-hidden">
                   <div className="h-7 px-2.5 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-medium">
                     <span className="flex items-center gap-1.5">
-                      {START_APP_ICONS["app-file-explorer"]?.("w-3.5 h-3.5")}
-                      Flow Explorer
+                      {START_APP_ICONS["app-flower"]?.("w-3.5 h-3.5")}
+                      Searcher
                     </span>
                     <span className="opacity-55">Snapped Left</span>
                   </div>
@@ -884,7 +884,7 @@ export const DiscoverBasicShowcase: React.FC<DiscoverBasicShowcaseProps> = ({ to
                   />
                 </div>
                 <div className="relative w-9 h-9 rounded-[6px] bg-black/[0.06] dark:bg-white/[0.1] flex items-center justify-center">
-                  {START_APP_ICONS["app-file-explorer"]?.("w-5 h-5")}
+                  {START_APP_ICONS["app-flower"]?.("w-5 h-5")}
                   <span className="absolute bottom-1 w-3 h-[2.5px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
                 </div>
                 <div className="relative w-9 h-9 rounded-[6px] flex items-center justify-center">

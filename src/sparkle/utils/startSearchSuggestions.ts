@@ -201,14 +201,14 @@ export function buildAllExplorerFileAndFolderItems({
       subtitle: `File · ${f.ext} · ${isDocFile ? "Slateboard" : f.location}`,
       fileExt: f.ext,
       targetDirId: f.targetDirId,
-      targetRoute: isDocFile ? "/notepad" : "/file-explorer",
+      targetRoute: isDocFile ? "/notepad" : "/flower",
       dragPayload: {
         kind: "file",
         name: f.name,
         explorerEntryId: f.id,
         parentId: f.targetDirId,
         fileExtension: extLower,
-        targetRoute: isDocFile ? "/notepad" : "/file-explorer",
+        targetRoute: isDocFile ? "/notepad" : "/flower",
       },
       onSelect: () => {
         if (isDocFile) {
@@ -227,7 +227,7 @@ export function buildAllExplorerFileAndFolderItems({
             detail: { targetDirId: f.targetDirId },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: f.targetDirId });
+        onLaunchRoute("/flower", { targetDirId: f.targetDirId });
       },
     });
   }
@@ -250,14 +250,14 @@ export function buildAllExplorerFileAndFolderItems({
       id: `explorer-file-fs-${entry.id}`,
       category: "file",
       title: entry.name,
-      subtitle: `File · ${ext} · ${isDocFile ? "Slateboard" : isImageFile ? "Photos" : entry.locationLabel || "Flow Explorer"}`,
+      subtitle: `File · ${ext} · ${isDocFile ? "Slateboard" : isImageFile ? "Photos" : entry.locationLabel || "Searcher"}`,
       fileExt: ext,
       targetDirId: targetDir,
       targetRoute: isDocFile
         ? "/notepad"
         : isImageFile
           ? "/photos"
-          : entry.targetRoute || "/file-explorer",
+          : entry.targetRoute || "/flower",
       dragPayload: {
         kind: "file",
         name: entry.name,
@@ -268,7 +268,7 @@ export function buildAllExplorerFileAndFolderItems({
           ? "/notepad"
           : isImageFile
             ? "/photos"
-            : entry.targetRoute || "/file-explorer",
+            : entry.targetRoute || "/flower",
       },
       onSelect: () => {
         if (isDocFile) {
@@ -295,7 +295,7 @@ export function buildAllExplorerFileAndFolderItems({
           onLaunchRoute("/photos");
           return;
         }
-        if (entry.targetRoute && entry.targetRoute !== "/file-explorer") {
+        if (entry.targetRoute && entry.targetRoute !== "/flower") {
           onLaunchRoute(entry.targetRoute);
           return;
         }
@@ -304,7 +304,7 @@ export function buildAllExplorerFileAndFolderItems({
             detail: { targetDirId: targetDir },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: targetDir });
+        onLaunchRoute("/flower", { targetDirId: targetDir });
       },
     });
   }
@@ -400,7 +400,7 @@ export function buildAllExplorerFileAndFolderItems({
       title: folder.name,
       subtitle: `Folder · ${folder.location}`,
       targetDirId: folder.targetDirId,
-      targetRoute: "/file-explorer",
+      targetRoute: "/flower",
       dragPayload: {
         kind: "folder",
         name: folder.name,
@@ -413,7 +413,7 @@ export function buildAllExplorerFileAndFolderItems({
             detail: { targetDirId: folder.targetDirId },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: folder.targetDirId });
+        onLaunchRoute("/flower", { targetDirId: folder.targetDirId });
       },
     });
   }
@@ -425,9 +425,9 @@ export function buildAllExplorerFileAndFolderItems({
       id: `explorer-folder-fs-${entry.id}`,
       category: "folder",
       title: entry.name,
-      subtitle: `Folder · ${entry.locationLabel || "Flow Explorer"}`,
+      subtitle: `Folder · ${entry.locationLabel || "Searcher"}`,
       targetDirId: targetDir,
-      targetRoute: "/file-explorer",
+      targetRoute: "/flower",
       dragPayload: {
         kind: "folder",
         name: entry.name,
@@ -440,7 +440,7 @@ export function buildAllExplorerFileAndFolderItems({
             detail: { targetDirId: targetDir },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: targetDir });
+        onLaunchRoute("/flower", { targetDirId: targetDir });
       },
     });
   }
@@ -556,14 +556,14 @@ export function buildStartSearchSuggestions({
       subtitle: `File · ${f.ext} · ${isDocFile ? "Slateboard" : f.location}`,
       fileExt: f.ext,
       targetDirId: f.targetDirId,
-      targetRoute: isDocFile ? "/notepad" : "/file-explorer",
+      targetRoute: isDocFile ? "/notepad" : "/flower",
       dragPayload: {
         kind: "file",
         name: f.name,
         explorerEntryId: f.id,
         parentId: f.targetDirId,
         fileExtension: extLower,
-        targetRoute: isDocFile ? "/notepad" : "/file-explorer",
+        targetRoute: isDocFile ? "/notepad" : "/flower",
       },
       onSelect: () => {
         if (isDocFile) {
@@ -582,7 +582,7 @@ export function buildStartSearchSuggestions({
             detail: { targetDirId: f.targetDirId },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: f.targetDirId });
+        onLaunchRoute("/flower", { targetDirId: f.targetDirId });
       },
     });
   }
@@ -605,14 +605,14 @@ export function buildStartSearchSuggestions({
       id: `suggest-file-fs-${entry.id}`,
       category: "file",
       title: entry.name,
-      subtitle: `File · ${ext} · ${isDocFile ? "Slateboard" : isImageFile ? "Photos" : entry.locationLabel || "Flow Explorer"}`,
+      subtitle: `File · ${ext} · ${isDocFile ? "Slateboard" : isImageFile ? "Photos" : entry.locationLabel || "Searcher"}`,
       fileExt: ext,
       targetDirId: targetDir,
       targetRoute: isDocFile
         ? "/notepad"
         : isImageFile
           ? "/photos"
-          : entry.targetRoute || "/file-explorer",
+          : entry.targetRoute || "/flower",
       dragPayload: {
         kind: "file",
         name: entry.name,
@@ -623,7 +623,7 @@ export function buildStartSearchSuggestions({
           ? "/notepad"
           : isImageFile
             ? "/photos"
-            : entry.targetRoute || "/file-explorer",
+            : entry.targetRoute || "/flower",
       },
       onSelect: () => {
         if (isDocFile) {
@@ -650,7 +650,7 @@ export function buildStartSearchSuggestions({
           onLaunchRoute("/photos");
           return;
         }
-        if (entry.targetRoute && entry.targetRoute !== "/file-explorer") {
+        if (entry.targetRoute && entry.targetRoute !== "/flower") {
           onLaunchRoute(entry.targetRoute);
           return;
         }
@@ -659,7 +659,7 @@ export function buildStartSearchSuggestions({
             detail: { targetDirId: targetDir },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: targetDir });
+        onLaunchRoute("/flower", { targetDirId: targetDir });
       },
     });
   }
@@ -759,7 +759,7 @@ export function buildStartSearchSuggestions({
       id: `suggest-image-fs-${entry.id}`,
       category: "image",
       title: entry.name,
-      subtitle: `Image · ${entry.locationLabel || "Flow Explorer"}`,
+      subtitle: `Image · ${entry.locationLabel || "Searcher"}`,
       logo: thumb,
       targetDirId: entry.parentId,
       targetRoute: "/photos",
@@ -799,7 +799,7 @@ export function buildStartSearchSuggestions({
       title: folder.name,
       subtitle: `Folder · ${folder.location}`,
       targetDirId: folder.targetDirId,
-      targetRoute: "/file-explorer",
+      targetRoute: "/flower",
       dragPayload: {
         kind: "folder",
         name: folder.name,
@@ -812,7 +812,7 @@ export function buildStartSearchSuggestions({
             detail: { targetDirId: folder.targetDirId },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: folder.targetDirId });
+        onLaunchRoute("/flower", { targetDirId: folder.targetDirId });
       },
     });
   }
@@ -824,9 +824,9 @@ export function buildStartSearchSuggestions({
       id: `suggest-folder-fs-${entry.id}`,
       category: "folder",
       title: entry.name,
-      subtitle: `Folder · ${entry.locationLabel || "Flow Explorer"}`,
+      subtitle: `Folder · ${entry.locationLabel || "Searcher"}`,
       targetDirId: targetDir,
-      targetRoute: "/file-explorer",
+      targetRoute: "/flower",
       dragPayload: {
         kind: "folder",
         name: entry.name,
@@ -839,7 +839,7 @@ export function buildStartSearchSuggestions({
             detail: { targetDirId: targetDir },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: targetDir });
+        onLaunchRoute("/flower", { targetDirId: targetDir });
       },
     });
   }

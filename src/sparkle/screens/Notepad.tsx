@@ -2622,7 +2622,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
               >
                 <span
                   draggable
-                  title="Drag document to Desktop or Flow Explorer"
+                  title="Drag document to Desktop or Searcher"
                   data-window-no-drag="true"
                   onPointerDown={(e) => e.stopPropagation()}
                   onDragStart={(e) => {
@@ -2852,9 +2852,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                     exit={animateControls ? "exit" : undefined}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={
-                      explorerDialogMode === "save" ? "Save as" : "Open from Flow Explorer"
-                    }
+                    aria-label={explorerDialogMode === "save" ? "Save as" : "Open from Searcher"}
                     className="relative w-full max-w-[680px] h-[480px] max-h-[85vh] rounded-[10px] border border-black/15 dark:border-white/15 bg-[#f3f3f3] dark:bg-[#202020] text-[#111827] dark:text-[#ececec] shadow-2xl flex flex-col overflow-hidden"
                   >
                     {/* Dialog Header */}
@@ -2862,7 +2860,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                       <div className="flex items-center gap-2 text-[13.5px] font-semibold">
                         <Fluent3DNotepadIcon className="w-4 h-4" />
                         <span>
-                          {explorerDialogMode === "save" ? "Save as" : "Open from Flow Explorer"}
+                          {explorerDialogMode === "save" ? "Save as" : "Open from Searcher"}
                         </span>
                       </div>
                       <button
@@ -2917,7 +2915,10 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
 
                     {/* Body: Left Folder Sidebar + Right File Listing */}
                     <div className="flex-1 min-h-0 flex overflow-hidden">
-                      <aside className="w-[186px] border-r border-black/[0.07] dark:border-white/[0.07] bg-[#f3f3f3] dark:bg-[#202020] overflow-y-auto sidebar-scroller p-1.5 space-y-0.5 shrink-0 hidden sm:block">
+                      <aside
+                        data-unified-sidebar="true"
+                        className="window-app-sidebar w-[186px] border-r border-black/[0.08] dark:border-white/[0.1] overflow-y-auto sidebar-scroller p-1.5 space-y-0.5 shrink-0 hidden sm:block"
+                      >
                         {QUICK_FOLDER_IDS.map((fid) => {
                           const meta = EXPLORER_DIRECTORIES[fid];
                           if (!meta) return null;
@@ -3410,7 +3411,7 @@ export const Notepad: React.FC<NotepadProps> = ({ navigate }) => {
                           >
                             <span className="flex items-center gap-2">
                               <FolderOpen className="w-3.5 h-3.5" />
-                              Open from Flow Explorer...
+                              Open from Searcher...
                             </span>
                             <span className="text-[11px] opacity-55">Ctrl+O</span>
                           </button>

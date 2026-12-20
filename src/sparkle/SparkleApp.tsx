@@ -31,7 +31,6 @@ import { EvaluationWatermark } from "./components/EvaluationWatermark";
 import { showAppToast } from "./utils/toast";
 import type { UnsavedNoteHandler } from "./screens/NotesApp";
 
-import { ProjectOdion } from "./screens/ProjectOdion";
 import { ScreenErrorBoundary, lazyWithRetry } from "./utils/lazyWithRetry";
 
 const About = lazyWithRetry(() => import("./screens/About").then((m) => ({ default: m.About })));
@@ -77,9 +76,6 @@ const Notepad = lazyWithRetry(() =>
 );
 const HtmlWriter = lazyWithRetry(() =>
   import("./screens/HtmlWriter").then((m) => ({ default: m.HtmlWriter })),
-);
-const FileExplorer = lazyWithRetry(() =>
-  import("./screens/FileExplorer").then((m) => ({ default: m.FileExplorer })),
 );
 const FlowerExplorer = lazyWithRetry(() =>
   import("./screens/FlowerExplorer").then((m) => ({ default: m.FlowerExplorer })),
@@ -167,21 +163,26 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/draws")) return "Ink Canvas";
   if (route.startsWith("/vlc")) return "Screenbox";
   if (route.startsWith("/camera")) return "Camera";
-  if (route.startsWith("/settings")) return "Preferences";
+  if (route.startsWith("/settings")) return "System Preferences";
   if (route.startsWith("/winui-3") || route.startsWith("/winui")) return "WinUI 3";
   if (route.startsWith("/notepad")) return "Notes";
   if (route.startsWith("/html-writer")) return "HTML Playground";
-  if (route.startsWith("/pc-settings")) return "Preferences";
-  if (route.startsWith("/file-explorer")) return "Flow Explorer";
-  if (route.startsWith("/flower")) return "Flower (new)";
+  if (route.startsWith("/pc-settings")) return "System Preferences";
+  if (
+    route.startsWith("/file-explorer") ||
+    route.startsWith("/flower") ||
+    route.startsWith("/searcher")
+  )
+    return "Searcher";
   if (route.startsWith("/calculator")) return "Calculator";
   if (route.startsWith("/weather")) return "Weather";
   if (route.startsWith("/clock")) return "Calendar and Clock";
   if (route.startsWith("/sound-memos")) return "Sound Memos";
   if (route.startsWith("/screensight")) return "Screensight";
   if (route.startsWith("/task-manager")) return "Task Monitor";
-  if (route.startsWith("/system-settings")) return "System Settings";
-  if (route.startsWith("/project-odion")) return "Preferences";
+  if (route.startsWith("/system-settings")) return "System Preferences";
+  if (route.startsWith("/system-preferences")) return "System Preferences";
+  if (route.startsWith("/project-odion")) return "System Preferences";
   if (route.startsWith("/feedback")) return "Feedback";
   if (route.startsWith("/channels")) return "Channels";
   if (route.startsWith("/favorites")) return "Favorites";
@@ -2080,7 +2081,7 @@ export default function App() {
       // Ctrl+T or Cmd+T: New tab
       if ((e.ctrlKey || e.metaKey) && (e.key === "t" || e.key === "T") && !e.shiftKey) {
         e.preventDefault();
-        handleCreateTab(settings.windowsMode ? "/file-explorer" : "/live-tv");
+        handleCreateTab(settings.windowsMode ? "/flower" : "/live-tv");
       }
       // Ctrl+W or Cmd+W: Close current tab (only when not typing in text field)
       if ((e.ctrlKey || e.metaKey) && (e.key === "w" || e.key === "W") && !e.shiftKey && !isInput) {
@@ -2125,42 +2126,42 @@ export default function App() {
         openOrFocusAppWindow(path, state);
         return;
       }
-      // If "Open Preferences in new tab" is enabled, navigate to preferences creates/switches to preferences in another tab
-      const isSettingsTarget =
-        path === "/project-odion" ||
-        path.startsWith("/project-odion?") ||
-        path.startsWith("/project-odion#") ||
-        path.startsWith("/project-odion/") ||
-        path === "/settings" ||
-        path.startsWith("/settings/") ||
-        path === "/pc-settings" ||
-        path.startsWith("/pc-settings/");
+      // If "Open System Preferences in new tab" is enabled, switch to or open System Preferences in a tab
+      const isSettingsRoutePath = (r: string) =>
+        r === "/system-settings" ||
+        r.startsWith("/system-settings?") ||
+        r.startsWith("/system-settings#") ||
+        r.startsWith("/system-settings/") ||
+        r === "/system-preferences" ||
+        r.startsWith("/system-preferences/") ||
+        r === "/project-odion" ||
+        r.startsWith("/project-odion?") ||
+        r.startsWith("/project-odion#") ||
+        r.startsWith("/project-odion/") ||
+        r === "/settings" ||
+        r.startsWith("/settings/") ||
+        r === "/pc-settings" ||
+        r.startsWith("/pc-settings/");
+      const isSettingsTarget = isSettingsRoutePath(path);
       if (settings.openSettingsInNewTab && isSettingsTarget) {
-        if (currentRoute === "/project-odion" || currentRoute.startsWith("/project-odion")) {
-          // Already active on preferences
+        if (isSettingsRoutePath(currentRoute)) {
           return;
         }
         if (!settings.tabbedSparkle) {
           updateSetting("tabbedSparkle", true);
         }
-        const existingSettingsTab = tabs.find(
-          (t) => t.route === "/project-odion" || t.route.startsWith("/project-odion"),
-        );
+        const existingSettingsTab = tabs.find((t) => isSettingsRoutePath(t.route));
         if (existingSettingsTab) {
           handleSelectTab(existingSettingsTab.id);
         } else {
-          handleCreateTab("/project-odion");
+          handleCreateTab("/system-settings");
         }
         return;
       }
 
-      // If currently on preferences and there are unsaved changes, prompt before leaving
-      if (currentRoute.startsWith("/project-odion") && hasChanges) {
-        const isStillSettings =
-          path === "/project-odion" ||
-          path.startsWith("/project-odion?") ||
-          path.startsWith("/project-odion#");
-        if (!isStillSettings) {
+      // If currently on System Preferences and there are unsaved changes, prompt before leaving
+      if (isSettingsRoutePath(currentRoute) && hasChanges) {
+        if (!isSettingsTarget) {
           setPendingNavigation({ path, state });
           setIsUnsavedSettingsModalOpen(true);
           return;
@@ -2355,7 +2356,7 @@ export default function App() {
       window.dispatchEvent(new CustomEvent("vplay:toggle-tools"));
     }, []),
     onSettings: useCallback(() => {
-      navigate("/project-odion");
+      navigate("/system-settings");
     }, [navigate]),
     onRecentChannel: useCallback(() => {
       let targetChannel = currentChannel;
@@ -2376,8 +2377,13 @@ export default function App() {
   // Handle browser back / forward navigation
   useEffect(() => {
     const handlePopState = () => {
-      if (currentRoute.startsWith("/project-odion") && hasChanges) {
-        window.history.pushState(null, "", "/project-odion");
+      if (
+        (currentRoute.startsWith("/system-settings") ||
+          currentRoute.startsWith("/system-preferences") ||
+          currentRoute.startsWith("/project-odion")) &&
+        hasChanges
+      ) {
+        window.history.pushState(null, "", currentRoute);
         setPendingNavigation({ path: window.location.pathname });
         setIsUnsavedSettingsModalOpen(true);
         return;
@@ -2406,7 +2412,13 @@ export default function App() {
   // Handle page reload / unload when settings or note edits are unsaved
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if ((currentRoute.startsWith("/project-odion") && hasChanges) || unsavedNoteState?.isDirty) {
+      if (
+        ((currentRoute.startsWith("/system-settings") ||
+          currentRoute.startsWith("/system-preferences") ||
+          currentRoute.startsWith("/project-odion")) &&
+          hasChanges) ||
+        unsavedNoteState?.isDirty
+      ) {
         e.preventDefault();
         e.returnValue = "";
         return "";
@@ -2494,12 +2506,18 @@ export default function App() {
       );
     }
     if (
+      activeRoute === "/system-settings" ||
+      activeRoute.startsWith("/system-settings/") ||
+      activeRoute === "/system-preferences" ||
+      activeRoute.startsWith("/system-preferences/") ||
+      activeRoute === "/project-odion" ||
+      activeRoute.startsWith("/project-odion/") ||
       activeRoute === "/pc-settings" ||
       activeRoute.startsWith("/pc-settings/") ||
       activeRoute === "/settings" ||
       activeRoute.startsWith("/settings/")
     ) {
-      return <ProjectOdion navigate={activeNav} routeState={activeState} />;
+      return <SystemSettings navigate={activeNav} routeState={activeState} />;
     }
 
     switch (activeRoute) {
@@ -2581,7 +2599,7 @@ export default function App() {
         return <WinUI3 navigate={activeNav} routeState={activeState} />;
 
       case "/settings":
-        return <ProjectOdion navigate={activeNav} routeState={activeState} />;
+        return <SystemSettings navigate={activeNav} routeState={activeState} />;
 
       case "/search":
         return (
@@ -2644,12 +2662,11 @@ export default function App() {
         return <HtmlWriter navigate={activeNav} routeState={activeState} />;
 
       case "/pc-settings":
-        return <ProjectOdion navigate={activeNav} routeState={activeState} />;
+        return <SystemSettings navigate={activeNav} routeState={activeState} />;
 
       case "/file-explorer":
-        return <FileExplorer navigate={activeNav} routeState={activeState} />;
-
       case "/flower":
+      case "/searcher":
         return <FlowerExplorer navigate={activeNav} routeState={activeState} />;
 
       case "/calculator":
@@ -2665,8 +2682,7 @@ export default function App() {
         return <SoundMemos navigate={activeNav} routeState={activeState} />;
 
       case "/project-odion":
-        return <ProjectOdion navigate={activeNav} routeState={activeState} />;
-
+      case "/system-preferences":
       case "/system-settings":
         return <SystemSettings navigate={activeNav} routeState={activeState} />;
 
@@ -2889,6 +2905,12 @@ export default function App() {
                 currentRoute.startsWith("/sound-memos/") ||
                 currentRoute === "/project-odion" ||
                 currentRoute.startsWith("/project-odion/") ||
+                currentRoute === "/pc-settings" ||
+                currentRoute.startsWith("/pc-settings/") ||
+                currentRoute === "/settings" ||
+                currentRoute.startsWith("/settings/") ||
+                currentRoute === "/system-preferences" ||
+                currentRoute.startsWith("/system-preferences/") ||
                 currentRoute === "/system-settings" ||
                 currentRoute.startsWith("/system-settings/") ||
                 currentRoute === "/task-manager" ||
@@ -2990,7 +3012,10 @@ export default function App() {
                     const winLowerRoute = winBaseRoute.toLowerCase();
                     const isSubAppSettings =
                       (tab.routeState as { appSection?: string } | undefined)?.appSection ===
-                        "settings" && !winLowerRoute.startsWith("/project-odion");
+                        "settings" &&
+                      !winLowerRoute.startsWith("/project-odion") &&
+                      !winLowerRoute.startsWith("/system-settings") &&
+                      !winLowerRoute.startsWith("/system-preferences");
                     const winSearchPlaceholder = isSubAppSettings
                       ? undefined
                       : winLowerRoute === "/live-tv" || winLowerRoute === "/watch-preview"
@@ -3059,13 +3084,7 @@ export default function App() {
                         )}
                         renderBody={() => (
                           <ScreenErrorBoundary resetKey={winBaseRoute}>
-                            <React.Suspense
-                              fallback={
-                                <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
-                                  Loading...
-                                </div>
-                              }
-                            >
+                            <React.Suspense fallback={null}>
                               {renderContent(
                                 winBaseRoute,
                                 tab.routeState,
@@ -3147,6 +3166,14 @@ export default function App() {
                     currentRoute.startsWith("/sound-memos/") ||
                     currentRoute === "/project-odion" ||
                     currentRoute.startsWith("/project-odion/") ||
+                    currentRoute === "/pc-settings" ||
+                    currentRoute.startsWith("/pc-settings/") ||
+                    currentRoute === "/settings" ||
+                    currentRoute.startsWith("/settings/") ||
+                    currentRoute === "/system-preferences" ||
+                    currentRoute.startsWith("/system-preferences/") ||
+                    currentRoute === "/system-settings" ||
+                    currentRoute.startsWith("/system-settings/") ||
                     currentRoute === "/task-manager" ||
                     currentRoute.startsWith("/task-manager/") ||
                     currentRoute === "/notepad" ||
@@ -3157,8 +3184,6 @@ export default function App() {
                     currentRoute.startsWith("/file-explorer/") ||
                     currentRoute === "/flower" ||
                     currentRoute.startsWith("/flower/") ||
-                    currentRoute === "/system-settings" ||
-                    currentRoute.startsWith("/system-settings/") ||
                     currentRoute === "/add-widgets" ||
                     currentRoute.startsWith("/add-widgets/")
                       ? "p-0 max-w-none pt-0"
@@ -3177,15 +3202,7 @@ export default function App() {
                       className="tab-page-slide-wrapper w-full h-full rounded-tl-none md:rounded-tl-[10px] rounded-tr-none rounded-br-none rounded-bl-none overflow-hidden"
                     >
                       <ScreenErrorBoundary resetKey={currentRoute}>
-                        <React.Suspense
-                          fallback={
-                            <div className="w-full h-full flex items-center justify-center p-8 text-xs opacity-60">
-                              Loading...
-                            </div>
-                          }
-                        >
-                          {renderContent()}
-                        </React.Suspense>
+                        <React.Suspense fallback={null}>{renderContent()}</React.Suspense>
                       </ScreenErrorBoundary>
                     </motion.div>
                   </AnimatePresence>
@@ -3460,7 +3477,7 @@ export default function App() {
                             id: "desk-new-window",
                             label: "New window",
                             icon: <AppWindow className="w-4 h-4" />,
-                            onSelect: () => openNewAppWindow("/file-explorer"),
+                            onSelect: () => openNewAppWindow("/flower"),
                           },
                           {
                             id: "desk-new-note",
@@ -3503,7 +3520,7 @@ export default function App() {
                         label: "Desktop background",
                         icon: <Image className="w-4 h-4" />,
                         onSelect: () => {
-                          openOrFocusAppWindow("/project-odion", { appSection: "personalization" });
+                          openOrFocusAppWindow("/system-settings", { appSection: "appearance" });
                         },
                       },
                       ...(isDreamSceneActive
@@ -3528,7 +3545,7 @@ export default function App() {
                         label: "Personalize",
                         icon: <Paintbrush className="w-4 h-4" />,
                         onSelect: () => {
-                          openOrFocusAppWindow("/project-odion", { appSection: "personalization" });
+                          openOrFocusAppWindow("/system-settings", { appSection: "appearance" });
                         },
                       },
                       ...(isMobileMode

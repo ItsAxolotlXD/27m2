@@ -125,7 +125,7 @@ const TASK_MANAGER_EXIT_EASE = [0.4, 0, 1, 1] as const;
 
 const QUICK_LAUNCH_PRESETS = [
   { label: "Notes", cmd: "slateboard" },
-  { label: "Flow Explorer", cmd: "flow explorer" },
+  { label: "Searcher", cmd: "searcher" },
   { label: "Calculator", cmd: "calc" },
   { label: "Settings", cmd: "settings" },
   { label: "Screensight", cmd: "screensight" },

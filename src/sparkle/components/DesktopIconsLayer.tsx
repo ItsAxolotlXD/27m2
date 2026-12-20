@@ -127,7 +127,6 @@ interface DesktopIconsLayerProps {
 }
 
 const ORIGINAL_APP_ICON_IDS = new Set([
-  "app-file-explorer",
   "app-flower",
   "app-calculator",
   "app-notes",
@@ -149,10 +148,13 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
   const id = (item.appId || "").toLowerCase();
   if (ORIGINAL_APP_ICON_IDS.has(id) && START_APP_ICONS[id]) return START_APP_ICONS[id](cls);
 
-  if (id === "app-file-explorer" || r.startsWith("/file-explorer")) {
-    return <Fluent3DFileExplorerIcon className={cls} />;
-  }
-  if (id === "app-flower" || r.startsWith("/flower")) {
+  if (
+    id === "app-flower" ||
+    id === "app-file-explorer" ||
+    r.startsWith("/flower") ||
+    r.startsWith("/file-explorer") ||
+    r.startsWith("/searcher")
+  ) {
     return START_APP_ICONS["app-flower"](cls);
   }
   if (id === "app-home" || r === "/" || r === "/home") {
@@ -665,7 +667,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
         window.dispatchEvent(
           new CustomEvent("sodium:open-explorer-dir", { detail: { targetDirId: "dir-this-pc" } }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: "dir-this-pc" });
+        onLaunchRoute("/flower", { targetDirId: "dir-this-pc" });
         return;
       }
 
@@ -675,7 +677,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
             detail: { targetDirId: "dir-recycle-trash" },
           }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId: "dir-recycle-trash" });
+        onLaunchRoute("/flower", { targetDirId: "dir-recycle-trash" });
         return;
       }
 
@@ -688,7 +690,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
         window.dispatchEvent(
           new CustomEvent("sodium:open-explorer-dir", { detail: { targetDirId } }),
         );
-        onLaunchRoute("/file-explorer", { targetDirId });
+        onLaunchRoute("/flower", { targetDirId });
         return;
       }
 
@@ -1418,7 +1420,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
           window.dispatchEvent(
             new CustomEvent("sodium:open-explorer-dir", { detail: { targetDirId: targetDir } }),
           );
-          onLaunchRoute("/file-explorer", { targetDirId: targetDir });
+          onLaunchRoute("/flower", { targetDirId: targetDir });
         },
       });
     }

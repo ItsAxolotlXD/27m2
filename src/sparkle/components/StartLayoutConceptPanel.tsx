@@ -339,7 +339,7 @@ export const StartForYouGrid: React.FC<{ items: StartForYouItem[] }> = ({ items 
                 name: item.title,
                 fileKind: item.kind,
                 thumbnailUrl: item.imageUrl,
-                targetRoute: "/file-explorer",
+                targetRoute: "/flower",
               });
 
       return (
@@ -535,19 +535,19 @@ export const StartConceptFooterShortcuts: React.FC<{ onOpenRoute: (route: string
   }> = [
     {
       label: "Documents",
-      route: "/file-explorer",
+      route: "/flower",
       icon: <FileText className="w-5 h-5 text-[#111827] dark:text-white" />,
       dragPayload: { kind: "folder", name: "Documents", targetDirId: "dir-documents" },
     },
     {
       label: "Downloads",
-      route: "/file-explorer",
+      route: "/flower",
       icon: <Download className="w-5 h-5 text-[#111827] dark:text-white" />,
       dragPayload: { kind: "folder", name: "Downloads", targetDirId: "dir-downloads" },
     },
     {
       label: "Music",
-      route: "/file-explorer",
+      route: "/flower",
       icon: <Music className="w-5 h-5 text-[#111827] dark:text-white" />,
       dragPayload: { kind: "folder", name: "Music", targetDirId: "dir-music" },
     },
@@ -558,14 +558,14 @@ export const StartConceptFooterShortcuts: React.FC<{ onOpenRoute: (route: string
       dragPayload: { kind: "folder", name: "Pictures", targetDirId: "dir-pictures" },
     },
     {
-      label: "Flow Explorer",
-      route: "/file-explorer",
+      label: "Searcher",
+      route: "/flower",
       icon: <FolderOpen className="w-5 h-5 text-[#111827] dark:text-white" />,
       dragPayload: {
         kind: "app",
-        appId: "app-file-explorer",
-        label: "Flow Explorer",
-        route: "/file-explorer",
+        appId: "app-flower",
+        label: "Searcher",
+        route: "/flower",
       },
     },
   ];

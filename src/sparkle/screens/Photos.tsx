@@ -1064,12 +1064,6 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
     navContainerRef: React.RefObject<HTMLDivElement | null>,
   ) => (
     <div ref={navContainerRef} className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <PhotosMorphingVerticalIndicator
-        containerRef={navContainerRef}
-        dependencyKey={indicatorDependencyKey}
-        reduceMotion={!animateControls}
-      />
-
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2 pb-2 space-y-1">
         {/* All Photos */}
         <button
@@ -1080,12 +1074,12 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
           onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
           aria-label="All Photos"
           aria-current={!isSettingsOpen && navSection.kind === "all" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-3 px-3"
-          } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
             !isSettingsOpen && navSection.kind === "all"
-              ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-              : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
+              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
           }`}
         >
           <Images className="w-4 h-4 shrink-0" />
@@ -1108,12 +1102,12 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
           onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
           aria-label="Memories"
           aria-current={!isSettingsOpen && navSection.kind === "memories" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-3 pl-7 pr-3"
-          } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+            collapsed ? "justify-center px-0" : "gap-2.5 pl-6 pr-2.5"
+          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
             !isSettingsOpen && navSection.kind === "memories"
-              ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-              : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
+              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
           }`}
         >
           <Sparkles className="w-4 h-4 shrink-0" />
@@ -1428,12 +1422,12 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
             onMouseEnter={collapsed ? (e) => showNavTooltip("Settings", e) : undefined}
             onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
             aria-label="Settings"
-            className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-              collapsed ? "justify-center px-0" : "gap-3 px-3"
-            } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+            className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
+              collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+            } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
               isSettingsOpen
-                ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
-                : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
+                ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white font-medium"
+                : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
             }`}
           >
             <FluentSettingsIcon className="w-[18px] h-[18px] shrink-0 settings-spin-icon text-black dark:text-white" />
@@ -1535,10 +1529,11 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
         {!effectiveIsCompact && (
           <aside
             aria-label="Photos navigation"
+            data-unified-sidebar="true"
             style={embeddedSurfaceStyle}
             className={`${
               isInsideWindowFrame ? "flex" : "hidden md:flex"
-            } relative z-20 h-full flex-col pt-1.5 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
+            } window-app-sidebar relative z-20 h-full flex-col pt-1.5 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
               effectiveIsCollapsed ? "w-[52px]" : "w-[248px]"
             }`}
           >
@@ -1584,12 +1579,13 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
               />
               <motion.aside
                 aria-label="Photos navigation"
+                data-unified-sidebar="true"
                 initial={{ x: -260 }}
                 animate={{ x: 0 }}
                 exit={{ x: -260 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 style={overlaySurfaceStyle}
-                className="relative z-10 w-[252px] max-w-[82%] h-full flex flex-col border-r border-[#e5e5e5] dark:border-[#2e2e2e] text-[#111827] dark:text-white select-none shadow-xl"
+                className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
               >
                 <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 px-1">

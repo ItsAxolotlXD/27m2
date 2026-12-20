@@ -249,10 +249,10 @@ const INTENT_RULES: readonly IntentRule[] = [
   {
     id: "nl-organize-files",
     aspectId: "page-file-explorer",
-    title: "Flow Explorer",
+    title: "Searcher",
     subtitle: "Open",
-    route: "/file-explorer",
-    startAppId: "app-file-explorer",
+    route: "/flower",
+    startAppId: "app-flower",
     phrases: [
       "organize files",
       "manage files",

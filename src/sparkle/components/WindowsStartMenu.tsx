@@ -591,7 +591,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
 
   const companionCollectionApps = useMemo(() => {
     const preferredIds = [
-      "app-file-explorer",
+      "app-flower",
       "app-notes",
       "app-photos",
       "app-html-writer",
@@ -1569,7 +1569,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
                                     name: item.title,
                                     fileKind: item.kind,
                                     thumbnailUrl: item.imageUrl,
-                                    targetRoute: "/file-explorer",
+                                    targetRoute: "/flower",
                                   });
 
                           return (

@@ -375,15 +375,13 @@ html.light-mode ::-moz-selection,
   *::before,
   *::after {
     font-family:
-      "Segoe UI Variable Display",
-      "Segoe UI Variable Text",
-      "Segoe UI Variable",
-      "Segoe UI",
-      "Be Vietnam Pro",
       "Inter",
+      "Integer",
+      "Be Vietnam Pro",
       system-ui,
       -apple-system,
       BlinkMacSystemFont,
+      "Segoe UI",
       Roboto,
       sans-serif;
   }
@@ -417,12 +415,13 @@ html.light-mode ::-moz-selection,
   .modal-title,
   .card-title {
     font-family:
-      "Segoe UI",
-      "Segoe UI Variable Display",
-      "Segoe UI Variable",
+      "Inter",
+      "Integer",
+      "Be Vietnam Pro",
       system-ui,
       -apple-system,
       BlinkMacSystemFont,
+      "Segoe UI",
       Roboto,
       sans-serif !important;
     font-weight: 600 !important;
@@ -2156,11 +2155,12 @@ html.light-mode .tab-loading-spinner {
 .font-square,
 .category-heading {
   font-family:
-    "Segoe UI",
-    "Segoe UI Variable Display",
-    "Segoe UI Variable",
+    "Inter",
+    "Integer",
+    "Be Vietnam Pro",
     system-ui,
     -apple-system,
+    "Segoe UI",
     sans-serif !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em;
@@ -11238,11 +11238,13 @@ html.dark .app-toast-tick {
 #sparkle-recovery-modal-container .sparkle-recovery-header-regular,
 #sparkle-recovery-modal-container [role="heading"] {
   font-family:
-    "Segoe UI Variable Text",
-    "Segoe UI",
+    "Inter",
+    "Integer",
+    "Be Vietnam Pro",
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
+    "Segoe UI",
     Roboto,
     sans-serif !important;
   font-weight: 400 !important;
@@ -11900,23 +11902,29 @@ html.light-mode [data-widget-label="true"] {
   filter: none !important;
 }
 
-/* Weather forecast atmospheric pane stays crisp white over its sky backdrop in Light Mode */
+/* Weather forecast atmospheric pane & macOS sidebar stay crisp white over their sky backdrop in Light Mode */
 html.light-mode #winui-weather-forecast-pane,
 html.light-mode #winui-weather-forecast-pane .text-white,
-html.light-mode #winui-weather-forecast-pane [class*="text-white"] {
+html.light-mode #winui-weather-forecast-pane [class*="text-white"],
+html.light-mode #winui-weather-sidebar,
+html.light-mode #winui-weather-sidebar .text-white,
+html.light-mode #winui-weather-sidebar [class*="text-white"] {
   color: #ffffff !important;
 }
 
-html.light-mode #winui-weather-forecast-pane svg.lucide {
+html.light-mode #winui-weather-forecast-pane svg.lucide,
+html.light-mode #winui-weather-sidebar svg.lucide {
   color: currentColor !important;
   stroke: currentColor !important;
 }
 
-html.light-mode #winui-weather-forecast-pane svg.lucide * {
+html.light-mode #winui-weather-forecast-pane svg.lucide *,
+html.light-mode #winui-weather-sidebar svg.lucide * {
   stroke: currentColor !important;
 }
 
-html.light-mode #winui-weather-forecast-pane svg[data-fui-icon] {
+html.light-mode #winui-weather-forecast-pane svg[data-fui-icon],
+html.light-mode #winui-weather-sidebar svg[data-fui-icon] {
   color: currentColor !important;
   fill: currentColor !important;
 }
@@ -16327,7 +16335,15 @@ html.light-mode .windows-mica-frame[data-system-settings-window="true"],
 .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"],
 .windows-mica-frame[data-system-settings-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-system-settings-window="true"][data-window-active="true"],
+.windows-mica-frame[data-weather-window="true"],
+html.dark .windows-mica-frame[data-weather-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-weather-window="true"],
+html.light-mode .windows-mica-frame[data-weather-window="true"],
+.windows-mica-frame[data-weather-window="true"][data-window-active="true"],
+.windows-mica-frame[data-weather-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-weather-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-weather-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16354,23 +16370,89 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
   backdrop-filter: blur(28px) saturate(160%);
 }
 
-/* Sidebar: direct 50% opacity black/white with 2px blur (10% of 20px) */
+/* Unified OS sidebar style: 60% opacity black/white with 10px blur (50% of 20px), matching System Preferences & Searcher */
 #flower-explorer-app .flower-sidebar-surface,
-#system-settings-app .macos-settings-sidebar {
-  background-color: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(2px) saturate(150%);
-  backdrop-filter: blur(2px) saturate(150%);
-  box-shadow: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+#system-settings-app .macos-settings-sidebar,
+.window-app-sidebar,
+[data-unified-sidebar="true"],
+html:not(.light-mode) #waves-desktop-sidebar,
+html:not(.light-mode) #waves-mobile-sidebar,
+html:not(.light-mode):not(.super-dark) #waves-desktop-sidebar,
+html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
+#winui-weather-sidebar {
+  background: none !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  box-shadow: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 #flower-explorer-app[data-flower-theme="light"] .flower-sidebar-surface,
-#system-settings-app[data-settings-theme="light"] .macos-settings-sidebar {
-  background-color: rgba(255, 255, 255, 0.5);
-  -webkit-backdrop-filter: blur(2px) saturate(150%);
-  backdrop-filter: blur(2px) saturate(150%);
-  box-shadow: none;
-  border-right: 1px solid rgba(0, 0, 0, 0.08);
+#system-settings-app[data-settings-theme="light"] .macos-settings-sidebar,
+html.light-mode .window-app-sidebar,
+html.light-mode [data-unified-sidebar="true"],
+html.light-mode #waves-desktop-sidebar,
+html.light-mode #waves-mobile-sidebar,
+html.light-mode:not(.super-dark) #waves-desktop-sidebar,
+html.light-mode:not(.super-dark) #waves-mobile-sidebar {
+  background: none !important;
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  box-shadow: none !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Keep Weather sidebar dark translucent so white text stays readable over sky backdrop */
+html.light-mode #winui-weather-sidebar {
+  background: none !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
+  backdrop-filter: blur(10px) saturate(150%) !important;
+  box-shadow: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Allow the frosted glass sidebar blur to sample the desktop wallpaper directly behind the window frame */
+.windows-mica-frame:has(.window-app-sidebar),
+.windows-mica-frame:has([data-unified-sidebar="true"]),
+html.dark .windows-mica-frame:has(.window-app-sidebar),
+html.dark .windows-mica-frame:has([data-unified-sidebar="true"]),
+html:not(.light-mode) .windows-mica-frame:has(.window-app-sidebar),
+html:not(.light-mode) .windows-mica-frame:has([data-unified-sidebar="true"]),
+html.light-mode .windows-mica-frame:has(.window-app-sidebar),
+html.light-mode .windows-mica-frame:has([data-unified-sidebar="true"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Match light-mode capsule search bar inside unified sidebars */
+html.light-mode .window-app-sidebar .menubar-search-capsule {
+  background-color: rgba(0, 0, 0, 0.07) !important;
+  color: rgba(0, 0, 0, 0.85) !important;
+}
+
+html.light-mode .window-app-sidebar .menubar-search-capsule:hover,
+html.light-mode .window-app-sidebar .menubar-search-capsule:focus-within {
+  background-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Keep right-side embedded content panes crisp next to the frosted glass sidebar */
+.windows-mica-frame:has(.window-app-sidebar) .window-content-area[data-has-embedded-sidebar="true"] > div > div:last-child,
+html:not(.light-mode) .window-app-sidebar ~ div {
+  background-color: transparent;
+}
+
+/* Clean rounded-[7px] monochrome style for shell sidebar items */
+#waves-desktop-sidebar .sidebar-nav-item,
+#waves-mobile-sidebar .sidebar-nav-item {
+  border-radius: 7px !important;
 }
 
 /* ── System Settings (macOS-style Preferences) ── */
@@ -16409,16 +16491,209 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
+/* Menubar-matched capsule search bar shared by System Preferences, Weather, and Flower */
+.menubar-search-capsule,
 #system-settings-app .macos-settings-search {
-  background-color: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+  position: relative;
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, 0.9);
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
+.menubar-search-capsule:hover,
+.menubar-search-capsule:focus-within,
+#system-settings-app .macos-settings-search:hover,
+#system-settings-app .macos-settings-search:focus-within {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark),
 #system-settings-app[data-settings-theme="light"] .macos-settings-search {
-  background-color: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  color: #111827;
+}
+
+html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark):hover,
+html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark):focus-within,
+#system-settings-app[data-settings-theme="light"] .macos-settings-search:hover,
+#system-settings-app[data-settings-theme="light"] .macos-settings-search:focus-within {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.menubar-search-capsule-on-dark,
+html.light-mode .menubar-search-capsule-on-dark {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+.menubar-search-capsule-on-dark:hover,
+.menubar-search-capsule-on-dark:focus-within,
+html.light-mode .menubar-search-capsule-on-dark:hover,
+html.light-mode .menubar-search-capsule-on-dark:focus-within {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.menubar-search-capsule input,
+.menubar-search-capsule input:focus,
+#system-settings-app .macos-settings-search input,
+#system-settings-app .macos-settings-search input:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Signature fading specular glass outline in Liquid Glass mode (matches #topbar-center-pill) */
+html.liquid-glass .menubar-search-capsule::after,
+html.liquid-glass #system-settings-app .macos-settings-search::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.58;
+  transition: opacity 0.2s ease;
+}
+
+html.liquid-glass .menubar-search-capsule:hover::after,
+html.liquid-glass .menubar-search-capsule:focus-within::after,
+html.liquid-glass #system-settings-app .macos-settings-search:hover::after,
+html.liquid-glass #system-settings-app .macos-settings-search:focus-within::after {
+  opacity: 0.9;
+}
+
+/* System Preferences sidebar icons: bare monochrome icon (white in dark, black in light, white on active pill) */
+#system-settings-app .macos-sidebar-icon {
+  color: #ffffff;
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-sidebar-icon {
+  color: #000000;
+}
+
+#system-settings-app .macos-sidebar-item[data-active="true"] .macos-sidebar-icon,
+#system-settings-app[data-settings-theme="light"] .macos-sidebar-item[data-active="true"] .macos-sidebar-icon {
+  color: #ffffff !important;
+}
+
+/* System Preferences Oval Toggle Switch — overrides global WinUI 3 button[role="switch"] rules */
+#system-settings-app button[role="switch"].mac-oval-toggle,
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle,
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle {
+  width: 44px !important;
+  height: 22px !important;
+  min-width: 44px !important;
+  min-height: 22px !important;
+  border-radius: 9999px !important;
+  padding: 2px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  position: relative !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.2s ease, filter 0.15s ease !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"],
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"] {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"]:hover,
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"]:hover {
+  background-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"],
+#system-settings-app[data-settings-theme="light"] button[role="switch"].mac-oval-toggle[aria-checked="false"] {
+  background-color: #e5e5ea !important;
+}
+
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"]:hover,
+#system-settings-app[data-settings-theme="light"] button[role="switch"].mac-oval-toggle[aria-checked="false"]:hover {
+  background-color: #d8d8df !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"],
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"],
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"] {
+  background-color: var(--settings-toggle-accent, var(--ui-accent, #34c759)) !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"]:hover,
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"]:hover {
+  background-color: var(--settings-toggle-accent, var(--ui-accent, #34c759)) !important;
+  filter: brightness(1.06);
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle span,
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle span,
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle span {
+  display: block !important;
+  position: absolute !important;
+  top: 2px !important;
+  width: 26px !important;
+  height: 18px !important;
+  min-width: 26px !important;
+  min-height: 18px !important;
+  border-radius: 9999px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  transform: none !important;
+  translate: none !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+  transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  pointer-events: none !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"] span,
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"] span,
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="false"] span {
+  left: 2px !important;
+  right: auto !important;
+  background-color: #ffffff !important;
+}
+
+#system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"] span,
+html.light-mode #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"] span,
+html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle[aria-checked="true"] span {
+  left: 16px !important;
+  right: auto !important;
+  background-color: #ffffff !important;
 }
 
 #flower-explorer-app .flower-toolbar-pill {
@@ -16545,7 +16820,7 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
   color: #ffffff;
 }
 
-#flower-explorer-app [data-flower-pill-btn="true"]:not(.flower-toolbar-pill):not([data-flower-shiny-btn="true"])::after,
+#flower-explorer-app [data-flower-pill-btn="true"]:not(.flower-toolbar-pill):not([data-flower-shiny-btn="true"]):not(.menubar-search-capsule)::after,
 #flower-explorer-app [data-flower-sidebar-item="true"]::after,
 #flower-explorer-app [data-flower-menu-item="true"]::after,
 [data-flower-menu-item="true"]::after {
