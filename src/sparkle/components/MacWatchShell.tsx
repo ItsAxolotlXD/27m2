@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Calendar,
   ChevronLeft,
@@ -324,7 +325,7 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
                 })}
               {renderNavItem({
                 id: "nav-settings",
-                label: "Preferences",
+                label: "Options",
                 icon: <Settings className="w-[15px] h-[15px]" />,
                 active: isSettingsView,
                 onClick: () => setIsSettingsView((prev) => !prev),
@@ -400,7 +401,16 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
             ref={contentBounceRef}
             className={isSettingsView ? "px-6 sm:px-10 pb-10 pt-2" : contentClassName}
           >
-            {isSettingsView ? <WatchSettingsView navigate={navigate} /> : children}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={isSettingsView ? "settings" : `${activeSection}:${selectedCategory ?? "all"}`}
+                {...getTabSlideMotionProps(
+                  settings.reduceAllMotion || settings.animateControls === false,
+                )}
+              >
+                {isSettingsView ? <WatchSettingsView navigate={navigate} /> : children}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>

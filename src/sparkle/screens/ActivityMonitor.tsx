@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Activity,
   AppWindow,
@@ -950,7 +951,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
               <div ref={sidebarBounceRef} className="space-y-4">
                 {renderSidebarGroup("monitor", "Monitor")}
                 {renderSidebarGroup("system", "System")}
-                {renderSidebarGroup("prefs", "Preferences")}
+                {renderSidebarGroup("prefs", "Options")}
 
                 {/* Compact Live Summary Card in Sidebar */}
                 <div className="pt-2 px-1">
@@ -1369,690 +1370,710 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
         {/* Main Scrollable Viewport with Rubber-Band Bounce */}
         <div ref={mainScrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
           <div ref={mainBounceRef} className="min-h-full flex flex-col">
-            {/* PROCESSES (Searcher-style compact list view) */}
-            {section === "processes" && (
-              <div className="min-w-[610px] w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[minmax(190px,1.9fr)_74px_76px_96px_84px_88px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("name")}
-                    className="flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0 text-left text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span>Name</span>
-                    {sortIndicator("name")}
-                  </button>
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("status")}
-                    className="flex items-center justify-center gap-0.5 cursor-pointer bg-transparent border-0 p-0 text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span>Status</span>
-                    {sortIndicator("status")}
-                  </button>
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("cpu")}
-                    className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span className="tabular-nums">CPU {snapshot.totals.cpuPercent}%</span>
-                    {sortIndicator("cpu")}
-                  </button>
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("memory")}
-                    className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span className="tabular-nums">Memory {snapshot.totals.memoryPercent}%</span>
-                    {sortIndicator("memory")}
-                  </button>
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("disk")}
-                    className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span className="tabular-nums">Disk {snapshot.totals.diskPercent}%</span>
-                    {sortIndicator("disk")}
-                  </button>
-                  <button
-                    type="button"
-                    data-activity-col-header="true"
-                    onClick={() => handleSortClick("network")}
-                    className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
-                  >
-                    <span className="tabular-nums">Network {snapshot.totals.networkPercent}%</span>
-                    {sortIndicator("network")}
-                  </button>
-                </div>
-
-                <div className="flex-1 py-0.5">
-                  {groupByType ? (
-                    <>
-                      <div className="px-4 pt-2 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
-                        Applications ({appProcesses.length})
-                      </div>
-                      {appProcesses.length === 0 ? (
-                        <div className="px-4 py-2 text-[12px] opacity-50">
-                          No open application windows match.
-                        </div>
-                      ) : (
-                        appProcesses.map((proc, idx) => renderProcessRow(proc, idx))
-                      )}
-                      <div className="px-4 pt-3 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
-                        Background Processes ({bgProcesses.length})
-                      </div>
-                      {bgProcesses.map((proc, idx) => renderProcessRow(proc, idx))}
-                    </>
-                  ) : (
-                    flatProcesses.map((proc, idx) => renderProcessRow(proc, idx))
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* PERFORMANCE */}
-            {section === "performance" && (
-              <div className="px-6 py-4 space-y-5 max-w-[920px] w-full mx-auto">
-                {/* Device Selector Pill Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                  {(Object.keys(perfMeta) as PerfDeviceId[]).map((id) => {
-                    const meta = perfMeta[id];
-                    const Icon = meta.icon;
-                    const active = perfDevice === id;
-                    const lastVal = meta.values[meta.values.length - 1] ?? 0;
-                    return (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={section}
+                {...getTabSlideMotionProps(
+                  settings.reduceAllMotion || settings.animateControls === false,
+                )}
+                className="flex-1 min-h-full flex flex-col"
+              >
+                {/* PROCESSES (Searcher-style compact list view) */}
+                {section === "processes" && (
+                  <div className="min-w-[610px] w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[minmax(190px,1.9fr)_74px_76px_96px_84px_88px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
                       <button
-                        key={id}
                         type="button"
-                        onClick={() => setPerfDevice(id)}
-                        className={`p-2.5 rounded-[12px] text-left cursor-pointer transition-all activity-monitor-card ${
-                          active
-                            ? "ring-2 ring-[#007aff] dark:ring-[#0a84ff]"
-                            : "opacity-85 hover:opacity-100"
-                        }`}
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("name")}
+                        className="flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0 text-left text-inherit hover:text-black dark:hover:text-white"
                       >
-                        <div className="flex items-center justify-between gap-1.5 mb-2">
-                          <span className="flex items-center gap-1.5 text-[12px] font-semibold truncate">
-                            <Icon className="w-3.5 h-3.5 shrink-0 opacity-75" />
-                            {meta.title}
-                          </span>
-                          <span className="text-[11.5px] font-semibold tabular-nums">
-                            {Math.round(lastVal)}%
-                          </span>
-                        </div>
-                        <div className="h-[34px] rounded-[6px] overflow-hidden bg-black/[0.03] dark:bg-black/25">
-                          <SparklineChart
-                            values={meta.values.slice(-24)}
-                            stroke={meta.stroke}
-                            fill={meta.fill}
-                            height={34}
-                            showGrid={false}
-                          />
-                        </div>
+                        <span>Name</span>
+                        {sortIndicator("name")}
                       </button>
-                    );
-                  })}
-                </div>
-
-                {/* Large Live Graph */}
-                <div className="activity-monitor-card rounded-[14px] p-4 space-y-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <h2 className="text-[20px] font-semibold tracking-tight leading-tight">
-                        {activePerf.title}
-                      </h2>
-                      <p className="text-[12px] opacity-60">{activePerf.subtitle}</p>
-                    </div>
-                    <div className="text-[22px] font-semibold tabular-nums tracking-tight">
-                      {activePerf.primaryStat}
-                    </div>
-                  </div>
-                  <div className="h-[220px] rounded-[9px] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden bg-black/[0.025] dark:bg-black/25">
-                    <SparklineChart
-                      values={activePerf.values}
-                      stroke={activePerf.stroke}
-                      fill={activePerf.fill}
-                      height={220}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] opacity-55">
-                    <span>60 seconds ago</span>
-                    <span>Now</span>
-                  </div>
-                </div>
-
-                {/* Spec Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {activePerf.stats.map((st) => (
-                    <div
-                      key={st.label}
-                      className="activity-monitor-card rounded-[12px] px-3.5 py-3"
-                    >
-                      <div className="text-[11px] opacity-55">{st.label}</div>
-                      <div className="text-[15.5px] font-semibold tabular-nums mt-0.5 truncate">
-                        {st.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* APP HISTORY (Searcher-style list view) */}
-            {section === "app-history" && (
-              <div className="w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[1.5fr_100px_100px_100px_100px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <div>Name</div>
-                  <div className="text-right">CPU Time</div>
-                  <div className="text-right">Network</div>
-                  <div className="text-right">Tile</div>
-                  <div className="text-right">Storage</div>
-                </div>
-                <div className="flex-1 py-0.5">
-                  {filteredAppHistory.map((item, idx) => (
-                    <div
-                      key={item.id}
-                      className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.5fr_100px_100px_100px_100px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                        idx % 2 === 1 ? "bg-black/[0.025] dark:bg-white/[0.03]" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <StartMenuRouteIcon route={item.route} className="w-[15px] h-[15px]" />
-                        <span className="truncate font-normal">{item.name}</span>
-                      </div>
-                      <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                        {formatCpuTime(item.cpuSeconds)}
-                      </div>
-                      <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                        {item.networkMb.toFixed(1)} MB
-                      </div>
-                      <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                        {item.tileMb.toFixed(1)} MB
-                      </div>
-                      <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                        {item.storageMb.toFixed(1)} MB
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* STARTUP APPS (Searcher-style list view) */}
-            {section === "startup" && (
-              <div className="w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[1.6fr_1.2fr_100px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <div>Name</div>
-                  <div>Publisher</div>
-                  <div>Status</div>
-                  <div className="text-right">Impact</div>
-                </div>
-                <div className="flex-1 py-0.5">
-                  {filteredStartupApps.map((item, idx) => {
-                    const active = selectedStartupId === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        role="row"
-                        aria-selected={active}
-                        onClick={() => setSelectedStartupId(item.id)}
-                        onDoubleClick={() => taskManagerStore.toggleStartupApp(item.id)}
-                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_1.2fr_100px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                          active
-                            ? "bg-[#007aff] text-white"
-                            : idx % 2 === 1
-                              ? "bg-black/[0.025] dark:bg-white/[0.03]"
-                              : ""
-                        }`}
+                      <button
+                        type="button"
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("status")}
+                        className="flex items-center justify-center gap-0.5 cursor-pointer bg-transparent border-0 p-0 text-inherit hover:text-black dark:hover:text-white"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          {item.route ? (
-                            <StartMenuRouteIcon route={item.route} className="w-[15px] h-[15px]" />
+                        <span>Status</span>
+                        {sortIndicator("status")}
+                      </button>
+                      <button
+                        type="button"
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("cpu")}
+                        className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
+                      >
+                        <span className="tabular-nums">CPU {snapshot.totals.cpuPercent}%</span>
+                        {sortIndicator("cpu")}
+                      </button>
+                      <button
+                        type="button"
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("memory")}
+                        className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
+                      >
+                        <span className="tabular-nums">
+                          Memory {snapshot.totals.memoryPercent}%
+                        </span>
+                        {sortIndicator("memory")}
+                      </button>
+                      <button
+                        type="button"
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("disk")}
+                        className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
+                      >
+                        <span className="tabular-nums">Disk {snapshot.totals.diskPercent}%</span>
+                        {sortIndicator("disk")}
+                      </button>
+                      <button
+                        type="button"
+                        data-activity-col-header="true"
+                        onClick={() => handleSortClick("network")}
+                        className="flex items-center justify-end gap-1 cursor-pointer bg-transparent border-0 p-0 text-right text-inherit hover:text-black dark:hover:text-white"
+                      >
+                        <span className="tabular-nums">
+                          Network {snapshot.totals.networkPercent}%
+                        </span>
+                        {sortIndicator("network")}
+                      </button>
+                    </div>
+
+                    <div className="flex-1 py-0.5">
+                      {groupByType ? (
+                        <>
+                          <div className="px-4 pt-2 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
+                            Applications ({appProcesses.length})
+                          </div>
+                          {appProcesses.length === 0 ? (
+                            <div className="px-4 py-2 text-[12px] opacity-50">
+                              No open application windows match.
+                            </div>
                           ) : (
-                            <AppWindow className="w-3.5 h-3.5 opacity-75" />
+                            appProcesses.map((proc, idx) => renderProcessRow(proc, idx))
                           )}
-                          <span className="truncate font-normal">{item.name}</span>
-                        </div>
-                        <div
-                          className={`truncate text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {item.publisher}
-                        </div>
-                        <div>
-                          <button
-                            type="button"
-                            data-activity-plain-btn="true"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              taskManagerStore.toggleStartupApp(item.id);
-                            }}
-                            className={`px-2 py-[1px] rounded-full text-[11px] font-medium border-0 cursor-pointer ${
-                              active
-                                ? "bg-white/25 text-white"
-                                : item.status === "Enabled"
-                                  ? "bg-[#34c759]/18 text-[#1e8e3e] dark:text-[#30d158]"
-                                  : "bg-black/[0.07] dark:bg-white/[0.12] opacity-70"
-                            }`}
-                          >
-                            {item.status}
-                          </button>
-                        </div>
-                        <div
-                          className={`text-right text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {item.impact}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* USERS (Searcher-style list view) */}
-            {section === "users" && (
-              <div className="w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <div>User</div>
-                  <div>Status</div>
-                  <div className="text-right">CPU</div>
-                  <div className="text-right">Memory</div>
-                  <div className="text-right">Disk</div>
-                  <div className="text-right">Network</div>
-                </div>
-                <div className="flex-1 py-0.5">
-                  <div
-                    onClick={() => setUserExpanded((v) => !v)}
-                    className="h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 rounded-[5px] text-[12.5px] font-medium cursor-default hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {userExpanded ? (
-                        <ChevronDown className="w-3 h-3 opacity-60 shrink-0" />
+                          <div className="px-4 pt-3 pb-1 text-[11px] font-semibold tracking-tight text-black/45 dark:text-white/45">
+                            Background Processes ({bgProcesses.length})
+                          </div>
+                          {bgProcesses.map((proc, idx) => renderProcessRow(proc, idx))}
+                        </>
                       ) : (
-                        <ChevronRight className="w-3 h-3 opacity-60 shrink-0" />
+                        flatProcesses.map((proc, idx) => renderProcessRow(proc, idx))
                       )}
-                      {accountProfile.avatarUrl ? (
-                        <img
-                          src={accountProfile.avatarUrl}
-                          alt={accountProfile.displayName}
-                          className="w-4 h-4 rounded-full object-cover shrink-0"
-                        />
-                      ) : (
-                        <Users className="w-3.5 h-3.5 opacity-75 shrink-0" />
-                      )}
-                      <span className="truncate">{accountProfile.displayName}</span>
-                    </div>
-                    <div className="text-[11.5px] text-[#34c759] font-medium">Active</div>
-                    <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                      {snapshot.totals.cpuPercent}%
-                    </div>
-                    <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                      {(snapshot.totals.memoryUsedGb * 1024).toFixed(0)} MB
-                    </div>
-                    <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                      {snapshot.totals.diskPercent}%
-                    </div>
-                    <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
-                      {snapshot.totals.networkPercent}%
                     </div>
                   </div>
-                  {userExpanded &&
-                    appProcesses.map((proc, idx) => (
-                      <div
-                        key={`usr-${proc.id}`}
-                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 rounded-[5px] text-[12px] ${
-                          idx % 2 === 0 ? "bg-black/[0.025] dark:bg-white/[0.03]" : ""
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 pl-6 min-w-0">
-                          {proc.route && (
-                            <StartMenuRouteIcon route={proc.route} className="w-[15px] h-[15px]" />
-                          )}
-                          <span className="truncate">{proc.name}</span>
-                        </div>
-                        <div className="text-[11.5px] text-black/60 dark:text-white/60 capitalize">
-                          {proc.status}
-                        </div>
-                        <div className="text-right tabular-nums text-black/60 dark:text-white/60">
-                          {proc.cpu.toFixed(1)}%
-                        </div>
-                        <div className="text-right tabular-nums text-black/60 dark:text-white/60">
-                          {proc.memoryMb.toFixed(1)} MB
-                        </div>
-                        <div className="text-right tabular-nums text-black/60 dark:text-white/60">
-                          {proc.diskMbps.toFixed(1)} MB/s
-                        </div>
-                        <div className="text-right tabular-nums text-black/60 dark:text-white/60">
-                          {proc.networkMbps.toFixed(1)} Mbps
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
+                )}
 
-            {/* DETAILS (Searcher-style list view) */}
-            {section === "details" && (
-              <div className="min-w-[680px] w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[1.4fr_72px_92px_112px_64px_96px_1.3fr] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <div>Name</div>
-                  <div className="text-right">PID</div>
-                  <div className="pl-2">Status</div>
-                  <div>User</div>
-                  <div className="text-right">CPU</div>
-                  <div className="text-right">Memory</div>
-                  <div className="pl-3">Description</div>
-                </div>
-                <div className="flex-1 py-0.5">
-                  {flatProcesses.map((proc, idx) => {
-                    const active = selectedProcessId === proc.id;
-                    return (
-                      <div
-                        key={`det-${proc.id}`}
-                        onClick={() => setSelectedProcessId(proc.id)}
-                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.4fr_72px_92px_112px_64px_96px_1.3fr] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                          active
-                            ? "bg-[#007aff] text-white"
-                            : idx % 2 === 1
-                              ? "bg-black/[0.025] dark:bg-white/[0.03]"
-                              : ""
-                        }`}
-                      >
-                        <div className="truncate font-normal">
-                          {proc.name.toLowerCase().replace(/\s+/g, "")}.app
-                        </div>
-                        <div
-                          className={`text-right tabular-nums text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {proc.pid}
-                        </div>
-                        <div
-                          className={`pl-2 capitalize text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {proc.status}
-                        </div>
-                        <div
-                          className={`truncate text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {accountProfile.displayName}
-                        </div>
-                        <div
-                          className={`text-right tabular-nums text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {proc.cpu.toFixed(1)}%
-                        </div>
-                        <div
-                          className={`text-right tabular-nums text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {Math.round(proc.memoryMb * 1024).toLocaleString()} K
-                        </div>
-                        <div
-                          className={`pl-3 truncate text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {proc.description}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* SERVICES (Searcher-style list view) */}
-            {section === "services" && (
-              <div className="min-w-[610px] w-full flex-1 flex flex-col pb-2">
-                <div className="h-[26px] px-4 grid grid-cols-[1.2fr_72px_1.8fr_92px_110px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
-                  <div>Name</div>
-                  <div className="text-right">PID</div>
-                  <div className="pl-3">Description</div>
-                  <div>Status</div>
-                  <div>Group</div>
-                </div>
-                <div className="flex-1 py-0.5">
-                  {filteredServices.map((svc, idx) => {
-                    const active = selectedServiceName === svc.name;
-                    return (
-                      <div
-                        key={svc.name}
-                        role="row"
-                        aria-selected={active}
-                        onClick={() => setSelectedServiceName(svc.name)}
-                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.2fr_72px_1.8fr_92px_110px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                          active
-                            ? "bg-[#007aff] text-white"
-                            : idx % 2 === 1
-                              ? "bg-black/[0.025] dark:bg-white/[0.03]"
-                              : ""
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 font-normal">
-                          <Server className="w-3.5 h-3.5 opacity-65 shrink-0" />
-                          <span className="truncate">{svc.name}</span>
-                        </div>
-                        <div
-                          className={`text-right tabular-nums text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {svc.pid ?? "—"}
-                        </div>
-                        <div
-                          className={`pl-3 truncate text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {svc.description}
-                        </div>
-                        <div>
-                          <span
-                            className={`px-2 py-[1px] rounded-full text-[11px] font-medium ${
+                {/* PERFORMANCE */}
+                {section === "performance" && (
+                  <div className="px-6 py-4 space-y-5 max-w-[920px] w-full mx-auto">
+                    {/* Device Selector Pill Cards */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                      {(Object.keys(perfMeta) as PerfDeviceId[]).map((id) => {
+                        const meta = perfMeta[id];
+                        const Icon = meta.icon;
+                        const active = perfDevice === id;
+                        const lastVal = meta.values[meta.values.length - 1] ?? 0;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setPerfDevice(id)}
+                            className={`p-2.5 rounded-[12px] text-left cursor-pointer transition-all activity-monitor-card ${
                               active
-                                ? "bg-white/25 text-white"
-                                : svc.status === "Running"
-                                  ? "bg-[#34c759]/18 text-[#1e8e3e] dark:text-[#30d158]"
-                                  : "bg-black/[0.07] dark:bg-white/[0.12] opacity-65"
+                                ? "ring-2 ring-[#007aff] dark:ring-[#0a84ff]"
+                                : "opacity-85 hover:opacity-100"
                             }`}
                           >
-                            {svc.status}
-                          </span>
-                        </div>
-                        <div
-                          className={`truncate text-[12px] ${
-                            active ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {svc.group}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                            <div className="flex items-center justify-between gap-1.5 mb-2">
+                              <span className="flex items-center gap-1.5 text-[12px] font-semibold truncate">
+                                <Icon className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                                {meta.title}
+                              </span>
+                              <span className="text-[11.5px] font-semibold tabular-nums">
+                                {Math.round(lastVal)}%
+                              </span>
+                            </div>
+                            <div className="h-[34px] rounded-[6px] overflow-hidden bg-black/[0.03] dark:bg-black/25">
+                              <SparklineChart
+                                values={meta.values.slice(-24)}
+                                stroke={meta.stroke}
+                                fill={meta.fill}
+                                height={34}
+                                showGrid={false}
+                              />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-            {/* SETTINGS (System Preferences-style cards + oval toggles) */}
-            {section === "settings" && (
-              <div className="px-6 py-4 max-w-[680px] w-full mx-auto space-y-5">
-                <div className="space-y-2">
-                  <h2 className="text-[13px] font-bold px-1">Update Frequency</h2>
-                  <MonitorCard>
-                    <MonitorRow
-                      title="Real-time update speed"
-                      description="Controls how often telemetry graphs and rows refresh."
-                    >
-                      <div className="inline-flex p-0.5 rounded-full bg-black/[0.07] dark:bg-white/[0.1]">
-                        {SPEED_OPTIONS.map((opt) => {
-                          const active = snapshot.prefs.updateSpeed === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() =>
-                                taskManagerStore.updatePrefs({ updateSpeed: opt.value })
-                              }
-                              className={`px-2.5 h-[26px] rounded-full text-[11.5px] font-medium border-0 cursor-pointer transition-colors ${
-                                active
-                                  ? "bg-white dark:bg-white/25 text-[#111827] dark:text-white shadow-sm"
-                                  : "bg-transparent opacity-70 hover:opacity-100"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </MonitorRow>
-                  </MonitorCard>
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-[13px] font-bold px-1">Display Options</h2>
-                  <MonitorCard>
-                    <MonitorRow
-                      title="Default start page"
-                      description="Section opened automatically when Activity Monitor launches."
-                    >
-                      <select
-                        aria-label="Default start page"
-                        value={snapshot.prefs.defaultSection}
-                        onChange={(e) =>
-                          taskManagerStore.updatePrefs({
-                            defaultSection: e.target.value as Exclude<
-                              TaskManagerSection,
-                              "settings"
-                            >,
-                          })
-                        }
-                        className="h-[28px] px-2.5 rounded-[7px] text-[12px] bg-black/[0.06] dark:bg-white/[0.12] border border-black/[0.08] dark:border-white/[0.14] outline-none cursor-pointer"
-                      >
-                        <option value="processes">Processes</option>
-                        <option value="performance">Performance</option>
-                        <option value="app-history">App History</option>
-                        <option value="startup">Startup Apps</option>
-                        <option value="users">Users</option>
-                        <option value="details">Details</option>
-                        <option value="services">Services</option>
-                      </select>
-                    </MonitorRow>
-                    <MonitorRow
-                      title="Show heat map"
-                      description="Tint CPU, Memory, Disk, and Network cells by usage intensity."
-                    >
-                      <MacOvalToggle
-                        checked={snapshot.prefs.showHeatMap}
-                        label="Show heat map"
-                        onChange={(next) => taskManagerStore.updatePrefs({ showHeatMap: next })}
-                      />
-                    </MonitorRow>
-                    <MonitorRow
-                      title="Expand sub-processes by default"
-                      description="Automatically show child worker rows under grouped apps."
-                    >
-                      <MacOvalToggle
-                        checked={snapshot.prefs.alwaysShowSubProcesses}
-                        label="Expand sub-processes by default"
-                        onChange={(next) =>
-                          taskManagerStore.updatePrefs({ alwaysShowSubProcesses: next })
-                        }
-                      />
-                    </MonitorRow>
-                  </MonitorCard>
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-[13px] font-bold px-1">Data & Reset</h2>
-                  <MonitorCard>
-                    <MonitorRow
-                      title="App usage history"
-                      description={`${snapshot.processes.length} process groups · ${snapshot.services.length} services tracked`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          taskManagerStore.clearAppHistory();
-                          showAppToast("Cleared application usage history", {
-                            appName: "Activity Monitor",
-                          });
-                        }}
-                        className="h-[28px] px-3 rounded-full text-[12px] font-medium bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.11] dark:hover:bg-white/[0.18] border-0 cursor-pointer"
-                      >
-                        Clear History
-                      </button>
-                    </MonitorRow>
-                    <MonitorRow title="Restore default preferences">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          taskManagerStore.resetPrefs();
-                          showAppToast("Activity Monitor settings reset to defaults", {
-                            appName: "Activity Monitor",
-                          });
-                        }}
-                        className="h-[28px] px-3 rounded-full text-[12px] font-medium bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.11] dark:hover:bg-white/[0.18] border-0 cursor-pointer"
-                      >
-                        Reset
-                      </button>
-                    </MonitorRow>
-                  </MonitorCard>
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-[13px] font-bold px-1">About</h2>
-                  <MonitorCard>
-                    <button
-                      type="button"
-                      onClick={() => setAboutExpanded((v) => !v)}
-                      className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left border-0 bg-transparent cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.04]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Info className="w-4 h-4 opacity-70 shrink-0" />
+                    {/* Large Live Graph */}
+                    <div className="activity-monitor-card rounded-[14px] p-4 space-y-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
-                          <div className="text-[13px] font-medium">Activity Monitor</div>
-                          <div className="text-[11.5px] opacity-55">
-                            Sodium System Telemetry · Liquid Glass Edition
+                          <h2 className="text-[20px] font-semibold tracking-tight leading-tight">
+                            {activePerf.title}
+                          </h2>
+                          <p className="text-[12px] opacity-60">{activePerf.subtitle}</p>
+                        </div>
+                        <div className="text-[22px] font-semibold tabular-nums tracking-tight">
+                          {activePerf.primaryStat}
+                        </div>
+                      </div>
+                      <div className="h-[220px] rounded-[9px] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden bg-black/[0.025] dark:bg-black/25">
+                        <SparklineChart
+                          values={activePerf.values}
+                          stroke={activePerf.stroke}
+                          fill={activePerf.fill}
+                          height={220}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] opacity-55">
+                        <span>60 seconds ago</span>
+                        <span>Now</span>
+                      </div>
+                    </div>
+
+                    {/* Spec Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {activePerf.stats.map((st) => (
+                        <div
+                          key={st.label}
+                          className="activity-monitor-card rounded-[12px] px-3.5 py-3"
+                        >
+                          <div className="text-[11px] opacity-55">{st.label}</div>
+                          <div className="text-[15.5px] font-semibold tabular-nums mt-0.5 truncate">
+                            {st.value}
                           </div>
                         </div>
-                      </div>
-                      {aboutExpanded ? (
-                        <ChevronUp className="w-4 h-4 opacity-55 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 opacity-55 shrink-0" />
-                      )}
-                    </button>
-                    {aboutExpanded && (
-                      <button
-                        type="button"
-                        onClick={() => navigate?.("/system-settings")}
-                        className="w-full px-11 py-2.5 flex items-center justify-between text-[12.5px] border-0 bg-transparent cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.04]"
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* APP HISTORY (Searcher-style list view) */}
+                {section === "app-history" && (
+                  <div className="w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[1.5fr_100px_100px_100px_100px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
+                      <div>Name</div>
+                      <div className="text-right">CPU Time</div>
+                      <div className="text-right">Network</div>
+                      <div className="text-right">Tile</div>
+                      <div className="text-right">Storage</div>
+                    </div>
+                    <div className="flex-1 py-0.5">
+                      {filteredAppHistory.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.5fr_100px_100px_100px_100px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                            idx % 2 === 1 ? "bg-black/[0.025] dark:bg-white/[0.03]" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <StartMenuRouteIcon route={item.route} className="w-[15px] h-[15px]" />
+                            <span className="truncate font-normal">{item.name}</span>
+                          </div>
+                          <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                            {formatCpuTime(item.cpuSeconds)}
+                          </div>
+                          <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                            {item.networkMb.toFixed(1)} MB
+                          </div>
+                          <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                            {item.tileMb.toFixed(1)} MB
+                          </div>
+                          <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                            {item.storageMb.toFixed(1)} MB
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* STARTUP APPS (Searcher-style list view) */}
+                {section === "startup" && (
+                  <div className="w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[1.6fr_1.2fr_100px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
+                      <div>Name</div>
+                      <div>Publisher</div>
+                      <div>Status</div>
+                      <div className="text-right">Impact</div>
+                    </div>
+                    <div className="flex-1 py-0.5">
+                      {filteredStartupApps.map((item, idx) => {
+                        const active = selectedStartupId === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            role="row"
+                            aria-selected={active}
+                            onClick={() => setSelectedStartupId(item.id)}
+                            onDoubleClick={() => taskManagerStore.toggleStartupApp(item.id)}
+                            className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_1.2fr_100px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                              active
+                                ? "bg-[#007aff] text-white"
+                                : idx % 2 === 1
+                                  ? "bg-black/[0.025] dark:bg-white/[0.03]"
+                                  : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {item.route ? (
+                                <StartMenuRouteIcon
+                                  route={item.route}
+                                  className="w-[15px] h-[15px]"
+                                />
+                              ) : (
+                                <AppWindow className="w-3.5 h-3.5 opacity-75" />
+                              )}
+                              <span className="truncate font-normal">{item.name}</span>
+                            </div>
+                            <div
+                              className={`truncate text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {item.publisher}
+                            </div>
+                            <div>
+                              <button
+                                type="button"
+                                data-activity-plain-btn="true"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  taskManagerStore.toggleStartupApp(item.id);
+                                }}
+                                className={`px-2 py-[1px] rounded-full text-[11px] font-medium border-0 cursor-pointer ${
+                                  active
+                                    ? "bg-white/25 text-white"
+                                    : item.status === "Enabled"
+                                      ? "bg-[#34c759]/18 text-[#1e8e3e] dark:text-[#30d158]"
+                                      : "bg-black/[0.07] dark:bg-white/[0.12] opacity-70"
+                                }`}
+                              >
+                                {item.status}
+                              </button>
+                            </div>
+                            <div
+                              className={`text-right text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {item.impact}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* USERS (Searcher-style list view) */}
+                {section === "users" && (
+                  <div className="w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
+                      <div>User</div>
+                      <div>Status</div>
+                      <div className="text-right">CPU</div>
+                      <div className="text-right">Memory</div>
+                      <div className="text-right">Disk</div>
+                      <div className="text-right">Network</div>
+                    </div>
+                    <div className="flex-1 py-0.5">
+                      <div
+                        onClick={() => setUserExpanded((v) => !v)}
+                        className="h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 rounded-[5px] text-[12.5px] font-medium cursor-default hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
                       >
-                        <span>Open System Preferences</span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-60" />
-                      </button>
-                    )}
-                  </MonitorCard>
-                </div>
-              </div>
-            )}
+                        <div className="flex items-center gap-2 min-w-0">
+                          {userExpanded ? (
+                            <ChevronDown className="w-3 h-3 opacity-60 shrink-0" />
+                          ) : (
+                            <ChevronRight className="w-3 h-3 opacity-60 shrink-0" />
+                          )}
+                          {accountProfile.avatarUrl ? (
+                            <img
+                              src={accountProfile.avatarUrl}
+                              alt={accountProfile.displayName}
+                              className="w-4 h-4 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <Users className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                          )}
+                          <span className="truncate">{accountProfile.displayName}</span>
+                        </div>
+                        <div className="text-[11.5px] text-[#34c759] font-medium">Active</div>
+                        <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                          {snapshot.totals.cpuPercent}%
+                        </div>
+                        <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                          {(snapshot.totals.memoryUsedGb * 1024).toFixed(0)} MB
+                        </div>
+                        <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                          {snapshot.totals.diskPercent}%
+                        </div>
+                        <div className="text-right tabular-nums text-[12px] text-black/60 dark:text-white/60">
+                          {snapshot.totals.networkPercent}%
+                        </div>
+                      </div>
+                      {userExpanded &&
+                        appProcesses.map((proc, idx) => (
+                          <div
+                            key={`usr-${proc.id}`}
+                            className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.6fr_84px_76px_96px_80px_84px] items-center gap-2 rounded-[5px] text-[12px] ${
+                              idx % 2 === 0 ? "bg-black/[0.025] dark:bg-white/[0.03]" : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 pl-6 min-w-0">
+                              {proc.route && (
+                                <StartMenuRouteIcon
+                                  route={proc.route}
+                                  className="w-[15px] h-[15px]"
+                                />
+                              )}
+                              <span className="truncate">{proc.name}</span>
+                            </div>
+                            <div className="text-[11.5px] text-black/60 dark:text-white/60 capitalize">
+                              {proc.status}
+                            </div>
+                            <div className="text-right tabular-nums text-black/60 dark:text-white/60">
+                              {proc.cpu.toFixed(1)}%
+                            </div>
+                            <div className="text-right tabular-nums text-black/60 dark:text-white/60">
+                              {proc.memoryMb.toFixed(1)} MB
+                            </div>
+                            <div className="text-right tabular-nums text-black/60 dark:text-white/60">
+                              {proc.diskMbps.toFixed(1)} MB/s
+                            </div>
+                            <div className="text-right tabular-nums text-black/60 dark:text-white/60">
+                              {proc.networkMbps.toFixed(1)} Mbps
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* DETAILS (Searcher-style list view) */}
+                {section === "details" && (
+                  <div className="min-w-[680px] w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[1.4fr_72px_92px_112px_64px_96px_1.3fr] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
+                      <div>Name</div>
+                      <div className="text-right">PID</div>
+                      <div className="pl-2">Status</div>
+                      <div>User</div>
+                      <div className="text-right">CPU</div>
+                      <div className="text-right">Memory</div>
+                      <div className="pl-3">Description</div>
+                    </div>
+                    <div className="flex-1 py-0.5">
+                      {flatProcesses.map((proc, idx) => {
+                        const active = selectedProcessId === proc.id;
+                        return (
+                          <div
+                            key={`det-${proc.id}`}
+                            onClick={() => setSelectedProcessId(proc.id)}
+                            className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.4fr_72px_92px_112px_64px_96px_1.3fr] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                              active
+                                ? "bg-[#007aff] text-white"
+                                : idx % 2 === 1
+                                  ? "bg-black/[0.025] dark:bg-white/[0.03]"
+                                  : ""
+                            }`}
+                          >
+                            <div className="truncate font-normal">
+                              {proc.name.toLowerCase().replace(/\s+/g, "")}.app
+                            </div>
+                            <div
+                              className={`text-right tabular-nums text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {proc.pid}
+                            </div>
+                            <div
+                              className={`pl-2 capitalize text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {proc.status}
+                            </div>
+                            <div
+                              className={`truncate text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {accountProfile.displayName}
+                            </div>
+                            <div
+                              className={`text-right tabular-nums text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {proc.cpu.toFixed(1)}%
+                            </div>
+                            <div
+                              className={`text-right tabular-nums text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {Math.round(proc.memoryMb * 1024).toLocaleString()} K
+                            </div>
+                            <div
+                              className={`pl-3 truncate text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {proc.description}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* SERVICES (Searcher-style list view) */}
+                {section === "services" && (
+                  <div className="min-w-[610px] w-full flex-1 flex flex-col pb-2">
+                    <div className="h-[26px] px-4 grid grid-cols-[1.2fr_72px_1.8fr_92px_110px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 activity-list-header z-10">
+                      <div>Name</div>
+                      <div className="text-right">PID</div>
+                      <div className="pl-3">Description</div>
+                      <div>Status</div>
+                      <div>Group</div>
+                    </div>
+                    <div className="flex-1 py-0.5">
+                      {filteredServices.map((svc, idx) => {
+                        const active = selectedServiceName === svc.name;
+                        return (
+                          <div
+                            key={svc.name}
+                            role="row"
+                            aria-selected={active}
+                            onClick={() => setSelectedServiceName(svc.name)}
+                            className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[1.2fr_72px_1.8fr_92px_110px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                              active
+                                ? "bg-[#007aff] text-white"
+                                : idx % 2 === 1
+                                  ? "bg-black/[0.025] dark:bg-white/[0.03]"
+                                  : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0 font-normal">
+                              <Server className="w-3.5 h-3.5 opacity-65 shrink-0" />
+                              <span className="truncate">{svc.name}</span>
+                            </div>
+                            <div
+                              className={`text-right tabular-nums text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {svc.pid ?? "—"}
+                            </div>
+                            <div
+                              className={`pl-3 truncate text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {svc.description}
+                            </div>
+                            <div>
+                              <span
+                                className={`px-2 py-[1px] rounded-full text-[11px] font-medium ${
+                                  active
+                                    ? "bg-white/25 text-white"
+                                    : svc.status === "Running"
+                                      ? "bg-[#34c759]/18 text-[#1e8e3e] dark:text-[#30d158]"
+                                      : "bg-black/[0.07] dark:bg-white/[0.12] opacity-65"
+                                }`}
+                              >
+                                {svc.status}
+                              </span>
+                            </div>
+                            <div
+                              className={`truncate text-[12px] ${
+                                active ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {svc.group}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* SETTINGS (System Preferences-style cards + oval toggles) */}
+                {section === "settings" && (
+                  <div className="px-6 py-4 max-w-[680px] w-full mx-auto space-y-5">
+                    <div className="space-y-2">
+                      <h2 className="text-[13px] font-bold px-1">Update Frequency</h2>
+                      <MonitorCard>
+                        <MonitorRow
+                          title="Real-time update speed"
+                          description="Controls how often telemetry graphs and rows refresh."
+                        >
+                          <div className="inline-flex p-0.5 rounded-full bg-black/[0.07] dark:bg-white/[0.1]">
+                            {SPEED_OPTIONS.map((opt) => {
+                              const active = snapshot.prefs.updateSpeed === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() =>
+                                    taskManagerStore.updatePrefs({ updateSpeed: opt.value })
+                                  }
+                                  className={`px-2.5 h-[26px] rounded-full text-[11.5px] font-medium border-0 cursor-pointer transition-colors ${
+                                    active
+                                      ? "bg-white dark:bg-white/25 text-[#111827] dark:text-white shadow-sm"
+                                      : "bg-transparent opacity-70 hover:opacity-100"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </MonitorRow>
+                      </MonitorCard>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h2 className="text-[13px] font-bold px-1">Display Options</h2>
+                      <MonitorCard>
+                        <MonitorRow
+                          title="Default start page"
+                          description="Section opened automatically when Activity Monitor launches."
+                        >
+                          <select
+                            aria-label="Default start page"
+                            value={snapshot.prefs.defaultSection}
+                            onChange={(e) =>
+                              taskManagerStore.updatePrefs({
+                                defaultSection: e.target.value as Exclude<
+                                  TaskManagerSection,
+                                  "settings"
+                                >,
+                              })
+                            }
+                            className="h-[28px] px-2.5 rounded-[7px] text-[12px] bg-black/[0.06] dark:bg-white/[0.12] border border-black/[0.08] dark:border-white/[0.14] outline-none cursor-pointer"
+                          >
+                            <option value="processes">Processes</option>
+                            <option value="performance">Performance</option>
+                            <option value="app-history">App History</option>
+                            <option value="startup">Startup Apps</option>
+                            <option value="users">Users</option>
+                            <option value="details">Details</option>
+                            <option value="services">Services</option>
+                          </select>
+                        </MonitorRow>
+                        <MonitorRow
+                          title="Show heat map"
+                          description="Tint CPU, Memory, Disk, and Network cells by usage intensity."
+                        >
+                          <MacOvalToggle
+                            checked={snapshot.prefs.showHeatMap}
+                            label="Show heat map"
+                            onChange={(next) => taskManagerStore.updatePrefs({ showHeatMap: next })}
+                          />
+                        </MonitorRow>
+                        <MonitorRow
+                          title="Expand sub-processes by default"
+                          description="Automatically show child worker rows under grouped apps."
+                        >
+                          <MacOvalToggle
+                            checked={snapshot.prefs.alwaysShowSubProcesses}
+                            label="Expand sub-processes by default"
+                            onChange={(next) =>
+                              taskManagerStore.updatePrefs({ alwaysShowSubProcesses: next })
+                            }
+                          />
+                        </MonitorRow>
+                      </MonitorCard>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h2 className="text-[13px] font-bold px-1">Data & Reset</h2>
+                      <MonitorCard>
+                        <MonitorRow
+                          title="App usage history"
+                          description={`${snapshot.processes.length} process groups · ${snapshot.services.length} services tracked`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              taskManagerStore.clearAppHistory();
+                              showAppToast("Cleared application usage history", {
+                                appName: "Activity Monitor",
+                              });
+                            }}
+                            className="h-[28px] px-3 rounded-full text-[12px] font-medium bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.11] dark:hover:bg-white/[0.18] border-0 cursor-pointer"
+                          >
+                            Clear History
+                          </button>
+                        </MonitorRow>
+                        <MonitorRow title="Restore default preferences">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              taskManagerStore.resetPrefs();
+                              showAppToast("Activity Monitor settings reset to defaults", {
+                                appName: "Activity Monitor",
+                              });
+                            }}
+                            className="h-[28px] px-3 rounded-full text-[12px] font-medium bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.11] dark:hover:bg-white/[0.18] border-0 cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </MonitorRow>
+                      </MonitorCard>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h2 className="text-[13px] font-bold px-1">About</h2>
+                      <MonitorCard>
+                        <button
+                          type="button"
+                          onClick={() => setAboutExpanded((v) => !v)}
+                          className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left border-0 bg-transparent cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.04]"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Info className="w-4 h-4 opacity-70 shrink-0" />
+                            <div>
+                              <div className="text-[13px] font-medium">Activity Monitor</div>
+                              <div className="text-[11.5px] opacity-55">
+                                Sodium System Telemetry · Liquid Glass Edition
+                              </div>
+                            </div>
+                          </div>
+                          {aboutExpanded ? (
+                            <ChevronUp className="w-4 h-4 opacity-55 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 opacity-55 shrink-0" />
+                          )}
+                        </button>
+                        {aboutExpanded && (
+                          <button
+                            type="button"
+                            onClick={() => navigate?.("/system-settings")}
+                            className="w-full px-11 py-2.5 flex items-center justify-between text-[12.5px] border-0 bg-transparent cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.04]"
+                          >
+                            <span>Open System Preferences</span>
+                            <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                          </button>
+                        )}
+                      </MonitorCard>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
 

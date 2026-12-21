@@ -21,9 +21,9 @@ import {
   Images,
   Info,
   LayoutGrid,
-  Menu,
   Monitor,
   MoreHorizontal,
+  PanelLeft,
   Pencil,
   Play,
   Plus,
@@ -35,16 +35,10 @@ import {
   X,
 } from "@/sparkle/components/FluentRegularIcons";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
-import {
-  getWindowFrameSurfaceStyle,
-  getWindowMainContentSurfaceStyle,
-  getWindowOverlaySidebarSurfaceStyle,
-  getWindowSidebarSurfaceStyle,
-  getWindowStandaloneSidebarSurfaceStyle,
-} from "../components/WindowAppSidebar";
 import { FluentSearchIcon, FluentSettingsIcon } from "../components/FluentIcons";
 import { Fluent3DPhotosIcon } from "../components/Fluent3DIcons";
 import { WinUISelect } from "../components/WinUISelect";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import {
   getContextMenuMotionProps,
   flyoutPanelClassName,
@@ -123,158 +117,13 @@ const PhotosCloudBurstIcon: React.FC<{ className?: string }> = ({ className = "w
   </svg>
 );
 
-interface PhotosMorphingIndicatorProps {
-  containerRef: React.RefObject<HTMLDivElement | null>;
-  dependencyKey: string;
-  reduceMotion?: boolean;
-}
-
-const PhotosMorphingVerticalIndicator: React.FC<PhotosMorphingIndicatorProps> = ({
-  containerRef,
-  dependencyKey,
-  reduceMotion = false,
-}) => {
-  const [bounds, setBounds] = useState<{
-    top: number;
-    left: number;
-    height: number;
-    visible: boolean;
-  }>({ top: 0, left: 8, height: 32, visible: false });
-
-  const prevTopRef = useRef<number | null>(null);
-  const [stretchKey, setStretchKey] = useState(0);
-
-  useEffect(() => {
-    let isCancelled = false;
-    let observer: ResizeObserver | null = null;
-    let mutationObserver: MutationObserver | null = null;
-    let rafId: number | null = null;
-    let timer1: ReturnType<typeof setTimeout> | null = null;
-    let timer2: ReturnType<typeof setTimeout> | null = null;
-
-    const measure = () => {
-      if (isCancelled) return;
-      const container = containerRef.current;
-      if (!container) return;
-
-      const activeEl = container.querySelector('[data-nav-active="true"]') as HTMLElement | null;
-      if (!activeEl) {
-        setBounds((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-        return;
-      }
-
-      const containerRect = container.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-      const top = Math.round(activeRect.top - containerRect.top + container.scrollTop);
-      const left = Math.round(activeRect.left - containerRect.left);
-      const height = Math.round(activeRect.height);
-
-      if (height > 0) {
-        setBounds({ top, left, height, visible: true });
-      }
-    };
-
-    measure();
-    rafId = requestAnimationFrame(measure);
-    timer1 = setTimeout(measure, 40);
-    timer2 = setTimeout(measure, 160);
-
-    const container = containerRef.current;
-    if (container) {
-      observer = new ResizeObserver(() => measure());
-      observer.observe(container);
-
-      mutationObserver = new MutationObserver(() => measure());
-      mutationObserver.observe(container, {
-        attributes: true,
-        attributeFilter: ["data-nav-active"],
-        subtree: true,
-      });
-
-      container.addEventListener("scroll", measure, { capture: true, passive: true });
-    }
-
-    return () => {
-      isCancelled = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (timer1) clearTimeout(timer1);
-      if (timer2) clearTimeout(timer2);
-      if (observer) observer.disconnect();
-      if (mutationObserver) mutationObserver.disconnect();
-      if (container) container.removeEventListener("scroll", measure, true);
-    };
-  }, [dependencyKey, containerRef]);
-
-  const INDICATOR_HEIGHT = 14;
-  const centeredTop = bounds.top + Math.round((bounds.height - INDICATOR_HEIGHT) / 2);
-
-  useEffect(() => {
-    if (bounds.visible) {
-      if (
-        !reduceMotion &&
-        prevTopRef.current !== null &&
-        Math.abs(prevTopRef.current - centeredTop) > 2
-      ) {
-        setStretchKey((k) => k + 1);
-      }
-      prevTopRef.current = centeredTop;
-    } else {
-      prevTopRef.current = null;
-    }
-  }, [centeredTop, bounds.visible, reduceMotion]);
-
-  if (!bounds.visible) return null;
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="absolute w-[3px] h-[14px] z-30 pointer-events-none rounded-full"
-      initial={false}
-      animate={{
-        top: centeredTop,
-        left: bounds.left,
-        opacity: bounds.visible ? 1 : 0,
-      }}
-      transition={
-        reduceMotion
-          ? { duration: 0 }
-          : {
-              top: { duration: 0.38, ease: [0.4, 0.0, 0.2, 1] },
-              left: { duration: 0.38, ease: [0.4, 0.0, 0.2, 1] },
-              opacity: { duration: 0.15 },
-            }
-      }
-    >
-      <motion.div
-        key={`photos-sidebar-pill-${stretchKey}`}
-        className="w-full h-full bg-[#0067b8] dark:bg-[#4cc2ff] rounded-full origin-center"
-        initial={{ scaleY: 1 }}
-        animate={{
-          scaleY: !reduceMotion && stretchKey > 0 ? [1, 2.2, 1] : 1,
-        }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { duration: 0.38, times: [0, 0.5, 1], ease: [0.4, 0.0, 0.2, 1] }
-        }
-      />
-    </motion.div>
-  );
-};
-
 export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) => {
   const { settings } = useSettings();
   const animateControls = !settings.reduceAllMotion && settings.animateControls !== false;
   const animateContextualMenus =
     !settings.reduceAllMotion && settings.animateContextualMenus !== false;
   const menuMotionProps = getContextMenuMotionProps(animateContextualMenus);
-  const {
-    isInsideWindowFrame,
-    isCompactWindow: frameCompactWindow,
-    isWindowSidebarCollapsed: frameSidebarCollapsed,
-    isWindowSidebarDrawerOpen: frameDrawerOpen,
-    onCloseWindowSidebarDrawer: frameCloseDrawer,
-  } = useContext(WindowTitleBarPortalContext);
+  const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
 
   const [prefs, setPrefs] = useState<PhotosPreferences>(() => loadPhotosPreferences());
   const isDark =
@@ -283,7 +132,6 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
       : prefs.themeOverride === "light"
         ? false
         : settings.theme !== "light";
-  const effectiveTheme = isDark ? "dark" : "light";
 
   const palette = useMemo(
     () =>
@@ -320,15 +168,32 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
   const [isIcloudExpanded, setIsIcloudExpanded] = useState(true);
   const [isFoldersExpanded, setIsFoldersExpanded] = useState(true);
   const [isStorageExpanded, setIsStorageExpanded] = useState(true);
 
-  const desktopNavRef = useRef<HTMLDivElement>(null);
-  const drawerNavRef = useRef<HTMLDivElement>(null);
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const { innerRef: sidebarBounceRef } = useRubberBandBounce(sidebarScrollRef, {
+    disabled: settings.reduceAllMotion,
+  });
+
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const [navSection, setNavSection] = useState<NavSection>({ kind: "all" });
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -967,17 +832,9 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
     </div>
   );
 
-  const effectiveIsCompact = isInsideWindowFrame ? Boolean(frameCompactWindow) : false;
-  const effectiveIsCollapsed = isInsideWindowFrame
-    ? Boolean(frameSidebarCollapsed)
-    : isSidebarCollapsed;
-  const effectiveIsDrawerOpen = isInsideWindowFrame ? Boolean(frameDrawerOpen) : isMobileDrawerOpen;
-
   const closeSidebarDrawer = () => {
-    if (isInsideWindowFrame) {
-      frameCloseDrawer?.();
-    } else {
-      setIsMobileDrawerOpen(false);
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
     }
   };
 
@@ -987,30 +844,12 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
     closeSidebarDrawer();
   };
 
-  const showNavTooltip = (label: string, e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setTooltip({
-      label,
-      top: rect.top + rect.height / 2,
-      left: rect.right + 10,
-    });
-  };
-
-  const embeddedSurfaceStyle = isInsideWindowFrame
-    ? getWindowSidebarSurfaceStyle(effectiveTheme)
-    : getWindowStandaloneSidebarSurfaceStyle(effectiveTheme);
-
-  const mainContentSurfaceStyle = getWindowMainContentSurfaceStyle(effectiveTheme);
-
-  const overlaySurfaceStyle = getWindowOverlaySidebarSurfaceStyle(effectiveTheme);
-
   const navSectionKey =
     navSection.kind === "album"
       ? `album:${navSection.albumId}`
       : navSection.kind === "folder"
         ? `folder:${navSection.folderId}`
         : navSection.kind;
-  const indicatorDependencyKey = `${navSectionKey}|${effectiveIsCollapsed}|${isIcloudExpanded}|${isFoldersExpanded}|${isSettingsOpen}|${effectiveIsDrawerOpen}|${albums.length}|${folders.length}`;
 
   // Memories curated groups
   const memoryGroups = useMemo(() => {
@@ -1059,123 +898,176 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
     return [];
   }, [navSection.kind, albums]);
 
-  const renderSidebarBody = (
-    collapsed: boolean,
-    navContainerRef: React.RefObject<HTMLDivElement | null>,
-  ) => (
-    <div ref={navContainerRef} className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2 pb-2 space-y-1">
-        {/* All Photos */}
-        <button
-          type="button"
-          data-nav-active={!isSettingsOpen && navSection.kind === "all" ? "true" : undefined}
-          onClick={() => selectNavSection({ kind: "all" })}
-          onMouseEnter={collapsed ? (e) => showNavTooltip("All Photos", e) : undefined}
-          onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-          aria-label="All Photos"
-          aria-current={!isSettingsOpen && navSection.kind === "all" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-            !isSettingsOpen && navSection.kind === "all"
-              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
-              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
+  const macSidebarItemClass = (active: boolean, indent = "px-2.5") =>
+    `relative w-full h-[32px] flex items-center gap-2.5 ${indent} rounded-[9px] text-[13px] text-left transition-colors cursor-pointer border-none ${
+      active
+        ? isDark
+          ? "bg-white/[0.15] text-white font-semibold"
+          : "bg-black/[0.085] text-[#1d1d1f] font-semibold"
+        : isDark
+          ? "text-white/80 hover:bg-white/[0.07] hover:text-white font-normal"
+          : "text-[#1d1d1f]/80 hover:bg-black/[0.045] hover:text-[#1d1d1f] font-normal"
+    }`;
+
+  const renderSidebarBody = () => (
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      {/* Sidebar Search Capsule (matching System Preferences, Notes & Searcher) */}
+      <div className="px-2.5 pb-2.5 shrink-0">
+        <div
+          className={`menubar-search-capsule relative h-8 rounded-full flex items-center gap-2 px-3 ${
+            isDark
+              ? "bg-white/[0.1] border border-white/[0.12] text-white"
+              : "bg-white/75 border border-black/[0.08] text-[#1d1d1f]"
           }`}
         >
-          <Images className="w-4 h-4 shrink-0" />
-          {!collapsed && <span className="truncate">All Photos</span>}
-        </button>
-
-        {/* OneDrive - Personal + Memories */}
-        {!collapsed && (
-          <div className="pt-2 pb-0.5 px-3 flex items-center gap-2.5 text-[12px] font-semibold text-black/55 dark:text-white/55">
-            <Cloud className="w-3.5 h-3.5 text-[#0078d4] dark:text-[#38bdf8] shrink-0" />
-            <span className="truncate">OneDrive - Personal</span>
-          </div>
-        )}
-
-        <button
-          type="button"
-          data-nav-active={!isSettingsOpen && navSection.kind === "memories" ? "true" : undefined}
-          onClick={() => selectNavSection({ kind: "memories" })}
-          onMouseEnter={collapsed ? (e) => showNavTooltip("Memories", e) : undefined}
-          onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-          aria-label="Memories"
-          aria-current={!isSettingsOpen && navSection.kind === "memories" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-2.5 pl-6 pr-2.5"
-          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-            !isSettingsOpen && navSection.kind === "memories"
-              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
-              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
-          }`}
-        >
-          <Sparkles className="w-4 h-4 shrink-0" />
-          {!collapsed && <span className="truncate">Memories</span>}
-        </button>
-
-        {/* iCloud / Albums Group */}
-        {!collapsed ? (
-          <div className="pt-1 space-y-0.5">
+          <FluentSearchIcon
+            className={`w-[14px] h-[14px] shrink-0 pointer-events-none ${
+              isDark ? "text-white/70" : "text-[#1d1d1f]/65"
+            }`}
+          />
+          <input
+            type="text"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder="Search photos"
+            aria-label="Search photos and videos"
+            className="w-full !bg-transparent text-[12.5px] placeholder:text-neutral-500 dark:placeholder:text-neutral-400 !outline-none !border-none !shadow-none"
+          />
+          {localSearch && (
             <button
               type="button"
-              onClick={() => setIsIcloudExpanded((v) => !v)}
-              className="w-full h-[32px] px-3 rounded-[6px] flex items-center justify-between text-[13px] text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white cursor-pointer border-none"
+              data-photos-plain-btn="true"
+              onClick={() => setLocalSearch("")}
+              className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent shrink-0"
+              aria-label="Clear search"
             >
-              <span className="flex items-center gap-3 truncate">
-                <PhotosCloudBurstIcon className="w-4 h-4 shrink-0" />
-                <span className="truncate">iCloud Photos</span>
-              </span>
-              {isIcloudExpanded ? (
-                <ChevronUp className="w-3.5 h-3.5 opacity-60 shrink-0" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
-              )}
+              <X className="w-3 h-3" />
             </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Grouped Navigation */}
+      <div
+        ref={sidebarScrollRef}
+        className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 pb-2"
+      >
+        <div ref={sidebarBounceRef} className="space-y-4">
+          {/* Library Group */}
+          <div className="space-y-0.5">
+            <div
+              className={`px-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase ${
+                isDark ? "text-white/40" : "text-black/40"
+              }`}
+            >
+              Library
+            </div>
+            <button
+              type="button"
+              data-photos-sidebar-item="true"
+              onClick={() => selectNavSection({ kind: "all" })}
+              aria-current={!isSettingsOpen && navSection.kind === "all" ? "page" : undefined}
+              className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "all")}
+            >
+              <Images className="w-4 h-4 shrink-0 stroke-[1.75]" />
+              <span className="truncate flex-1">All Photos</span>
+            </button>
+            <button
+              type="button"
+              data-photos-sidebar-item="true"
+              onClick={() => selectNavSection({ kind: "memories" })}
+              aria-current={!isSettingsOpen && navSection.kind === "memories" ? "page" : undefined}
+              className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "memories")}
+            >
+              <Sparkles className="w-4 h-4 shrink-0 stroke-[1.75]" />
+              <span className="truncate flex-1">Memories</span>
+            </button>
+            <button
+              type="button"
+              data-photos-sidebar-item="true"
+              onClick={() => selectNavSection({ kind: "favorites" })}
+              aria-current={!isSettingsOpen && navSection.kind === "favorites" ? "page" : undefined}
+              className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "favorites")}
+            >
+              <Heart
+                className={`w-4 h-4 shrink-0 stroke-[1.75] ${
+                  navSection.kind === "favorites" ? "fill-rose-500 text-rose-500" : ""
+                }`}
+              />
+              <span className="truncate flex-1">Favorites</span>
+            </button>
+          </div>
+
+          {/* Albums Group */}
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between px-2.5 pb-1">
+              <button
+                type="button"
+                data-photos-plain-btn="true"
+                onClick={() => setIsIcloudExpanded((v) => !v)}
+                className={`flex items-center gap-1 text-[11px] font-semibold tracking-wide uppercase cursor-pointer border-none bg-transparent ${
+                  isDark ? "text-white/40 hover:text-white/70" : "text-black/40 hover:text-black/70"
+                }`}
+              >
+                <span>Albums</span>
+                {isIcloudExpanded ? (
+                  <ChevronUp className="w-3 h-3 opacity-75 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-3 h-3 opacity-75 shrink-0" />
+                )}
+              </button>
+              <button
+                type="button"
+                data-photos-plain-btn="true"
+                title="Create album"
+                aria-label="Create album"
+                onClick={() =>
+                  setPromptConfig({
+                    title: "New album",
+                    subtitle: "Group photos and videos into a custom album.",
+                    placeholder: "Album name...",
+                    confirmLabel: "Create",
+                    onConfirm: async (name) => {
+                      const album = await photosDB.createAlbum(name, false);
+                      setPromptConfig(null);
+                      selectNavSection({ kind: "album", albumId: album.id });
+                    },
+                  })
+                }
+                className={`w-5 h-5 rounded-full flex items-center justify-center cursor-pointer border-none bg-transparent transition-colors ${
+                  isDark
+                    ? "text-white/50 hover:text-white hover:bg-white/10"
+                    : "text-black/50 hover:text-black hover:bg-black/[0.06]"
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
             {isIcloudExpanded && (
               <div className="space-y-0.5">
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    data-nav-active={
-                      !isSettingsOpen && navSection.kind === "my-albums" ? "true" : undefined
-                    }
-                    onClick={() => selectNavSection({ kind: "my-albums" })}
-                    className={`sidebar-nav-item relative flex-1 h-[32px] pl-7 pr-2 rounded-[6px] flex items-center justify-between text-[12.5px] transition-colors cursor-pointer border-none ${
-                      !isSettingsOpen && navSection.kind === "my-albums"
-                        ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-                        : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 truncate">
-                      <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">My Albums</span>
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                  </button>
-                  <button
-                    type="button"
-                    title="Create album"
-                    onClick={() =>
-                      setPromptConfig({
-                        title: "New album",
-                        subtitle: "Group photos and videos into a custom album.",
-                        placeholder: "Album name...",
-                        confirmLabel: "Create",
-                        onConfirm: async (name) => {
-                          const album = await photosDB.createAlbum(name, false);
-                          setPromptConfig(null);
-                          selectNavSection({ kind: "album", albumId: album.id });
-                        },
-                      })
-                    }
-                    className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] opacity-70 hover:opacity-100 cursor-pointer border-none"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
+                <button
+                  type="button"
+                  data-photos-sidebar-item="true"
+                  onClick={() => selectNavSection({ kind: "my-albums" })}
+                  className={macSidebarItemClass(
+                    !isSettingsOpen && navSection.kind === "my-albums",
+                  )}
+                >
+                  <ImageIcon className="w-4 h-4 shrink-0 stroke-[1.75]" />
+                  <span className="truncate flex-1">My Albums</span>
+                </button>
+                <button
+                  type="button"
+                  data-photos-sidebar-item="true"
+                  onClick={() => selectNavSection({ kind: "shared-albums" })}
+                  className={macSidebarItemClass(
+                    !isSettingsOpen && navSection.kind === "shared-albums",
+                  )}
+                >
+                  <Users className="w-4 h-4 shrink-0 stroke-[1.75]" />
+                  <span className="truncate flex-1">Shared Albums</span>
+                </button>
                 {albums
                   .filter((a) => !a.isShared)
                   .map((album) => {
@@ -1187,115 +1079,42 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                       <button
                         key={album.id}
                         type="button"
-                        data-nav-active={isActive ? "true" : undefined}
+                        data-photos-sidebar-item="true"
                         onClick={() => selectNavSection({ kind: "album", albumId: album.id })}
-                        className={`sidebar-nav-item relative w-full h-[30px] pl-11 pr-2.5 rounded-[6px] flex items-center justify-between text-[12px] transition-colors cursor-pointer border-none ${
-                          isActive
-                            ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-                            : "text-black/75 dark:text-[#b5b5b5] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-                        }`}
+                        className={macSidebarItemClass(isActive, "pl-8 pr-2.5")}
                       >
-                        <span className="truncate">{album.name}</span>
+                        <PhotosCloudBurstIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate flex-1 text-[12.5px]">{album.name}</span>
                       </button>
                     );
                   })}
-
-                <button
-                  type="button"
-                  data-nav-active={
-                    !isSettingsOpen && navSection.kind === "shared-albums" ? "true" : undefined
-                  }
-                  onClick={() => selectNavSection({ kind: "shared-albums" })}
-                  className={`sidebar-nav-item relative w-full h-[32px] pl-7 pr-2.5 rounded-[6px] flex items-center justify-between text-[12.5px] transition-colors cursor-pointer border-none ${
-                    !isSettingsOpen && navSection.kind === "shared-albums"
-                      ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-                      : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Shared Albums</span>
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                </button>
               </div>
             )}
           </div>
-        ) : (
-          <button
-            type="button"
-            data-nav-active={
-              !isSettingsOpen &&
-              (navSection.kind === "my-albums" ||
-                navSection.kind === "shared-albums" ||
-                navSection.kind === "album")
-                ? "true"
-                : undefined
-            }
-            onClick={() => selectNavSection({ kind: "my-albums" })}
-            onMouseEnter={(e) => showNavTooltip("Albums", e)}
-            onMouseLeave={() => setTooltip(null)}
-            aria-label="Albums"
-            className={`sidebar-nav-item relative w-full h-[32px] flex items-center justify-center rounded-[6px] cursor-pointer border-none ${
-              !isSettingsOpen &&
-              (navSection.kind === "my-albums" ||
-                navSection.kind === "shared-albums" ||
-                navSection.kind === "album")
-                ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
-                : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05]"
-            }`}
-          >
-            <PhotosCloudBurstIcon className="w-4 h-4 shrink-0" />
-          </button>
-        )}
 
-        {/* Favorites */}
-        <button
-          type="button"
-          data-nav-active={!isSettingsOpen && navSection.kind === "favorites" ? "true" : undefined}
-          onClick={() => selectNavSection({ kind: "favorites" })}
-          onMouseEnter={collapsed ? (e) => showNavTooltip("Favorites", e) : undefined}
-          onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-          aria-label="Favorites"
-          aria-current={!isSettingsOpen && navSection.kind === "favorites" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[32px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-3 px-3"
-          } rounded-[6px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-            !isSettingsOpen && navSection.kind === "favorites"
-              ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-              : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white font-normal"
-          }`}
-        >
-          <Heart
-            className={`w-4 h-4 shrink-0 ${
-              navSection.kind === "favorites" ? "fill-rose-500 text-rose-500" : "opacity-85"
-            }`}
-          />
-          {!collapsed && <span className="truncate">Favorites</span>}
-        </button>
-
-        {/* Folders Section */}
-        {!collapsed ? (
-          <div className="pt-1 space-y-0.5">
-            <div className="flex items-center">
+          {/* Folders Group */}
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between px-2.5 pb-1">
               <button
                 type="button"
+                data-photos-plain-btn="true"
                 onClick={() => setIsFoldersExpanded((v) => !v)}
-                className="flex-1 h-[32px] px-3 rounded-[6px] flex items-center justify-between text-[13px] text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white cursor-pointer border-none"
+                className={`flex items-center gap-1 text-[11px] font-semibold tracking-wide uppercase cursor-pointer border-none bg-transparent ${
+                  isDark ? "text-white/40 hover:text-white/70" : "text-black/40 hover:text-black/70"
+                }`}
               >
-                <span className="flex items-center gap-3 truncate">
-                  <Folder className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Folders</span>
-                </span>
+                <span>Folders</span>
                 {isFoldersExpanded ? (
-                  <ChevronUp className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <ChevronUp className="w-3 h-3 opacity-75 shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <ChevronDown className="w-3 h-3 opacity-75 shrink-0" />
                 )}
               </button>
               <button
                 type="button"
+                data-photos-plain-btn="true"
                 title="New folder"
+                aria-label="New folder"
                 onClick={() =>
                   setPromptConfig({
                     title: "New folder",
@@ -1309,7 +1128,11 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                     },
                   })
                 }
-                className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] opacity-70 hover:opacity-100 cursor-pointer border-none"
+                className={`w-5 h-5 rounded-full flex items-center justify-center cursor-pointer border-none bg-transparent transition-colors ${
+                  isDark
+                    ? "text-white/50 hover:text-white hover:bg-white/10"
+                    : "text-black/50 hover:text-black hover:bg-black/[0.06]"
+                }`}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -1326,112 +1149,84 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                     <button
                       key={folder.id}
                       type="button"
-                      data-nav-active={isActive ? "true" : undefined}
+                      data-photos-sidebar-item="true"
                       onClick={() => selectNavSection({ kind: "folder", folderId: folder.id })}
-                      className={`sidebar-nav-item relative w-full h-[32px] pl-6 pr-2.5 rounded-[6px] flex items-center justify-between text-[12.5px] transition-colors cursor-pointer border-none ${
-                        isActive
-                          ? "bg-black/5 dark:bg-white/[0.08] font-medium text-black dark:text-white shadow-xs"
-                          : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-                      }`}
+                      className={macSidebarItemClass(isActive)}
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        {renderFolderIcon(folder.iconType)}
-                        <span className="truncate">{folder.name}</span>
-                      </span>
-                      <ChevronDown className="w-3.5 h-3.5 opacity-45 shrink-0" />
+                      {renderFolderIcon(folder.iconType)}
+                      <span className="truncate flex-1">{folder.name}</span>
                     </button>
                   );
                 })}
               </div>
             )}
           </div>
-        ) : (
-          <button
-            type="button"
-            data-nav-active={!isSettingsOpen && navSection.kind === "folder" ? "true" : undefined}
-            onClick={() => {
-              const first = folders[0];
-              if (first) selectNavSection({ kind: "folder", folderId: first.id });
-            }}
-            onMouseEnter={(e) => showNavTooltip("Folders", e)}
-            onMouseLeave={() => setTooltip(null)}
-            aria-label="Folders"
-            className={`sidebar-nav-item relative w-full h-[32px] flex items-center justify-center rounded-[6px] cursor-pointer border-none ${
-              !isSettingsOpen && navSection.kind === "folder"
-                ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
-                : "text-black/80 dark:text-[#cccccc] hover:bg-black/5 dark:hover:bg-white/[0.05]"
-            }`}
-          >
-            <Folder className="w-4 h-4 shrink-0" />
-          </button>
-        )}
+        </div>
       </div>
 
-      {/* Bottom OneDrive Storage Widget + Settings Footer matching Feedback Hub */}
-      <div className="shrink-0">
-        {!collapsed && (
-          <div className="px-3 py-2.5 border-t border-black/[0.06] dark:border-white/[0.07]">
-            <button
-              type="button"
-              onClick={() => setIsStorageExpanded((s) => !s)}
-              className="w-full flex items-center justify-between text-[12px] font-medium hover:opacity-85 cursor-pointer border-none bg-transparent"
-            >
-              <span className="flex items-center gap-2 truncate">
-                <Cloud className="w-3.5 h-3.5 text-[#0078d4] dark:text-[#4cc2ff] shrink-0" />
-                <span className="truncate">OneDrive - Personal</span>
-              </span>
-              {isStorageExpanded ? (
-                <ChevronDown className="w-3.5 h-3.5 opacity-65 shrink-0" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5 opacity-65 shrink-0" />
-              )}
-            </button>
-
-            {isStorageExpanded && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSettingsOpen(true);
-                  closeSidebarDrawer();
-                }}
-                className="w-full mt-2 text-left space-y-1.5 group cursor-pointer border-none bg-transparent"
-              >
-                <div className="h-[3px] w-full rounded-full bg-black/15 dark:bg-white/20 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#0067b8] dark:bg-[#4cc2ff] transition-all"
-                    style={{ width: `${Math.max(4, storageStats.percent)}%` }}
-                  />
-                </div>
-                <div className="text-[11px] text-neutral-600 dark:text-neutral-300 tabular-nums underline-offset-2 group-hover:underline">
-                  {formatStorageBytes(storageStats.totalBytes)} used of 5 GB (
-                  {storageStats.percent.toFixed(1)}%)
-                </div>
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="p-2 border-t border-black/[0.06] dark:border-white/[0.07]">
+      {/* Bottom Cloud Storage Widget + Options Footer */}
+      <div
+        className={`shrink-0 border-t ${isDark ? "border-white/[0.08]" : "border-black/[0.06]"}`}
+      >
+        <div className="px-3 py-2.5">
           <button
             type="button"
-            data-nav-active={isSettingsOpen ? "true" : undefined}
+            data-photos-plain-btn="true"
+            onClick={() => setIsStorageExpanded((s) => !s)}
+            className="w-full flex items-center justify-between text-[12px] font-medium hover:opacity-85 cursor-pointer border-none bg-transparent"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Cloud className="w-3.5 h-3.5 text-[#007aff] dark:text-[#4cc2ff] shrink-0" />
+              <span className="truncate">OneDrive - Personal</span>
+            </span>
+            {isStorageExpanded ? (
+              <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+            )}
+          </button>
+
+          {isStorageExpanded && (
+            <button
+              type="button"
+              data-photos-plain-btn="true"
+              onClick={() => {
+                setIsSettingsOpen(true);
+                closeSidebarDrawer();
+              }}
+              className="w-full mt-2 text-left space-y-1.5 group cursor-pointer border-none bg-transparent"
+            >
+              <div className="h-[3px] w-full rounded-full bg-black/15 dark:bg-white/20 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#007aff] dark:bg-[#4cc2ff] transition-all"
+                  style={{ width: `${Math.max(4, storageStats.percent)}%` }}
+                />
+              </div>
+              <div className="text-[11px] text-neutral-600 dark:text-neutral-300 tabular-nums underline-offset-2 group-hover:underline">
+                {formatStorageBytes(storageStats.totalBytes)} used of 5 GB (
+                {storageStats.percent.toFixed(1)}%)
+              </div>
+            </button>
+          )}
+        </div>
+
+        <div
+          className={`px-2.5 pb-2.5 pt-1.5 border-t ${
+            isDark ? "border-white/[0.08]" : "border-black/[0.06]"
+          }`}
+        >
+          <button
+            type="button"
+            data-photos-sidebar-item="true"
             onClick={() => {
               setIsSettingsOpen(true);
               closeSidebarDrawer();
             }}
-            onMouseEnter={collapsed ? (e) => showNavTooltip("Settings", e) : undefined}
-            onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-            aria-label="Settings"
-            className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-              collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-            } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-              isSettingsOpen
-                ? "bg-black/[0.08] dark:bg-white/[0.14] text-black dark:text-white font-medium"
-                : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
-            }`}
+            aria-label="Options"
+            className={macSidebarItemClass(isSettingsOpen)}
           >
-            <FluentSettingsIcon className="w-[18px] h-[18px] shrink-0 settings-spin-icon text-black dark:text-white" />
-            {!collapsed && <span className="truncate">Settings</span>}
+            <FluentSettingsIcon className="w-[17px] h-[17px] shrink-0 settings-spin-icon" />
+            <span className="truncate">Options</span>
           </button>
         </div>
       </div>
@@ -1440,13 +1235,14 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
 
   return (
     <div
+      id="mac-photos-app"
       ref={rootRef}
+      data-photos-theme={isDark ? "dark" : "light"}
       style={{
-        ...(!isInsideWindowFrame ? getWindowFrameSurfaceStyle(effectiveTheme) : {}),
         fontFamily:
-          "'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Segoe UI', 'Be Vietnam Pro', system-ui, sans-serif",
+          "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Be Vietnam Pro', system-ui, sans-serif",
       }}
-      className={`${isDark ? "dark" : ""} w-full h-full relative flex flex-col overflow-hidden bg-transparent text-[#18181b] dark:text-[#f3f3f3] select-none`}
+      className={`${isDark ? "dark" : ""} w-full h-full relative flex overflow-hidden bg-transparent text-[#1d1d1f] dark:text-white select-none`}
       onDragOver={(e) => {
         e.preventDefault();
         if (e.dataTransfer.types.includes("Files")) {
@@ -1494,137 +1290,116 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
         }}
       />
 
-      {/* Standalone compact top bar when rendered outside WindowFrame (mobile or browser mode) */}
-      {!isInsideWindowFrame && (
-        <header
-          style={getWindowStandaloneSidebarSurfaceStyle(effectiveTheme)}
-          className="h-11 px-2.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2 shrink-0"
-        >
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsMobileDrawerOpen((v) => !v)}
-              aria-label="Toggle navigation"
-              className="md:hidden w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent"
-            >
-              <Menu className="w-4 h-4 stroke-[1.75]" />
-            </button>
-            <Fluent3DPhotosIcon className="w-4 h-4 shrink-0" />
-            <span className="text-[13px] font-semibold">Photos</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            className="w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent"
-            aria-label="Photos settings"
-          >
-            <FluentSettingsIcon className="w-[18px] h-[18px] text-black dark:text-white" />
-          </button>
-        </header>
-      )}
-
-      {/* Main Split Workspace */}
-      <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        {/* Desktop / Wide-Window WinUI 3 Embedded NavigationView (Mica translucent surface matching Feedback Hub) */}
-        {!effectiveIsCompact && (
-          <aside
+      {/* Translucent macOS Left Sidebar (matching System Preferences, Notes, Watch, Clock & Searcher) */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            key="mac-photos-sidebar"
             aria-label="Photos navigation"
-            data-unified-sidebar="true"
-            style={embeddedSurfaceStyle}
-            className={`${
-              isInsideWindowFrame ? "flex" : "hidden md:flex"
-            } window-app-sidebar relative z-20 h-full flex-col pt-1.5 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
-              effectiveIsCollapsed ? "w-[52px]" : "w-[248px]"
-            }`}
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 236, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={
+              settings.reduceAllMotion
+                ? { duration: 0 }
+                : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mac-photos-sidebar shrink-0 h-full overflow-hidden z-20 flex flex-col"
           >
-            {!isInsideWindowFrame && (
-              <div
-                className={`pt-0.5 pb-1.5 flex items-center ${
-                  effectiveIsCollapsed ? "justify-center px-1" : "gap-1.5 px-2.5"
-                } shrink-0`}
+            {/* Sidebar top header — right-aligned hide button, no title inside sidebar */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-photos-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                title="Hide sidebar (Ctrl+\)"
+                aria-label="Hide sidebar"
+                className="mac-photos-toolbar-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors"
               >
+                <PanelLeft className="w-[15px] h-[15px] stroke-[1.75]" />
+              </button>
+            </div>
+            {renderSidebarBody()}
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content Canvas */}
+      <div className="mac-photos-canvas flex-1 min-w-0 h-full relative flex flex-col overflow-hidden">
+        {/* macOS Liquid Glass Top Toolbar */}
+        <header
+          data-window-drag-region="true"
+          className={`h-[54px] shrink-0 flex items-center justify-between gap-3 px-4 border-b z-10 ${
+            isDark ? "border-white/[0.06]" : "border-black/[0.05]"
+          } ${!sidebarOpen && isInsideWindowFrame ? "pl-[78px]" : ""}`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {!sidebarOpen && (
+              <button
+                type="button"
+                data-photos-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(true)}
+                title="Show sidebar (Ctrl+\)"
+                aria-label="Show sidebar"
+                className="mac-photos-toolbar-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors shrink-0"
+              >
+                <PanelLeft className="w-[15px] h-[15px] stroke-[1.75]" />
+              </button>
+            )}
+            <Fluent3DPhotosIcon className="w-[18px] h-[18px] shrink-0" />
+            <h1 className="text-[15px] font-semibold tracking-[-0.015em] truncate">
+              {isSettingsOpen ? "Options" : viewHeaderInfo.title}
+            </h1>
+          </div>
+
+          {!isSettingsOpen && (
+            <div data-window-no-drag="true" className="flex items-center gap-2 shrink-0">
+              <div
+                className={`hidden sm:flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-medium tabular-nums ${
+                  isDark
+                    ? "bg-white/[0.07] text-white/75 border border-white/[0.08]"
+                    : "bg-black/[0.045] text-[#3a3a3c] border border-black/[0.06]"
+                }`}
+              >
+                <span>
+                  {visibleCounts.photos} {visibleCounts.photos === 1 ? "photo" : "photos"}
+                </span>
+                <span className="opacity-35">•</span>
+                <span>
+                  {visibleCounts.videos} {visibleCounts.videos === 1 ? "video" : "videos"}
+                </span>
+              </div>
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setIsSidebarCollapsed((v) => !v)}
-                  aria-label={effectiveIsCollapsed ? "Expand navigation" : "Collapse navigation"}
-                  className="w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
+                  data-photos-shiny-btn="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenMenu((prev) => (prev === "import" ? null : "import"));
+                  }}
+                  className="mac-photos-toolbar-pill h-8 px-3 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer transition-colors"
                 >
-                  <Menu className="w-4 h-4 stroke-[1.75]" />
+                  <ImagePlus className="w-3.5 h-3.5 text-[#007aff] dark:text-[#4cc2ff]" />
+                  <span>Import</span>
+                  <ChevronDown className="w-3 h-3 opacity-65" />
                 </button>
-                {!effectiveIsCollapsed && (
-                  <div className="flex items-center gap-2 min-w-0 px-1">
-                    <Fluent3DPhotosIcon className="w-4 h-4 shrink-0" />
-                    <span className="text-[13px] font-semibold truncate">Photos</span>
-                  </div>
-                )}
+                <AnimatePresence>
+                  {openMenu === "import" && renderImportDropdown("right")}
+                </AnimatePresence>
               </div>
-            )}
-            {renderSidebarBody(effectiveIsCollapsed, desktopNavRef)}
-          </aside>
-        )}
-
-        {/* Compact-Window / Mobile Overlay Hamburger Drawer matching Feedback Hub */}
-        <AnimatePresence>
-          {effectiveIsDrawerOpen && (
-            <div
-              className={`${isInsideWindowFrame ? "" : "md:hidden "}absolute inset-0 z-[150] flex`}
-            >
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.16 }}
-                onClick={closeSidebarDrawer}
-                className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
-              />
-              <motion.aside
-                aria-label="Photos navigation"
-                data-unified-sidebar="true"
-                initial={{ x: -260 }}
-                animate={{ x: 0 }}
-                exit={{ x: -260 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                style={overlaySurfaceStyle}
-                className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
-              >
-                <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-2 px-1">
-                    <Fluent3DPhotosIcon className="w-4 h-4 shrink-0" />
-                    <span className="text-[13px] font-semibold truncate">Photos</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={closeSidebarDrawer}
-                    aria-label="Close navigation"
-                    className="w-8 h-8 rounded-[6px] flex items-center justify-center text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
-                  >
-                    <X className="w-4 h-4 stroke-[1.75]" />
-                  </button>
-                </div>
-                {renderSidebarBody(false, drawerNavRef)}
-              </motion.aside>
             </div>
           )}
-        </AnimatePresence>
+        </header>
 
-        {/* Collapsed hover tooltip */}
-        {effectiveIsCollapsed && tooltip && !effectiveIsCompact && (
-          <div
-            style={{ top: tooltip.top, left: tooltip.left }}
-            className="fixed -translate-y-1/2 z-[9999] pointer-events-none px-2.5 py-1 rounded-[5px] bg-[#2c3037] text-white text-[11.5px] font-medium shadow-md border border-white/10 whitespace-nowrap"
-          >
-            {tooltip.label}
-          </div>
-        )}
-
-        {/* Main Content Canvas (Mica Content Pane with rounded-tl-[8px] matching Feedback Hub) */}
-        <div
-          style={mainContentSurfaceStyle}
-          className={`flex-1 min-w-0 h-full relative flex flex-col overflow-hidden ${
-            isInsideWindowFrame ? "rounded-tl-[8px]" : ""
-          }`}
-        >
-          {/* Scrollable Library or Settings Content */}
+        {/* Scrollable Content Region */}
+        <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">
           <div
             ref={scrollRef}
             onScroll={isSettingsOpen ? undefined : handleScrollTimeline}
@@ -1665,7 +1440,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                       style={{ color: palette.text }}
                       className="text-[26px] sm:text-[28px] font-semibold tracking-tight"
                     >
-                      Settings
+                      Options
                     </h1>
 
                     {/* App theme (Radio Buttons matching Feedback Hub General theme) */}
@@ -2042,52 +1817,8 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                       </div>
                     </div>
 
-                    {/* Right WinUI Command Bar (Search + Import + Sort/Filter/View/More) */}
+                    {/* Right macOS Command Bar (Sort/Filter/View/More) */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <div
-                        className={`app-search-box ${
-                          isDark ? "app-search-box--dark" : "app-search-box--light"
-                        } relative w-[170px] sm:w-[215px] h-8 rounded-[6px] flex items-center gap-2 px-2.5 transition-colors`}
-                      >
-                        <FluentSearchIcon className="w-[15px] h-[15px] text-[#111827] dark:text-white shrink-0 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={localSearch}
-                          onChange={(e) => setLocalSearch(e.target.value)}
-                          placeholder="Search photos"
-                          aria-label="Search photos and videos"
-                          className="w-full !bg-transparent text-[12.5px] text-[#18181b] dark:text-white placeholder:text-neutral-500 dark:placeholder:text-neutral-400 !outline-none !border-none !border-b-0 !shadow-none"
-                        />
-                        {localSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setLocalSearch("")}
-                            className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent"
-                            aria-label="Clear search"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="relative">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenu((prev) => (prev === "import" ? null : "import"));
-                          }}
-                          className="h-8 px-2.5 rounded-[5px] flex items-center gap-1.5 text-[12.5px] font-medium bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.08] dark:hover:bg-white/[0.13] border border-black/[0.07] dark:border-white/[0.08] text-[#18181b] dark:text-white transition-colors cursor-pointer"
-                        >
-                          <ImagePlus className="w-3.5 h-3.5 text-[#0078d4] dark:text-[#4cc2ff]" />
-                          <span>Import</span>
-                          <ChevronDown className="w-3 h-3 opacity-65" />
-                        </button>
-                        <AnimatePresence>
-                          {openMenu === "import" && renderImportDropdown("right")}
-                        </AnimatePresence>
-                      </div>
-
                       {/* Sort Dropdown */}
                       <div className="relative">
                         <button

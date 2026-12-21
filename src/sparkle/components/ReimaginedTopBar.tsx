@@ -572,7 +572,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
         },
         {
           id: "tools-direct-cmd",
-          label: "Direct Command",
+          label: "Console Direct",
           icon: <Terminal className="w-4 h-4" />,
           onSelect: onToggleDirectCommand,
         },

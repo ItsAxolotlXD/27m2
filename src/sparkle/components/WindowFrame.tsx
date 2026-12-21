@@ -30,6 +30,17 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   if (base === "/flower" || base.startsWith("/flower/")) return true;
   if (base === "/activity-monitor" || base.startsWith("/activity-monitor/")) return true;
   if (
+    base === "/console-direct" ||
+    base.startsWith("/console-direct/") ||
+    base === "/direct-command" ||
+    base.startsWith("/direct-command/") ||
+    base === "/terminal" ||
+    base.startsWith("/terminal/") ||
+    base === "/cmd" ||
+    base.startsWith("/cmd/")
+  )
+    return true;
+  if (
     base === "/system-settings" ||
     base.startsWith("/system-settings/") ||
     base === "/system-preferences" ||
@@ -398,8 +409,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   useLayoutEffect(() => {
     setShowLaunchSplash(true);
     setIsSplashMounted(true);
-    const dissolveDelayMs = 420;
-    const dissolveDurationMs = reduceMotion ? 0 : 240;
+    const dissolveDelayMs = 340;
+    const dissolveDurationMs = reduceMotion ? 0 : 200;
     const startDissolveTimer = window.setTimeout(() => {
       setShowLaunchSplash(false);
     }, dissolveDelayMs);
@@ -1072,6 +1083,15 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/activity-monitor/") ||
     tab.route === "/task-manager" ||
     tab.route.startsWith("/task-manager/");
+  const isConsoleDirectRoute =
+    tab.route === "/console-direct" ||
+    tab.route.startsWith("/console-direct/") ||
+    tab.route === "/direct-command" ||
+    tab.route.startsWith("/direct-command/") ||
+    tab.route === "/terminal" ||
+    tab.route.startsWith("/terminal/") ||
+    tab.route === "/cmd" ||
+    tab.route.startsWith("/cmd/");
   const isMacNotesRoute =
     tab.route === "/notepad" ||
     tab.route.startsWith("/notepad/") ||
@@ -1103,8 +1123,11 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     isSystemSettingsRoute ||
     isWeatherRoute ||
     isActivityMonitorRoute ||
+    isConsoleDirectRoute ||
     isMacNotesRoute ||
-    isMacWatchRoute;
+    isMacWatchRoute ||
+    isClockRoute ||
+    isPhotosRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1122,6 +1145,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/flower/") ||
     isSystemSettingsRoute ||
     isActivityMonitorRoute ||
+    isConsoleDirectRoute ||
     isPhotosRoute ||
     isFeedbackRoute ||
     isWeatherRoute ||
@@ -1139,8 +1163,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     !isWindowSidebarExcludedRoute(tab.route) &&
     !(isDiscoverRoute && !settings.discoverFunctional),
   );
-  const showTitleBarHamburger =
-    showEmbeddedSidebar || (settings.windowsMode && (isPhotosRoute || isClockRoute));
+  const showTitleBarHamburger = showEmbeddedSidebar;
   const isCompactWindow = isMobileMode || computedWidth < 680;
   const embeddedSidebarNode = showEmbeddedSidebar
     ? renderWindowSidebar?.({
@@ -1340,8 +1363,11 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-system-settings-window={isSystemSettingsRoute ? "true" : undefined}
         data-weather-window={isWeatherRoute ? "true" : undefined}
         data-activity-monitor-window={isActivityMonitorRoute ? "true" : undefined}
+        data-console-direct-window={isConsoleDirectRoute ? "true" : undefined}
         data-mac-notes-window={isMacNotesRoute ? "true" : undefined}
         data-mac-watch-window={isMacWatchRoute ? "true" : undefined}
+        data-clock-window={isClockRoute ? "true" : undefined}
+        data-photos-window={isPhotosRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1653,7 +1679,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 isAddWidgetsRoute ||
                 isFlowerRoute ||
                 isMacNotesRoute ||
-                isMacWatchRoute
+                isMacWatchRoute ||
+                isConsoleDirectRoute
                   ? "overflow-hidden flex flex-col"
                   : "overflow-y-auto overflow-x-hidden"
               } relative ${
@@ -1663,8 +1690,6 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
               <div
                 style={{
                   ...(uiScaleMult !== 1 ? { zoom: uiScaleMult } : {}),
-                  opacity: showLaunchSplash ? 0 : 1,
-                  transition: reduceMotion ? "none" : "opacity 260ms cubic-bezier(0.16, 1, 0.3, 1)",
                 }}
                 className={`w-full ${showLaunchSplash ? "pointer-events-none" : ""} ${
                   hasMergedTabBar ||
@@ -1681,7 +1706,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route.startsWith("/task-manager/") ||
                   isAddWidgetsRoute ||
                   isMacNotesRoute ||
-                  isMacWatchRoute
+                  isMacWatchRoute ||
+                  isConsoleDirectRoute
                     ? "h-full overflow-hidden"
                     : "min-h-full"
                 } ${
@@ -1717,6 +1743,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route.startsWith("/flower/") ||
                   isSystemSettingsRoute ||
                   isActivityMonitorRoute ||
+                  isConsoleDirectRoute ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isFeedbackRoute ||
@@ -1783,7 +1810,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
               backgroundImage: "none",
               isolation: "isolate",
               opacity: showLaunchSplash ? 1 : 0,
-              transition: reduceMotion ? "none" : "opacity 240ms cubic-bezier(0.16, 1, 0.3, 1)",
+              transition: reduceMotion ? "none" : "opacity 200ms cubic-bezier(0.16, 1, 0.3, 1)",
             }}
           >
             <StartMenuRouteIcon route={tab.route} className="w-16 h-16 shrink-0 drop-shadow-sm" />

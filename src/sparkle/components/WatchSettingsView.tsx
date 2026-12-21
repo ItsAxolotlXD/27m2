@@ -90,7 +90,7 @@ export const WatchSettingsView: React.FC<WatchSettingsViewProps> = ({ navigate }
         {
           kind: "actions",
           id: "watch-preferences-actions",
-          title: "Preferences",
+          title: "Options",
           description: "Restore Watch stream aspect ratio and guide options to defaults.",
           actions: [
             {

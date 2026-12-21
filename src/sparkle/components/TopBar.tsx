@@ -830,12 +830,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "tool-direct-command",
-        title: "Direct Command",
-        subtitle: "Command Prompt UI",
-        keywords: "direct command cmd terminal prompt cli vivetool session taskbar",
+        title: "Console Direct",
+        subtitle: "Command Prompt / Terminal",
+        keywords: "console direct direct command cmd terminal prompt cli zsh vivetool sodiumos",
         type: "tool",
         logo: "/assets/aistudio/direct_command_6240d59d.png",
-        onSelect: () => window.dispatchEvent(new CustomEvent("vplay:open-direct-command")),
+        onSelect: () => navigate("/console-direct"),
       },
       {
         id: "flag-dock-sidebar",

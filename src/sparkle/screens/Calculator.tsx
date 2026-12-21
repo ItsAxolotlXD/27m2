@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Check,
   ChevronDown,
@@ -1105,1239 +1106,1269 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
         </div>
       </header>
 
-      {isSettingsView ? (
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-2 space-y-4">
-          <div className="max-w-[760px] mx-auto space-y-3">
-            <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <Fluent3DCalculatorIcon className="w-6 h-6 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[13px] font-medium">Angle unit</div>
-                  <div className="text-[11px] text-black/60 dark:text-white/60">
-                    Used for trigonometric functions in Scientific mode
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {(["DEG", "RAD"] as const).map((unit) => (
-                  <button
-                    key={unit}
-                    type="button"
-                    data-calc-btn={angleUnit === unit ? "op" : "sci"}
-                    onClick={() => setAngleUnit(unit)}
-                    className="h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors"
-                  >
-                    {unit}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[13px] font-medium">Calculation history</div>
-                <div className="text-[11px] text-black/60 dark:text-white/60 tabular-nums">
-                  {history.length} saved calculation{history.length === 1 ? "" : "s"}
-                </div>
-              </div>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={() => {
-                  setHistory([]);
-                  showAppToast("Calculator history cleared", { appName: "Calculator" });
-                }}
-                className="h-7 px-3.5 rounded-full text-[12px] font-medium cursor-pointer"
-              >
-                Clear
-              </button>
-            </div>
-
-            <div className="pt-1 space-y-2">
-              <h3 className="text-[12.5px] font-semibold">About</h3>
-              <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]">
-                <button
-                  type="button"
-                  data-calc-btn="plain"
-                  onClick={() => setAboutExpanded((v) => !v)}
-                  className="w-full px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
-                >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={isSettingsView ? "settings" : mode}
+          {...getTabSlideMotionProps(
+            settings.reduceAllMotion || settings.animateControls === false,
+          )}
+          className="flex-1 min-h-0 flex flex-col"
+        >
+          {isSettingsView ? (
+            <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-2 space-y-4">
+              <div className="max-w-[760px] mx-auto space-y-3">
+                <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <Info className="w-4 h-4 shrink-0" />
+                    <Fluent3DCalculatorIcon className="w-6 h-6 shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium">Calculator</div>
-                      <div className="text-[11px] tabular-nums text-black/60 dark:text-white/60">
-                        Version: 27.27001.0
+                      <div className="text-[13px] font-medium">Angle unit</div>
+                      <div className="text-[11px] text-black/60 dark:text-white/60">
+                        Used for trigonometric functions in Scientific mode
                       </div>
                     </div>
                   </div>
-                  {aboutExpanded ? (
-                    <ChevronUp className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 shrink-0" />
-                  )}
-                </button>
-                {aboutExpanded && (
-                  <>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {(["DEG", "RAD"] as const).map((unit) => (
+                      <button
+                        key={unit}
+                        type="button"
+                        data-calc-btn={angleUnit === unit ? "op" : "sci"}
+                        onClick={() => setAngleUnit(unit)}
+                        className="h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors"
+                      >
+                        {unit}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-medium">Calculation history</div>
+                    <div className="text-[11px] text-black/60 dark:text-white/60 tabular-nums">
+                      {history.length} saved calculation{history.length === 1 ? "" : "s"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={() => {
+                      setHistory([]);
+                      showAppToast("Calculator history cleared", { appName: "Calculator" });
+                    }}
+                    className="h-7 px-3.5 rounded-full text-[12px] font-medium cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+
+                <div className="pt-1 space-y-2">
+                  <h3 className="text-[12.5px] font-semibold">About</h3>
+                  <div className="rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                     <button
                       type="button"
                       data-calc-btn="plain"
-                      onClick={() => navigate?.("/project-odion")}
-                      className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
+                      onClick={() => setAboutExpanded((v) => !v)}
+                      className="w-full px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
                     >
-                      <span>Open Preferences</span>
-                      <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Info className="w-4 h-4 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-medium">Calculator</div>
+                          <div className="text-[11px] tabular-nums text-black/60 dark:text-white/60">
+                            Version: 27.27001.0
+                          </div>
+                        </div>
+                      </div>
+                      {aboutExpanded ? (
+                        <ChevronUp className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
                     </button>
-                    <button
-                      type="button"
-                      data-calc-btn="plain"
-                      onClick={() => {
-                        setMode("standard");
-                        setAngleUnit("RAD");
-                        setIsConvertOpen(false);
-                        showAppToast("Calculator preferences restored", { appName: "Calculator" });
-                      }}
-                      className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
-                    >
-                      <span>Restore default Calculator preferences</span>
-                      <ExternalLink className="w-3.5 h-3.5 opacity-60" />
-                    </button>
-                  </>
-                )}
+                    {aboutExpanded && (
+                      <>
+                        <button
+                          type="button"
+                          data-calc-btn="plain"
+                          onClick={() => navigate?.("/project-odion")}
+                          className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
+                        >
+                          <span>Open Preferences</span>
+                          <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                        </button>
+                        <button
+                          type="button"
+                          data-calc-btn="plain"
+                          onClick={() => {
+                            setMode("standard");
+                            setAngleUnit("RAD");
+                            setIsConvertOpen(false);
+                            showAppToast("Calculator preferences restored", {
+                              appName: "Calculator",
+                            });
+                          }}
+                          className="w-full px-10 py-2.5 flex items-center justify-between text-[12.5px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
+                        >
+                          <span>Restore default Calculator preferences</span>
+                          <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Main Calculator Body */
-        <div className="flex-1 min-h-0 flex flex-col px-3 pb-3 gap-2">
-          {/* Optional Inline Unit Converter Bar */}
-          {isConvertOpen && (
-            <div className="rounded-[12px] px-2.5 py-2 bg-black/[0.04] dark:bg-white/[0.06] flex flex-wrap items-center gap-2 shrink-0 text-[11.5px]">
-              <select
-                aria-label="Conversion category"
-                value={convertCategory}
-                onChange={(e) => handleCategoryChange(e.target.value as ConvertCategory)}
-                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
-              >
-                {Object.entries(CONVERT_UNITS).map(([key, cfg]) => (
-                  <option key={key} value={key} className="text-black">
-                    {cfg.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="From unit"
-                value={convertFrom}
-                onChange={(e) => setConvertFrom(e.target.value)}
-                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
-              >
-                {CONVERT_UNITS[convertCategory].units.map((u) => (
-                  <option key={u.id} value={u.id} className="text-black">
-                    {u.label}
-                  </option>
-                ))}
-              </select>
-              <span className="opacity-60">→</span>
-              <select
-                aria-label="To unit"
-                value={convertTo}
-                onChange={(e) => setConvertTo(e.target.value)}
-                className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
-              >
-                {CONVERT_UNITS[convertCategory].units.map((u) => (
-                  <option key={u.id} value={u.id} className="text-black">
-                    {u.label}
-                  </option>
-                ))}
-              </select>
-              <span className="ml-auto font-semibold tabular-nums text-[#ff9f0a]">
-                = {convertedOutput}
-              </span>
-            </div>
-          )}
-
-          {/* Expression + Main Display */}
-          <div
-            className={`px-1 flex flex-col items-end justify-end shrink-0 ${
-              mode === "scientific" ? "min-h-[68px] pt-1 pb-1" : "min-h-[92px] pt-2 pb-1"
-            }`}
-          >
-            {mode === "programmer" && (
-              <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2 text-[11px] font-mono tabular-nums">
-                {([16, 10, 8, 2] as const).map((b) => {
-                  const label = b === 16 ? "HEX" : b === 10 ? "DEC" : b === 8 ? "OCT" : "BIN";
-                  const valText = Math.trunc(numericValue).toString(b).toUpperCase();
-                  return (
-                    <button
-                      key={b}
-                      type="button"
-                      data-calc-btn={progBase === b ? "sci-active" : "sci"}
-                      onClick={() => switchProgBase(b)}
-                      className="px-2 py-1 rounded-[8px] flex items-center justify-between gap-2 text-left cursor-pointer border-0"
-                    >
-                      <span className="opacity-70 font-semibold">{label}</span>
-                      <span className="truncate font-medium">{valText}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="w-full text-right text-[18px] sm:text-[22px] font-normal text-black/45 dark:text-white/50 min-h-[26px] truncate tabular-nums">
-              {expression}
-              {parenStack.length > 0 && (
-                <span className="opacity-45">{")".repeat(parenStack.length)}</span>
-              )}
-            </div>
-            <div
-              data-testid="calculator-display"
-              className={`w-full text-right font-light tracking-tight leading-[1.08] tabular-nums truncate ${displayFontSizeClass}`}
-            >
-              {formattedDisplay}
-            </div>
-          </div>
-
-          {/* Keypad Grids */}
-          {mode === "standard" ? (
-            <div
-              data-calc-keypad="true"
-              data-calc-mode="standard"
-              className="flex-1 min-h-0 grid grid-cols-4 grid-rows-5 gap-2"
-            >
-              {/* Row 1 */}
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={handleBackspace}
-                aria-label="Backspace"
-                className={funcKeyClass}
-              >
-                <Delete className="w-5 h-5 stroke-[1.75]" />
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={clearEntry}
-                className={funcKeyClass}
-              >
-                {showClearEntry ? "C" : "AC"}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={handlePercent}
-                className={funcKeyClass}
-              >
-                %
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "/" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("/")}
-                aria-label="Divide"
-                className={opKeyClass}
-              >
-                ÷
-              </button>
-
-              {/* Row 2 */}
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("7")}
-                className={digitKeyClass}
-              >
-                7
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("8")}
-                className={digitKeyClass}
-              >
-                8
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("9")}
-                className={digitKeyClass}
-              >
-                9
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "*" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("*")}
-                aria-label="Multiply"
-                className={opKeyClass}
-              >
-                ×
-              </button>
-
-              {/* Row 3 */}
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("4")}
-                className={digitKeyClass}
-              >
-                4
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("5")}
-                className={digitKeyClass}
-              >
-                5
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("6")}
-                className={digitKeyClass}
-              >
-                6
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "-" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("-")}
-                aria-label="Subtract"
-                className={opKeyClass}
-              >
-                −
-              </button>
-
-              {/* Row 4 */}
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("1")}
-                className={digitKeyClass}
-              >
-                1
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("2")}
-                className={digitKeyClass}
-              >
-                2
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("3")}
-                className={digitKeyClass}
-              >
-                3
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "+" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("+")}
-                aria-label="Add"
-                className={opKeyClass}
-              >
-                +
-              </button>
-
-              {/* Row 5 */}
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={toggleSign}
-                aria-label="Negate"
-                className={`${digitKeyClass} text-[18px]`}
-              >
-                ⁺∕₋
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("0")}
-                className={digitKeyClass}
-              >
-                0
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={inputDecimal}
-                className={digitKeyClass}
-              >
-                .
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={handleEquals}
-                aria-label="Equals"
-                className={opKeyClass}
-              >
-                =
-              </button>
-            </div>
-          ) : mode === "scientific" ? (
-            <div
-              data-calc-keypad="true"
-              data-calc-mode="scientific"
-              className="flex-1 min-h-0 grid grid-cols-10 grid-rows-5 gap-1.5"
-            >
-              {/* Row 1 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleOpenParen}
-                className={sciKeyClass}
-              >
-                (
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleCloseParen}
-                className={sciKeyClass}
-              >
-                )
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleMemoryClear}
-                className={sciKeyClass}
-              >
-                mc
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleMemoryAdd}
-                className={sciKeyClass}
-              >
-                m+
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleMemorySubtract}
-                className={sciKeyClass}
-              >
-                m-
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={handleMemoryRecall}
-                className={sciKeyClass}
-              >
-                mr
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={handleBackspace}
-                aria-label="Backspace"
-                className={funcKeyClass}
-              >
-                <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={clearEntry}
-                className={funcKeyClass}
-              >
-                {showClearEntry ? "C" : "AC"}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={handlePercent}
-                className={funcKeyClass}
-              >
-                %
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "/" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("/")}
-                aria-label="Divide"
-                className={opKeyClass}
-              >
-                ÷
-              </button>
-
-              {/* Row 2 */}
-              <button
-                type="button"
-                data-calc-btn={isSecondFn ? "sci-active" : "sci"}
-                onClick={() => setIsSecondFn((p) => !p)}
-                className={sciKeyClass}
-              >
-                <span>
-                  2<sup>nd</sup>
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => applyUnary("sqr", (v) => ({ value: v * v }))}
-                className={sciKeyClass}
-              >
-                <span>
-                  x<sup>2</sup>
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => applyUnary("cube", (v) => ({ value: v * v * v }))}
-                className={sciKeyClass}
-              >
-                <span>
-                  x<sup>3</sup>
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("pow")}
-                className={sciKeyClass}
-              >
-                <span>
-                  x<sup>y</sup>
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  isSecondFn
-                    ? handleOperator("pow")
-                    : applyUnary("exp", (v) => ({ value: Math.exp(v) }))
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    y<sup>x</sup>
-                  </span>
-                ) : (
-                  <span>
-                    <i>e</i>
-                    <sup>x</sup>
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "2^" : "10^", (v) => ({
-                    value: isSecondFn ? Math.pow(2, v) : Math.pow(10, v),
-                  }))
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    2<sup>x</sup>
-                  </span>
-                ) : (
-                  <span>
-                    10<sup>x</sup>
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("7")}
-                className={digitKeyClass}
-              >
-                7
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("8")}
-                className={digitKeyClass}
-              >
-                8
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("9")}
-                className={digitKeyClass}
-              >
-                9
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "*" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("*")}
-                aria-label="Multiply"
-                className={opKeyClass}
-              >
-                ×
-              </button>
-
-              {/* Row 3 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary("1/", (v) =>
-                    v === 0 ? { error: "Cannot divide by zero" } : { value: 1 / v },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                ¹⁄ₓ
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary("√", (v) =>
-                    v < 0 ? { error: "Invalid input" } : { value: Math.sqrt(v) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                <span>
-                  <sup>2</sup>√x
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => applyUnary("∛", (v) => ({ value: Math.cbrt(v) }))}
-                className={sciKeyClass}
-              >
-                <span>
-                  <sup>3</sup>√x
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("yroot")}
-                className={sciKeyClass}
-              >
-                <span>
-                  <sup>y</sup>√x
-                </span>
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  isSecondFn
-                    ? handleOperator("logbase")
-                    : applyUnary("ln", (v) =>
-                        v <= 0 ? { error: "Invalid input" } : { value: Math.log(v) },
-                      )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    log<sub>y</sub>
-                  </span>
-                ) : (
-                  "ln"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "log₂" : "log₁₀", (v) =>
-                    v <= 0
-                      ? { error: "Invalid input" }
-                      : { value: isSecondFn ? Math.log2(v) : Math.log10(v) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    log<sub>2</sub>
-                  </span>
-                ) : (
-                  <span>
-                    log<sub>10</sub>
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("4")}
-                className={digitKeyClass}
-              >
-                4
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("5")}
-                className={digitKeyClass}
-              >
-                5
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("6")}
-                className={digitKeyClass}
-              >
-                6
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "-" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("-")}
-                aria-label="Subtract"
-                className={opKeyClass}
-              >
-                −
-              </button>
-
-              {/* Row 4 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => applyUnary("fact", factorial)}
-                className={sciKeyClass}
-              >
-                x!
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "sin⁻¹" : "sin", (v) =>
-                    isSecondFn
-                      ? v < -1 || v > 1
-                        ? { error: "Invalid input" }
-                        : { value: fromRad(Math.asin(v)) }
-                      : { value: Math.sin(toRad(v)) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    sin<sup>-1</sup>
-                  </span>
-                ) : (
-                  "sin"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "cos⁻¹" : "cos", (v) =>
-                    isSecondFn
-                      ? v < -1 || v > 1
-                        ? { error: "Invalid input" }
-                        : { value: fromRad(Math.acos(v)) }
-                      : { value: Math.cos(toRad(v)) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    cos<sup>-1</sup>
-                  </span>
-                ) : (
-                  "cos"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "tan⁻¹" : "tan", (v) =>
-                    isSecondFn ? { value: fromRad(Math.atan(v)) } : { value: Math.tan(toRad(v)) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    tan<sup>-1</sup>
-                  </span>
-                ) : (
-                  "tan"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleConstant(Math.E, "e")}
-                className={`${sciKeyClass} italic`}
-              >
-                e
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("ee")}
-                className={sciKeyClass}
-              >
-                EE
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("1")}
-                className={digitKeyClass}
-              >
-                1
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("2")}
-                className={digitKeyClass}
-              >
-                2
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("3")}
-                className={digitKeyClass}
-              >
-                3
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                data-calc-op-active={pendingOp === "+" && waitingForOperand ? "true" : undefined}
-                onClick={() => handleOperator("+")}
-                aria-label="Add"
-                className={opKeyClass}
-              >
-                +
-              </button>
-
-              {/* Row 5 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleConstant(Math.random())}
-                className={sciKeyClass}
-              >
-                Rand
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "sinh⁻¹" : "sinh", (v) => ({
-                    value: isSecondFn ? Math.asinh(v) : Math.sinh(v),
-                  }))
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    sinh<sup>-1</sup>
-                  </span>
-                ) : (
-                  "sinh"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "cosh⁻¹" : "cosh", (v) =>
-                    isSecondFn
-                      ? v < 1
-                        ? { error: "Invalid input" }
-                        : { value: Math.acosh(v) }
-                      : { value: Math.cosh(v) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    cosh<sup>-1</sup>
-                  </span>
-                ) : (
-                  "cosh"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() =>
-                  applyUnary(isSecondFn ? "tanh⁻¹" : "tanh", (v) =>
-                    isSecondFn
-                      ? v <= -1 || v >= 1
-                        ? { error: "Invalid input" }
-                        : { value: Math.atanh(v) }
-                      : { value: Math.tanh(v) },
-                  )
-                }
-                className={sciKeyClass}
-              >
-                {isSecondFn ? (
-                  <span>
-                    tanh<sup>-1</sup>
-                  </span>
-                ) : (
-                  "tanh"
-                )}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleConstant(Math.PI, "π")}
-                className={sciKeyClass}
-              >
-                π
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => setAngleUnit((u) => (u === "RAD" ? "DEG" : "RAD"))}
-                className={sciKeyClass}
-                title="Toggle angle unit"
-              >
-                {angleUnit === "RAD" ? "Rad" : "Deg"}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={toggleSign}
-                aria-label="Negate"
-                className={`${digitKeyClass} text-[17px]`}
-              >
-                ⁺∕₋
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("0")}
-                className={digitKeyClass}
-              >
-                0
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={inputDecimal}
-                className={digitKeyClass}
-              >
-                .
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={handleEquals}
-                aria-label="Equals"
-                className={opKeyClass}
-              >
-                =
-              </button>
             </div>
           ) : (
-            /* Programmer Mode 6x5 Keypad */
-            <div
-              data-calc-keypad="true"
-              data-calc-mode="programmer"
-              className="flex-1 min-h-0 grid grid-cols-6 grid-rows-5 gap-1.5"
-            >
-              {/* Row 1 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("A")}
-                className={`${sciKeyClass} disabled:opacity-30`}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("B")}
-                className={`${sciKeyClass} disabled:opacity-30`}
-              >
-                B
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={handleBackspace}
-                aria-label="Backspace"
-                className={funcKeyClass}
-              >
-                <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
-              </button>
-              <button
-                type="button"
-                data-calc-btn="func"
-                onClick={clearEntry}
-                className={funcKeyClass}
-              >
-                {showClearEntry ? "C" : "AC"}
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("mod")}
-                className={sciKeyClass}
-              >
-                mod
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={() => handleOperator("/")}
-                className={opKeyClass}
-              >
-                ÷
-              </button>
+            /* Main Calculator Body */
+            <div className="flex-1 min-h-0 flex flex-col px-3 pb-3 gap-2">
+              {/* Optional Inline Unit Converter Bar */}
+              {isConvertOpen && (
+                <div className="rounded-[12px] px-2.5 py-2 bg-black/[0.04] dark:bg-white/[0.06] flex flex-wrap items-center gap-2 shrink-0 text-[11.5px]">
+                  <select
+                    aria-label="Conversion category"
+                    value={convertCategory}
+                    onChange={(e) => handleCategoryChange(e.target.value as ConvertCategory)}
+                    className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+                  >
+                    {Object.entries(CONVERT_UNITS).map(([key, cfg]) => (
+                      <option key={key} value={key} className="text-black">
+                        {cfg.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="From unit"
+                    value={convertFrom}
+                    onChange={(e) => setConvertFrom(e.target.value)}
+                    className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+                  >
+                    {CONVERT_UNITS[convertCategory].units.map((u) => (
+                      <option key={u.id} value={u.id} className="text-black">
+                        {u.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="opacity-60">→</span>
+                  <select
+                    aria-label="To unit"
+                    value={convertTo}
+                    onChange={(e) => setConvertTo(e.target.value)}
+                    className="h-7 px-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] border-0 outline-none text-current cursor-pointer"
+                  >
+                    {CONVERT_UNITS[convertCategory].units.map((u) => (
+                      <option key={u.id} value={u.id} className="text-black">
+                        {u.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="ml-auto font-semibold tabular-nums text-[#ff9f0a]">
+                    = {convertedOutput}
+                  </span>
+                </div>
+              )}
 
-              {/* Row 2 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("C")}
-                className={`${sciKeyClass} disabled:opacity-30`}
+              {/* Expression + Main Display */}
+              <div
+                className={`px-1 flex flex-col items-end justify-end shrink-0 ${
+                  mode === "scientific" ? "min-h-[68px] pt-1 pb-1" : "min-h-[92px] pt-2 pb-1"
+                }`}
               >
-                C
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("D")}
-                className={`${sciKeyClass} disabled:opacity-30`}
-              >
-                D
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("7")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                7
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 10}
-                onClick={() => inputDigit("8")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                8
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 10}
-                onClick={() => inputDigit("9")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                9
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={() => handleOperator("*")}
-                className={opKeyClass}
-              >
-                ×
-              </button>
+                {mode === "programmer" && (
+                  <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2 text-[11px] font-mono tabular-nums">
+                    {([16, 10, 8, 2] as const).map((b) => {
+                      const label = b === 16 ? "HEX" : b === 10 ? "DEC" : b === 8 ? "OCT" : "BIN";
+                      const valText = Math.trunc(numericValue).toString(b).toUpperCase();
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          data-calc-btn={progBase === b ? "sci-active" : "sci"}
+                          onClick={() => switchProgBase(b)}
+                          className="px-2 py-1 rounded-[8px] flex items-center justify-between gap-2 text-left cursor-pointer border-0"
+                        >
+                          <span className="opacity-70 font-semibold">{label}</span>
+                          <span className="truncate font-medium">{valText}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-              {/* Row 3 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("E")}
-                className={`${sciKeyClass} disabled:opacity-30`}
-              >
-                E
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                disabled={progBase < 16}
-                onClick={() => inputDigit("F")}
-                className={`${sciKeyClass} disabled:opacity-30`}
-              >
-                F
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("4")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                4
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("5")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                5
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("6")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                6
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={() => handleOperator("-")}
-                className={opKeyClass}
-              >
-                −
-              </button>
+                <div className="w-full text-right text-[18px] sm:text-[22px] font-normal text-black/45 dark:text-white/50 min-h-[26px] truncate tabular-nums">
+                  {expression}
+                  {parenStack.length > 0 && (
+                    <span className="opacity-45">{")".repeat(parenStack.length)}</span>
+                  )}
+                </div>
+                <div
+                  data-testid="calculator-display"
+                  className={`w-full text-right font-light tracking-tight leading-[1.08] tabular-nums truncate ${displayFontSizeClass}`}
+                >
+                  {formattedDisplay}
+                </div>
+              </div>
 
-              {/* Row 4 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("and")}
-                className={sciKeyClass}
-              >
-                AND
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("or")}
-                className={sciKeyClass}
-              >
-                OR
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("1")}
-                className={digitKeyClass}
-              >
-                1
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("2")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                2
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                disabled={progBase < 8}
-                onClick={() => inputDigit("3")}
-                className={`${digitKeyClass} disabled:opacity-30`}
-              >
-                3
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={() => handleOperator("+")}
-                className={opKeyClass}
-              >
-                +
-              </button>
+              {/* Keypad Grids */}
+              {mode === "standard" ? (
+                <div
+                  data-calc-keypad="true"
+                  data-calc-mode="standard"
+                  className="flex-1 min-h-0 grid grid-cols-4 grid-rows-5 gap-2"
+                >
+                  {/* Row 1 */}
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={handleBackspace}
+                    aria-label="Backspace"
+                    className={funcKeyClass}
+                  >
+                    <Delete className="w-5 h-5 stroke-[1.75]" />
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={clearEntry}
+                    className={funcKeyClass}
+                  >
+                    {showClearEntry ? "C" : "AC"}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={handlePercent}
+                    className={funcKeyClass}
+                  >
+                    %
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "/" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("/")}
+                    aria-label="Divide"
+                    className={opKeyClass}
+                  >
+                    ÷
+                  </button>
 
-              {/* Row 5 */}
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("xor")}
-                className={sciKeyClass}
-              >
-                XOR
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => applyUnary("NOT", (v) => ({ value: ~Math.trunc(v) }))}
-                className={sciKeyClass}
-              >
-                NOT
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("lsh")}
-                className={sciKeyClass}
-              >
-                ≪
-              </button>
-              <button
-                type="button"
-                data-calc-btn="digit"
-                onClick={() => inputDigit("0")}
-                className={digitKeyClass}
-              >
-                0
-              </button>
-              <button
-                type="button"
-                data-calc-btn="sci"
-                onClick={() => handleOperator("rsh")}
-                className={sciKeyClass}
-              >
-                ≫
-              </button>
-              <button
-                type="button"
-                data-calc-btn="op"
-                onClick={handleEquals}
-                className={opKeyClass}
-              >
-                =
-              </button>
+                  {/* Row 2 */}
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("7")}
+                    className={digitKeyClass}
+                  >
+                    7
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("8")}
+                    className={digitKeyClass}
+                  >
+                    8
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("9")}
+                    className={digitKeyClass}
+                  >
+                    9
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "*" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("*")}
+                    aria-label="Multiply"
+                    className={opKeyClass}
+                  >
+                    ×
+                  </button>
+
+                  {/* Row 3 */}
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("4")}
+                    className={digitKeyClass}
+                  >
+                    4
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("5")}
+                    className={digitKeyClass}
+                  >
+                    5
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("6")}
+                    className={digitKeyClass}
+                  >
+                    6
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "-" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("-")}
+                    aria-label="Subtract"
+                    className={opKeyClass}
+                  >
+                    −
+                  </button>
+
+                  {/* Row 4 */}
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("1")}
+                    className={digitKeyClass}
+                  >
+                    1
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("2")}
+                    className={digitKeyClass}
+                  >
+                    2
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("3")}
+                    className={digitKeyClass}
+                  >
+                    3
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "+" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("+")}
+                    aria-label="Add"
+                    className={opKeyClass}
+                  >
+                    +
+                  </button>
+
+                  {/* Row 5 */}
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={toggleSign}
+                    aria-label="Negate"
+                    className={`${digitKeyClass} text-[18px]`}
+                  >
+                    ⁺∕₋
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("0")}
+                    className={digitKeyClass}
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={inputDecimal}
+                    className={digitKeyClass}
+                  >
+                    .
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={handleEquals}
+                    aria-label="Equals"
+                    className={opKeyClass}
+                  >
+                    =
+                  </button>
+                </div>
+              ) : mode === "scientific" ? (
+                <div
+                  data-calc-keypad="true"
+                  data-calc-mode="scientific"
+                  className="flex-1 min-h-0 grid grid-cols-10 grid-rows-5 gap-1.5"
+                >
+                  {/* Row 1 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleOpenParen}
+                    className={sciKeyClass}
+                  >
+                    (
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleCloseParen}
+                    className={sciKeyClass}
+                  >
+                    )
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleMemoryClear}
+                    className={sciKeyClass}
+                  >
+                    mc
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleMemoryAdd}
+                    className={sciKeyClass}
+                  >
+                    m+
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleMemorySubtract}
+                    className={sciKeyClass}
+                  >
+                    m-
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={handleMemoryRecall}
+                    className={sciKeyClass}
+                  >
+                    mr
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={handleBackspace}
+                    aria-label="Backspace"
+                    className={funcKeyClass}
+                  >
+                    <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={clearEntry}
+                    className={funcKeyClass}
+                  >
+                    {showClearEntry ? "C" : "AC"}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={handlePercent}
+                    className={funcKeyClass}
+                  >
+                    %
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "/" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("/")}
+                    aria-label="Divide"
+                    className={opKeyClass}
+                  >
+                    ÷
+                  </button>
+
+                  {/* Row 2 */}
+                  <button
+                    type="button"
+                    data-calc-btn={isSecondFn ? "sci-active" : "sci"}
+                    onClick={() => setIsSecondFn((p) => !p)}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      2<sup>nd</sup>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => applyUnary("sqr", (v) => ({ value: v * v }))}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      x<sup>2</sup>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => applyUnary("cube", (v) => ({ value: v * v * v }))}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      x<sup>3</sup>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("pow")}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      x<sup>y</sup>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      isSecondFn
+                        ? handleOperator("pow")
+                        : applyUnary("exp", (v) => ({ value: Math.exp(v) }))
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        y<sup>x</sup>
+                      </span>
+                    ) : (
+                      <span>
+                        <i>e</i>
+                        <sup>x</sup>
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "2^" : "10^", (v) => ({
+                        value: isSecondFn ? Math.pow(2, v) : Math.pow(10, v),
+                      }))
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        2<sup>x</sup>
+                      </span>
+                    ) : (
+                      <span>
+                        10<sup>x</sup>
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("7")}
+                    className={digitKeyClass}
+                  >
+                    7
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("8")}
+                    className={digitKeyClass}
+                  >
+                    8
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("9")}
+                    className={digitKeyClass}
+                  >
+                    9
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "*" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("*")}
+                    aria-label="Multiply"
+                    className={opKeyClass}
+                  >
+                    ×
+                  </button>
+
+                  {/* Row 3 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary("1/", (v) =>
+                        v === 0 ? { error: "Cannot divide by zero" } : { value: 1 / v },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    ¹⁄ₓ
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary("√", (v) =>
+                        v < 0 ? { error: "Invalid input" } : { value: Math.sqrt(v) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      <sup>2</sup>√x
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => applyUnary("∛", (v) => ({ value: Math.cbrt(v) }))}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      <sup>3</sup>√x
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("yroot")}
+                    className={sciKeyClass}
+                  >
+                    <span>
+                      <sup>y</sup>√x
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      isSecondFn
+                        ? handleOperator("logbase")
+                        : applyUnary("ln", (v) =>
+                            v <= 0 ? { error: "Invalid input" } : { value: Math.log(v) },
+                          )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        log<sub>y</sub>
+                      </span>
+                    ) : (
+                      "ln"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "log₂" : "log₁₀", (v) =>
+                        v <= 0
+                          ? { error: "Invalid input" }
+                          : { value: isSecondFn ? Math.log2(v) : Math.log10(v) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        log<sub>2</sub>
+                      </span>
+                    ) : (
+                      <span>
+                        log<sub>10</sub>
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("4")}
+                    className={digitKeyClass}
+                  >
+                    4
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("5")}
+                    className={digitKeyClass}
+                  >
+                    5
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("6")}
+                    className={digitKeyClass}
+                  >
+                    6
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "-" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("-")}
+                    aria-label="Subtract"
+                    className={opKeyClass}
+                  >
+                    −
+                  </button>
+
+                  {/* Row 4 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => applyUnary("fact", factorial)}
+                    className={sciKeyClass}
+                  >
+                    x!
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "sin⁻¹" : "sin", (v) =>
+                        isSecondFn
+                          ? v < -1 || v > 1
+                            ? { error: "Invalid input" }
+                            : { value: fromRad(Math.asin(v)) }
+                          : { value: Math.sin(toRad(v)) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        sin<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "sin"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "cos⁻¹" : "cos", (v) =>
+                        isSecondFn
+                          ? v < -1 || v > 1
+                            ? { error: "Invalid input" }
+                            : { value: fromRad(Math.acos(v)) }
+                          : { value: Math.cos(toRad(v)) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        cos<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "cos"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "tan⁻¹" : "tan", (v) =>
+                        isSecondFn
+                          ? { value: fromRad(Math.atan(v)) }
+                          : { value: Math.tan(toRad(v)) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        tan<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "tan"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleConstant(Math.E, "e")}
+                    className={`${sciKeyClass} italic`}
+                  >
+                    e
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("ee")}
+                    className={sciKeyClass}
+                  >
+                    EE
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("1")}
+                    className={digitKeyClass}
+                  >
+                    1
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("2")}
+                    className={digitKeyClass}
+                  >
+                    2
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("3")}
+                    className={digitKeyClass}
+                  >
+                    3
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    data-calc-op-active={
+                      pendingOp === "+" && waitingForOperand ? "true" : undefined
+                    }
+                    onClick={() => handleOperator("+")}
+                    aria-label="Add"
+                    className={opKeyClass}
+                  >
+                    +
+                  </button>
+
+                  {/* Row 5 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleConstant(Math.random())}
+                    className={sciKeyClass}
+                  >
+                    Rand
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "sinh⁻¹" : "sinh", (v) => ({
+                        value: isSecondFn ? Math.asinh(v) : Math.sinh(v),
+                      }))
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        sinh<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "sinh"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "cosh⁻¹" : "cosh", (v) =>
+                        isSecondFn
+                          ? v < 1
+                            ? { error: "Invalid input" }
+                            : { value: Math.acosh(v) }
+                          : { value: Math.cosh(v) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        cosh<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "cosh"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() =>
+                      applyUnary(isSecondFn ? "tanh⁻¹" : "tanh", (v) =>
+                        isSecondFn
+                          ? v <= -1 || v >= 1
+                            ? { error: "Invalid input" }
+                            : { value: Math.atanh(v) }
+                          : { value: Math.tanh(v) },
+                      )
+                    }
+                    className={sciKeyClass}
+                  >
+                    {isSecondFn ? (
+                      <span>
+                        tanh<sup>-1</sup>
+                      </span>
+                    ) : (
+                      "tanh"
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleConstant(Math.PI, "π")}
+                    className={sciKeyClass}
+                  >
+                    π
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => setAngleUnit((u) => (u === "RAD" ? "DEG" : "RAD"))}
+                    className={sciKeyClass}
+                    title="Toggle angle unit"
+                  >
+                    {angleUnit === "RAD" ? "Rad" : "Deg"}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={toggleSign}
+                    aria-label="Negate"
+                    className={`${digitKeyClass} text-[17px]`}
+                  >
+                    ⁺∕₋
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("0")}
+                    className={digitKeyClass}
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={inputDecimal}
+                    className={digitKeyClass}
+                  >
+                    .
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={handleEquals}
+                    aria-label="Equals"
+                    className={opKeyClass}
+                  >
+                    =
+                  </button>
+                </div>
+              ) : (
+                /* Programmer Mode 6x5 Keypad */
+                <div
+                  data-calc-keypad="true"
+                  data-calc-mode="programmer"
+                  className="flex-1 min-h-0 grid grid-cols-6 grid-rows-5 gap-1.5"
+                >
+                  {/* Row 1 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("A")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    A
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("B")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={handleBackspace}
+                    aria-label="Backspace"
+                    className={funcKeyClass}
+                  >
+                    <Delete className="w-[18px] h-[18px] stroke-[1.7]" />
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="func"
+                    onClick={clearEntry}
+                    className={funcKeyClass}
+                  >
+                    {showClearEntry ? "C" : "AC"}
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("mod")}
+                    className={sciKeyClass}
+                  >
+                    mod
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={() => handleOperator("/")}
+                    className={opKeyClass}
+                  >
+                    ÷
+                  </button>
+
+                  {/* Row 2 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("C")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    C
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("D")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    D
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("7")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    7
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 10}
+                    onClick={() => inputDigit("8")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    8
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 10}
+                    onClick={() => inputDigit("9")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    9
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={() => handleOperator("*")}
+                    className={opKeyClass}
+                  >
+                    ×
+                  </button>
+
+                  {/* Row 3 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("E")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    E
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    disabled={progBase < 16}
+                    onClick={() => inputDigit("F")}
+                    className={`${sciKeyClass} disabled:opacity-30`}
+                  >
+                    F
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("4")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    4
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("5")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    5
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("6")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    6
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={() => handleOperator("-")}
+                    className={opKeyClass}
+                  >
+                    −
+                  </button>
+
+                  {/* Row 4 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("and")}
+                    className={sciKeyClass}
+                  >
+                    AND
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("or")}
+                    className={sciKeyClass}
+                  >
+                    OR
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("1")}
+                    className={digitKeyClass}
+                  >
+                    1
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("2")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    2
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    disabled={progBase < 8}
+                    onClick={() => inputDigit("3")}
+                    className={`${digitKeyClass} disabled:opacity-30`}
+                  >
+                    3
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={() => handleOperator("+")}
+                    className={opKeyClass}
+                  >
+                    +
+                  </button>
+
+                  {/* Row 5 */}
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("xor")}
+                    className={sciKeyClass}
+                  >
+                    XOR
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => applyUnary("NOT", (v) => ({ value: ~Math.trunc(v) }))}
+                    className={sciKeyClass}
+                  >
+                    NOT
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("lsh")}
+                    className={sciKeyClass}
+                  >
+                    ≪
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="digit"
+                    onClick={() => inputDigit("0")}
+                    className={digitKeyClass}
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="sci"
+                    onClick={() => handleOperator("rsh")}
+                    className={sciKeyClass}
+                  >
+                    ≫
+                  </button>
+                  <button
+                    type="button"
+                    data-calc-btn="op"
+                    onClick={handleEquals}
+                    className={opKeyClass}
+                  >
+                    =
+                  </button>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
+        </motion.div>
+      </AnimatePresence>
 
       {/* History / Memory Slide-In Sidebar (triggered by top-left Sidebar button) */}
       <AnimatePresence>

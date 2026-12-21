@@ -27,6 +27,7 @@ import {
   Upload,
   X,
 } from "@/sparkle/components/FluentRegularIcons";
+import { MacOSDirectCommandIcon } from "./MacOSFramedIcons";
 import {
   Fluent3DCalculatorIcon,
   Fluent3DCameraIcon,
@@ -208,6 +209,15 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
     r.startsWith("/task-manager")
   ) {
     return <Fluent3DTaskManagerIcon className={cls} />;
+  }
+  if (
+    id === "app-console-direct" ||
+    r.startsWith("/console-direct") ||
+    r.startsWith("/direct-command") ||
+    r.startsWith("/terminal") ||
+    r.startsWith("/cmd")
+  ) {
+    return <MacOSDirectCommandIcon className={cls} />;
   }
   if (id === "app-craftmine" || r.startsWith("/craftmine")) {
     return <Fluent3DCraftmineIcon className={cls} />;

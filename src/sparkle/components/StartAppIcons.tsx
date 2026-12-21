@@ -27,6 +27,7 @@ import {
   Fluent3DWinUI3Icon,
 } from "./Fluent3DIcons";
 import { FluentHomeIcon } from "./FluentIcons";
+import { MacOSDirectCommandIcon } from "./MacOSFramedIcons";
 
 export type StartAppIconRenderer = (sizeClass?: string) => React.ReactNode;
 
@@ -277,6 +278,7 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   "app-sodver": originalAppIcon("app-sodver"),
   "app-screensight": (cls = "w-8 h-8") => <Fluent3DScreensightIcon className={cls} />,
   "app-task-manager": originalAppIcon("app-task-manager"),
+  "app-console-direct": (cls = "w-8 h-8") => <MacOSDirectCommandIcon className={cls} />,
   "app-activity-monitor": (cls = "w-8 h-8") => (
     <svg
       viewBox="0 0 64 64"
@@ -451,6 +453,14 @@ export function getStartAppIdForRoute(route: string): string {
   }
   if (cleanRoute.startsWith("/task-manager") || cleanRoute.startsWith("/activity-monitor")) {
     return "app-activity-monitor";
+  }
+  if (
+    cleanRoute.startsWith("/console-direct") ||
+    cleanRoute.startsWith("/direct-command") ||
+    cleanRoute.startsWith("/terminal") ||
+    cleanRoute.startsWith("/cmd")
+  ) {
+    return "app-console-direct";
   }
   if (cleanRoute.startsWith("/add-widgets")) {
     return "app-add-widgets";

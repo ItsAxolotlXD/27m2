@@ -1,31 +1,29 @@
-// @ts-nocheck -- ported as-is from the original Sparkle project, which was not written for this strict TypeScript setup.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Calendar,
-  Clock,
   RefreshCw,
   Radio,
-  ExternalLink,
   AlertCircle,
-  Sparkles,
   ChevronDown,
   ChevronUp,
-  SlidersHorizontal,
-  Flame,
+  SearchSparkle,
   Tv,
   X,
 } from "@/sparkle/components/FluentRegularIcons";
-import { Channel } from "../types";
-import { fetchChannelEpgGuide, EpgProgram, EpgGuideResponse } from "../services/epgService";
+import type { Channel } from "../types";
+import { fetchChannelEpgGuide, type EpgGuideResponse } from "../services/epgService";
+import { useSettings } from "../hooks/useSettings";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import { SpinningRing } from "./SpinningRing";
-import { FluentSearchIcon } from "./FluentIcons";
 
 interface EpgScheduleWidgetProps {
   currentChannel: Channel;
-  className?: string;
-  onClose?: () => void;
-  isSidebarMode?: boolean;
+  className?: string | undefined;
+  onClose?: (() => void) | undefined;
+  isSidebarMode?: boolean | undefined;
 }
+
+const DAY_NAMES = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
 
 export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
   currentChannel,
@@ -33,6 +31,9 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
   onClose,
   isSidebarMode = false,
 }) => {
+  const { settings } = useSettings();
+  const isLightMode = settings.theme === "light";
+
   const [guideData, setGuideData] = useState<EpgGuideResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +42,27 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
   const [expandedProgramId, setExpandedProgramId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  const listContainerRef = useRef<HTMLDivElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const listBounceRef = useRef<HTMLDivElement>(null);
   const liveProgramRef = useRef<HTMLDivElement>(null);
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const prevChannelIdRef = useRef<string>(currentChannel.id);
+
+  useRubberBandBounce({
+    scrollRef: listScrollRef,
+    contentRef: listBounceRef,
+    disabled: settings.reduceAllMotion,
+  });
+
+  // Reset selected date when switching to a different channel
+  useEffect(() => {
+    if (prevChannelIdRef.current !== currentChannel.id) {
+      prevChannelIdRef.current = currentChannel.id;
+      setSelectedDate("");
+      setExpandedProgramId(null);
+      setFilterQuery("");
+    }
+  }, [currentChannel.id]);
 
   // Fetch EPG for current channel and date
   const loadEpg = useCallback(
@@ -59,12 +78,14 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
           isManualRefresh,
         );
         setGuideData(data);
-        if (!selectedDate && data.dates && data.dates.length > 0) {
+        if (!selectedDate && data.dates.length > 0) {
           const todayStr = new Date().toISOString().slice(0, 10);
-          const match = data.dates.find((d) => d === todayStr) || data.dates[0];
-          setSelectedDate(match);
+          const match = data.dates.find((d) => d === todayStr) ?? data.dates[0];
+          if (match) {
+            setSelectedDate(match);
+          }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn("Lỗi tải lịch phát sóng từ epg.io.vn:", err);
         setError("Không thể tải lịch phát sóng từ epg.io.vn. Vui lòng thử lại.");
       } finally {
@@ -77,20 +98,22 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
 
   // Load when currentChannel changes or selectedDate changes
   useEffect(() => {
-    loadEpg(false);
-  }, [currentChannel.id, selectedDate]);
+    void loadEpg(false);
+  }, [loadEpg]);
 
   // Background auto-refresh every 3 minutes for daily real-time accuracy
   useEffect(() => {
     pollIntervalRef.current = setInterval(
       () => {
-        loadEpg(true);
+        void loadEpg(true);
       },
       3 * 60 * 1000,
     );
 
     return () => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
     };
   }, [loadEpg]);
 
@@ -99,14 +122,12 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
     if (!guideData?.programs) return [];
     let list = guideData.programs;
 
-    // Filter by selected date
     if (selectedDate) {
       list = list.filter((p) => p.start.startsWith(selectedDate));
     }
 
-    // Filter by search query
-    if (filterQuery.trim()) {
-      const q = filterQuery.trim().toLowerCase();
+    const q = filterQuery.trim().toLowerCase();
+    if (q) {
       list = list.filter(
         (p) =>
           p.title.toLowerCase().includes(q) ||
@@ -120,12 +141,12 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
 
   // Find currently live program
   const liveProgram = useMemo(() => {
-    return displayedPrograms.find((p) => p.isLive) || guideData?.programs.find((p) => p.isLive);
+    return displayedPrograms.find((p) => p.isLive) ?? guideData?.programs.find((p) => p.isLive);
   }, [displayedPrograms, guideData]);
 
   // Scroll to current live program
   const scrollToLive = useCallback(() => {
-    if (liveProgramRef.current && listContainerRef.current) {
+    if (liveProgramRef.current && listScrollRef.current) {
       liveProgramRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, []);
@@ -136,15 +157,14 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
       const t = setTimeout(scrollToLive, 350);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, [isLoading, liveProgram?.id, scrollToLive]);
 
-  // Format date tab labels
-  const formatDateLabel = (dateStr: string) => {
+  const formatDateLabel = (dateStr: string): string => {
     try {
       const todayStr = new Date().toISOString().slice(0, 10);
       const d = new Date(dateStr);
-      const dayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-      const dayName = dayNames[d.getDay()];
+      const dayName = DAY_NAMES[d.getDay()] ?? "";
       const day = String(d.getDate()).padStart(2, "0");
       const month = String(d.getMonth() + 1).padStart(2, "0");
 
@@ -160,291 +180,399 @@ export const EpgScheduleWidget: React.FC<EpgScheduleWidgetProps> = ({
   return (
     <div
       id="epg-schedule-widget"
+      data-epg-theme={isLightMode ? "light" : "dark"}
       className={`flex flex-col h-full min-h-0 select-none ${
+        isLightMode ? "text-[#1d1d1f]" : "text-[#f5f5f7]"
+      } ${
         isSidebarMode
           ? "bg-transparent border-0 shadow-none"
-          : `fluent-card rounded-2xl bg-white dark:bg-[#38383d] border border-black/10 dark:border-white/10 shadow-sm overflow-hidden ${className}`
+          : `rounded-2xl overflow-hidden border shadow-sm ${
+              isLightMode ? "bg-white/90 border-black/[0.08]" : "bg-[#1c1c1e]/90 border-white/[0.1]"
+            } ${className}`
       }`}
     >
-      {/* Sidebar Mode Header: Clean header with "Search for programs" input on the left and Close button X on the right */}
-      {isSidebarMode ? (
-        <div className="h-14 px-3 sm:px-4 flex items-center justify-between gap-3 border-b border-black/10 dark:border-white/10 bg-[#16181d] shrink-0">
-          {/* Search Box matching Start Menu design */}
-          <div className="app-search-box app-search-box--dark group relative flex-1 min-w-0 h-8 flex items-center px-2.5 gap-2 rounded-[6px] transition-colors">
-            <FluentSearchIcon className="w-[15px] h-[15px] text-white shrink-0 pointer-events-none" />
-            <input
-              type="text"
-              value={filterQuery}
-              onChange={(e) => setFilterQuery(e.target.value)}
-              placeholder="Search for programs"
-              className="w-full !bg-transparent text-[12.5px] text-white placeholder:text-neutral-400 !outline-none !border-none !border-b-0 !shadow-none py-0 pr-5"
-            />
-            {filterQuery && (
-              <button
-                type="button"
-                onClick={() => setFilterQuery("")}
-                className="absolute right-1.5 text-neutral-300 hover:text-white p-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
-                title="Clear search"
+      {/* macOS Sheet Header */}
+      <div
+        className={`shrink-0 px-3.5 pt-3.5 pb-3 border-b ${
+          isLightMode ? "border-black/[0.07] bg-white/45" : "border-white/[0.08] bg-white/[0.025]"
+        }`}
+      >
+        {/* Top Row: Channel title & circular glass actions */}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0 overflow-hidden border ${
+                isLightMode
+                  ? "bg-white/85 border-black/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                  : "bg-white/[0.08] border-white/[0.1]"
+              }`}
+            >
+              {currentChannel.logo ? (
+                <img
+                  src={currentChannel.logo}
+                  alt={currentChannel.name}
+                  className="w-6 h-6 object-contain"
+                />
+              ) : (
+                <Calendar
+                  className={`w-4 h-4 ${isLightMode ? "text-[#007aff]" : "text-[#4cc2ff]"}`}
+                />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h3
+                className={`text-[14px] font-semibold tracking-[-0.015em] leading-tight truncate ${
+                  isLightMode ? "text-[#1d1d1f]" : "text-white"
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+                Lịch phát sóng
+              </h3>
+              <p
+                className={`text-[11.5px] leading-tight truncate mt-0.5 ${
+                  isLightMode ? "text-[#1d1d1f]/55" : "text-white/55"
+                }`}
+              >
+                {currentChannel.name}
+              </p>
+            </div>
           </div>
 
-          {/* Action buttons: live quick jump, refresh, and close X button */}
           <div className="flex items-center gap-1.5 shrink-0">
             {liveProgram && (
               <button
                 type="button"
+                data-epg-shiny-btn="true"
                 onClick={scrollToLive}
                 title="Cuộn tới chương trình đang phát"
-                className="px-2 py-1.5 rounded-full text-[11px] font-medium bg-[#4cc2ff]/15 hover:bg-[#4cc2ff]/25 active:scale-95 text-[#4cc2ff] transition-all flex items-center gap-1 cursor-pointer border-0"
+                className={`epg-toolbar-pill h-[30px] px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  isLightMode
+                    ? "!text-[#007aff] !bg-[#007aff]/[0.1] !border-[#007aff]/20 hover:!bg-[#007aff]/[0.16]"
+                    : "!text-[#4cc2ff] !bg-[#0a84ff]/[0.18] !border-[#4cc2ff]/25 hover:!bg-[#0a84ff]/[0.28]"
+                }`}
               >
                 <Radio className="w-3 h-3 animate-pulse" />
-                <span className="hidden sm:inline">Đang chiếu</span>
+                <span className="hidden sm:inline">Đang phát</span>
               </button>
             )}
 
             <button
               type="button"
-              onClick={() => loadEpg(true)}
+              data-epg-shiny-btn="true"
+              onClick={() => void loadEpg(true)}
               disabled={isRefreshing || isLoading}
               title="Làm mới lịch phát sóng"
-              className={`p-2 rounded-full text-[#9CA3AF] hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer border-0 ${
-                isRefreshing ? "animate-spin text-[#4cc2ff]" : ""
+              aria-label="Làm mới lịch phát sóng"
+              className={`epg-toolbar-pill w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50 ${
+                isRefreshing ? (isLightMode ? "!text-[#007aff]" : "!text-[#4cc2ff]") : ""
               }`}
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-[14px] h-[14px] ${isRefreshing ? "animate-spin" : ""}`} />
             </button>
 
-            {onClose && (
+            {isSidebarMode && onClose && (
               <button
                 type="button"
+                data-epg-shiny-btn="true"
                 onClick={onClose}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#9CA3AF] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 border-0 ml-0.5"
                 title="Đóng lịch phát sóng"
+                aria-label="Đóng lịch phát sóng"
+                className="epg-toolbar-pill w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[14px] h-[14px]" />
               </button>
             )}
           </div>
         </div>
-      ) : (
-        /* Non-sidebar fallback header */
-        <div className="p-3.5 sm:p-4 border-b border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-black/20 flex flex-col gap-2 shrink-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[#4cc2ff]/15 text-[#4cc2ff] flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-[#111827] dark:text-white truncate leading-tight">
-                  Lịch phát sóng
-                </h3>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {liveProgram && (
-                <button
-                  type="button"
-                  onClick={scrollToLive}
-                  title="Cuộn tới chương trình đang phát"
-                  className="px-2 py-1 rounded-[6px] text-[11px] font-medium bg-[#4cc2ff]/15 hover:bg-[#4cc2ff]/25 active:scale-95 text-[#0078d4] dark:text-[#4cc2ff] transition-all flex items-center gap-1 cursor-pointer border-0"
-                >
-                  <Radio className="w-3 h-3 animate-pulse" />
-                  <span className="hidden sm:inline">Đang chiếu</span>
-                </button>
-              )}
-
+        {/* macOS Capsule Search Field */}
+        <div className="mt-2.5">
+          <div className="menubar-search-capsule epg-search-capsule h-[32px] pl-3 pr-2 rounded-full flex items-center gap-2 relative">
+            <SearchSparkle
+              className={`w-[14px] h-[14px] shrink-0 opacity-85 pointer-events-none ${
+                isLightMode ? "text-[#1d1d1f]/65" : "text-white/75"
+              }`}
+            />
+            <input
+              type="text"
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              placeholder="Tìm chương trình..."
+              className={`w-full flex-1 min-w-0 !bg-transparent text-[12.5px] !outline-none !border-0 !shadow-none py-0 ${
+                isLightMode
+                  ? "text-[#1d1d1f] placeholder:text-[#1d1d1f]/45"
+                  : "text-white placeholder:text-white/45"
+              }`}
+            />
+            {filterQuery && (
               <button
                 type="button"
-                onClick={() => loadEpg(true)}
-                disabled={isRefreshing || isLoading}
-                title="Làm mới lịch phát sóng"
-                className={`p-1.5 rounded-[6px] text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer border-0 ${
-                  isRefreshing ? "animate-spin text-[#4cc2ff]" : ""
+                data-epg-plain-btn="true"
+                onClick={() => setFilterQuery("")}
+                className={`w-5 h-5 rounded-full flex items-center justify-center cursor-pointer border-0 bg-transparent transition-colors ${
+                  isLightMode
+                    ? "text-[#1d1d1f]/45 hover:text-[#1d1d1f] hover:bg-black/[0.06]"
+                    : "text-white/50 hover:text-white hover:bg-white/[0.1]"
                 }`}
+                title="Xóa tìm kiếm"
+                aria-label="Xóa tìm kiếm"
               >
-                <RefreshCw className="w-4 h-4" />
+                <X className="w-3 h-3" />
               </button>
-            </div>
+            )}
           </div>
         </div>
-      )}
 
-      {/* Date Tabs Filter Bar (no clock, no epg source text, no outline) */}
-      <div className="px-3 sm:px-4 py-2 border-b border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] flex items-center gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
-        {guideData?.dates && guideData.dates.length > 0 ? (
-          guideData.dates.map((dateStr) => {
-            const isSelected = selectedDate === dateStr;
-            return (
-              <button
-                key={dateStr}
-                type="button"
-                onClick={() => setSelectedDate(dateStr)}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 border-0 ${
-                  isSelected
-                    ? "bg-[#4cc2ff] text-black font-bold shadow-xs"
-                    : "bg-black/5 dark:bg-white/10 text-[#4B5563] dark:text-[#D1D5DB] hover:bg-black/10 dark:hover:bg-white/15"
-                }`}
-              >
-                {formatDateLabel(dateStr)}
-              </button>
-            );
-          })
-        ) : (
-          <div className="text-[11px] text-[#9CA3AF]">Hôm nay</div>
-        )}
+        {/* Date Tabs Filter Strip */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {guideData?.dates && guideData.dates.length > 0 ? (
+            guideData.dates.map((dateStr) => {
+              const isSelected = selectedDate === dateStr;
+              return (
+                <button
+                  key={dateStr}
+                  type="button"
+                  data-epg-plain-btn="true"
+                  onClick={() => setSelectedDate(dateStr)}
+                  className={`px-3 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 border ${
+                    isSelected
+                      ? isLightMode
+                        ? "bg-[#007aff] border-[#007aff] text-white shadow-[0_1px_4px_rgba(0,122,255,0.3)]"
+                        : "bg-[#0a84ff] border-[#4cc2ff]/30 text-white shadow-[0_1px_6px_rgba(10,132,255,0.38)]"
+                      : isLightMode
+                        ? "bg-black/[0.045] border-black/[0.05] text-[#1d1d1f]/75 hover:bg-black/[0.08] hover:text-[#1d1d1f]"
+                        : "bg-white/[0.07] border-white/[0.06] text-white/75 hover:bg-white/[0.12] hover:text-white"
+                  }`}
+                >
+                  {formatDateLabel(dateStr)}
+                </button>
+              );
+            })
+          ) : (
+            <span
+              className={`text-[11.5px] font-medium px-1 ${
+                isLightMode ? "text-[#1d1d1f]/50" : "text-white/50"
+              }`}
+            >
+              Hôm nay
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Program Schedule List: No borders/outlines on cards, start-only time enlarged */}
+      {/* Program Schedule List */}
       <div
-        ref={listContainerRef}
-        className="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-2 no-scrollbar"
+        ref={listScrollRef}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar"
       >
-        {isLoading ? (
-          <div className="h-64 flex flex-col items-center justify-center space-y-3">
-            <SpinningRing size={38} strokeWidth={3.5} />
-            <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Đang tải lịch phát sóng...</p>
-          </div>
-        ) : error ? (
-          <div className="h-56 p-4 rounded-xl bg-black/5 dark:bg-white/5 flex flex-col items-center justify-center text-center space-y-2.5 border-0">
-            <AlertCircle className="w-8 h-8 text-amber-500/80" />
-            <p className="text-xs text-[#111827] dark:text-white font-medium max-w-[260px]">
-              {error}
-            </p>
-            <div className="flex items-center gap-2 pt-1">
+        <div ref={listBounceRef} className="p-3 space-y-2">
+          {isLoading ? (
+            <div className="h-64 flex flex-col items-center justify-center gap-3">
+              <SpinningRing size={34} strokeWidth={3} />
+              <p className={`text-[12.5px] ${isLightMode ? "text-[#1d1d1f]/55" : "text-white/55"}`}>
+                Đang tải lịch phát sóng...
+              </p>
+            </div>
+          ) : error ? (
+            <div
+              className={`h-56 p-5 rounded-[14px] border flex flex-col items-center justify-center text-center gap-2.5 ${
+                isLightMode
+                  ? "bg-white/80 border-black/[0.06]"
+                  : "bg-white/[0.05] border-white/[0.08]"
+              }`}
+            >
+              <AlertCircle className="w-8 h-8 text-amber-500/85" />
+              <p
+                className={`text-[12.5px] font-medium max-w-[260px] ${
+                  isLightMode ? "text-[#1d1d1f]" : "text-white"
+                }`}
+              >
+                {error}
+              </p>
               <button
                 type="button"
-                onClick={() => loadEpg(true)}
-                className="px-3 py-1 rounded-full text-xs font-semibold bg-[#4cc2ff] text-black hover:bg-[#6bd0ff] transition-all cursor-pointer border-0"
+                data-epg-plain-btn="true"
+                onClick={() => void loadEpg(true)}
+                className={`mt-1 px-4 py-1.5 rounded-full text-[12px] font-semibold text-white transition-colors cursor-pointer border-0 ${
+                  isLightMode
+                    ? "bg-[#007aff] hover:bg-[#006be0]"
+                    : "bg-[#0a84ff] hover:bg-[#2292ff]"
+                }`}
               >
                 Thử lại
               </button>
             </div>
-          </div>
-        ) : displayedPrograms.length === 0 ? (
-          <div className="h-56 p-4 rounded-xl bg-black/5 dark:bg-white/5 flex flex-col items-center justify-center text-center space-y-2 border-0">
-            <Tv className="w-8 h-8 text-neutral-400" />
-            <p className="text-xs font-medium text-[#111827] dark:text-white">
-              Chưa có dữ liệu lịch phát sóng cho ngày này
-            </p>
-          </div>
-        ) : (
-          displayedPrograms.map((program) => {
-            const isLive = program.isLive;
-            const isExpanded = expandedProgramId === program.id;
-
-            return (
-              <div
-                key={program.id}
-                ref={isLive ? liveProgramRef : undefined}
-                className={`relative rounded-xl transition-all p-2.5 sm:p-3 text-left border-0 outline-none ${
-                  isLive
-                    ? "bg-[#4cc2ff]/15 dark:bg-[#4cc2ff]/20 shadow-sm"
-                    : program.isPast
-                      ? "bg-black/[0.03] dark:bg-white/[0.04] opacity-75"
-                      : "bg-black/[0.05] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.1]"
+          ) : displayedPrograms.length === 0 ? (
+            <div
+              className={`h-56 p-5 rounded-[14px] border flex flex-col items-center justify-center text-center gap-2.5 ${
+                isLightMode
+                  ? "bg-white/80 border-black/[0.06]"
+                  : "bg-white/[0.05] border-white/[0.08]"
+              }`}
+            >
+              <Tv className={`w-8 h-8 ${isLightMode ? "text-[#1d1d1f]/30" : "text-white/30"}`} />
+              <p
+                className={`text-[12.5px] font-medium ${
+                  isLightMode ? "text-[#1d1d1f]/75" : "text-white/75"
                 }`}
               >
-                {/* Top Row: Start time enlarged (no stop time) & Badges */}
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="flex items-center gap-2">
-                    {/* Enlarged start-only time */}
-                    <span
-                      className={`text-sm sm:text-base font-mono font-extrabold tracking-tight ${
-                        isLive
-                          ? "text-[#0078d4] dark:text-[#4cc2ff]"
-                          : "text-neutral-800 dark:text-white"
-                      }`}
-                    >
-                      {program.startTimeText}
-                    </span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      ({program.durationMinutes}p)
-                    </span>
-                  </div>
+                Chưa có dữ liệu lịch phát sóng cho ngày này
+              </p>
+            </div>
+          ) : (
+            displayedPrograms.map((program) => {
+              const isLive = program.isLive;
+              const isExpanded = expandedProgramId === program.id;
 
-                  {isLive && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#4cc2ff] text-black shadow-xs flex items-center gap-1 shrink-0 animate-pulse border-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-black" />
-                      Đang phát
-                    </span>
-                  )}
-                  {program.isUpcoming && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-500/15 text-neutral-600 dark:text-neutral-300 border-0">
-                      Sắp phát
-                    </span>
-                  )}
-                </div>
-
-                {/* Live Progress Bar */}
-                {isLive && (
-                  <div className="w-full h-1 bg-black/10 dark:bg-white/15 rounded-full overflow-hidden my-1.5 border-0">
-                    <div
-                      className="h-full bg-[#4cc2ff] transition-all duration-1000 ease-linear rounded-full"
-                      style={{ width: `${program.progress}%` }}
-                    />
-                  </div>
-                )}
-
-                {/* Main Content: Title & Thumbnail */}
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="min-w-0 flex-1">
-                    <h4
-                      className={`text-xs sm:text-[13px] font-semibold leading-snug line-clamp-2 ${
-                        isLive
-                          ? "text-[#0078d4] dark:text-[#4cc2ff] font-bold"
-                          : "text-[#111827] dark:text-neutral-100"
-                      }`}
-                    >
-                      {program.title}
-                    </h4>
-
-                    {program.description && (
-                      <p
-                        className={`text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed ${
-                          isExpanded ? "" : "line-clamp-1"
+              return (
+                <div
+                  key={program.id}
+                  ref={isLive ? liveProgramRef : undefined}
+                  className={`relative rounded-[13px] border p-3 text-left transition-colors ${
+                    isLive
+                      ? isLightMode
+                        ? "bg-[#007aff]/[0.085] border-[#007aff]/30 shadow-[0_2px_10px_rgba(0,122,255,0.08)]"
+                        : "bg-[#0a84ff]/[0.16] border-[#4cc2ff]/35 shadow-[0_2px_12px_rgba(10,132,255,0.16)]"
+                      : program.isPast
+                        ? isLightMode
+                          ? "bg-black/[0.025] border-black/[0.045] opacity-60 hover:opacity-90"
+                          : "bg-white/[0.03] border-white/[0.05] opacity-60 hover:opacity-90"
+                        : isLightMode
+                          ? "bg-white/90 border-black/[0.06] hover:bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                          : "bg-white/[0.055] border-white/[0.08] hover:bg-white/[0.09]"
+                  }`}
+                >
+                  {/* Top Row: Start time & Status badge */}
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-baseline gap-1.5">
+                      <span
+                        className={`text-[15px] font-semibold tracking-[-0.02em] tabular-nums ${
+                          isLive
+                            ? isLightMode
+                              ? "text-[#007aff]"
+                              : "text-[#4cc2ff]"
+                            : isLightMode
+                              ? "text-[#1d1d1f]"
+                              : "text-white"
                         }`}
                       >
-                        {program.description}
-                      </p>
+                        {program.startTimeText}
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium tabular-nums ${
+                          isLightMode ? "text-[#1d1d1f]/45" : "text-white/45"
+                        }`}
+                      >
+                        {program.durationMinutes}p
+                      </span>
+                    </div>
+
+                    {isLive && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5 shrink-0 ${
+                          isLightMode ? "bg-[#007aff] text-white" : "bg-[#0a84ff] text-white"
+                        }`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                        Đang phát
+                      </span>
+                    )}
+                    {program.isUpcoming && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
+                          isLightMode
+                            ? "bg-black/[0.06] text-[#1d1d1f]/65"
+                            : "bg-white/[0.1] text-white/70"
+                        }`}
+                      >
+                        Sắp phát
+                      </span>
                     )}
                   </div>
 
-                  {program.thumbnail && (
-                    <img
-                      src={program.thumbnail}
-                      alt={program.title}
-                      loading="lazy"
-                      className="w-12 h-8 sm:w-14 sm:h-9 object-cover rounded-md bg-black/10 shrink-0 border-0"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
+                  {/* Live Progress Bar */}
+                  {isLive && (
+                    <div
+                      className={`w-full h-[3px] rounded-full overflow-hidden my-2 ${
+                        isLightMode ? "bg-[#007aff]/15" : "bg-white/15"
+                      }`}
+                    >
+                      <div
+                        className={`h-full transition-all duration-1000 ease-linear rounded-full ${
+                          isLightMode ? "bg-[#007aff]" : "bg-[#4cc2ff]"
+                        }`}
+                        style={{ width: `${program.progress}%` }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Main Content: Title & Thumbnail */}
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <h4
+                        className={`text-[13px] font-semibold leading-snug line-clamp-2 ${
+                          isLive
+                            ? isLightMode
+                              ? "text-[#0062cc]"
+                              : "text-[#8bd7ff]"
+                            : isLightMode
+                              ? "text-[#1d1d1f]"
+                              : "text-white/95"
+                        }`}
+                      >
+                        {program.title}
+                      </h4>
+
+                      {program.description && (
+                        <p
+                          className={`text-[11.5px] mt-1 leading-relaxed ${
+                            isLightMode ? "text-[#1d1d1f]/60" : "text-white/55"
+                          } ${isExpanded ? "" : "line-clamp-2"}`}
+                        >
+                          {program.description}
+                        </p>
+                      )}
+                    </div>
+
+                    {program.thumbnail && (
+                      <img
+                        src={program.thumbnail}
+                        alt={program.title}
+                        loading="lazy"
+                        className={`w-14 h-9 object-cover rounded-[8px] shrink-0 border ${
+                          isLightMode
+                            ? "bg-black/[0.04] border-black/[0.06]"
+                            : "bg-white/[0.06] border-white/[0.08]"
+                        }`}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = "none";
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Expand / Collapse description toggle */}
+                  {program.description && program.description.length > 75 && (
+                    <button
+                      type="button"
+                      data-epg-plain-btn="true"
+                      onClick={() => setExpandedProgramId(isExpanded ? null : program.id)}
+                      className={`mt-1.5 text-[11px] font-medium bg-transparent border-0 p-0 flex items-center gap-0.5 cursor-pointer hover:underline ${
+                        isLightMode ? "text-[#007aff]" : "text-[#4cc2ff]"
+                      }`}
+                    >
+                      <span>{isExpanded ? "Thu gọn" : "Chi tiết"}</span>
+                      {isExpanded ? (
+                        <ChevronUp className="w-3 h-3" />
+                      ) : (
+                        <ChevronDown className="w-3 h-3" />
+                      )}
+                    </button>
                   )}
                 </div>
-
-                {/* Expand / Collapse description toggle if text is longer */}
-                {program.description && program.description.length > 50 && (
-                  <button
-                    type="button"
-                    onClick={() => setExpandedProgramId(isExpanded ? null : program.id)}
-                    className="mt-1 text-[10px] text-[#4cc2ff] hover:underline flex items-center gap-0.5 cursor-pointer border-0"
-                  >
-                    <span>{isExpanded ? "Thu gọn" : "Chi tiết"}</span>
-                    {isExpanded ? (
-                      <ChevronUp className="w-3 h-3" />
-                    ) : (
-                      <ChevronDown className="w-3 h-3" />
-                    )}
-                  </button>
-                )}
-              </div>
-            );
-          })
-        )}
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );

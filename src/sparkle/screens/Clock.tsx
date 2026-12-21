@@ -1,12 +1,4 @@
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlarmClock,
@@ -25,15 +17,16 @@ import {
   Globe,
   Hourglass,
   MapPin,
-  Menu,
   Minus,
   Moon,
+  PanelLeft,
   Pause,
   Pencil,
   Play,
   Plus,
   RotateCcw,
   Search,
+  Settings,
   SlidersHorizontal,
   Sun,
   Target,
@@ -43,16 +36,10 @@ import {
   X,
 } from "@/sparkle/components/FluentRegularIcons";
 import { useSettings } from "../hooks/useSettings";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
-import {
-  getWindowFrameSurfaceStyle,
-  getWindowMainContentSurfaceStyle,
-  getWindowOverlaySidebarSurfaceStyle,
-  getWindowSidebarSurfaceStyle,
-  getWindowStandaloneSidebarSurfaceStyle,
-} from "../components/WindowAppSidebar";
+import { getWindowFrameSurfaceStyle } from "../components/WindowAppSidebar";
 import { Fluent3DClockIcon } from "../components/Fluent3DIcons";
-import { FluentSettingsIcon } from "../components/FluentIcons";
 import { WorldClockMap } from "../components/WorldClockMap";
 import { WinUISelect } from "../components/WinUISelect";
 import { getAccountLabel, useAuthSession } from "../services/authSession";
@@ -121,88 +108,11 @@ interface RingingAlert {
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
 const ALARM_SOUNDS = ["Chimes", "Xylophone", "Ascending", "Echo", "Tap"] as const;
 
-const ClockMorphingVerticalIndicator: React.FC<{
-  containerRef: React.RefObject<HTMLDivElement | null>;
-  dependencyKey: string;
-  reduceMotion: boolean;
-}> = ({ containerRef, dependencyKey, reduceMotion }) => {
-  const [coords, setCoords] = useState<{ top: number; height: number } | null>(null);
-  const [animPhase, setAnimPhase] = useState(0);
-  const prevTopRef = useRef<number | null>(null);
-
-  const measure = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const activeEl = container.querySelector('[data-nav-active="true"]') as HTMLElement | null;
-    if (!activeEl) {
-      setCoords(null);
-      return;
-    }
-    const cRect = container.getBoundingClientRect();
-    const aRect = activeEl.getBoundingClientRect();
-    if (aRect.height === 0 && aRect.width === 0) return;
-
-    const top = aRect.top - cRect.top;
-    const height = aRect.height;
-
-    setCoords((prev) => {
-      if (prev && Math.abs(prev.top - top) < 0.5 && Math.abs(prev.height - height) < 0.5) {
-        return prev;
-      }
-      if (prevTopRef.current !== null && Math.abs(prevTopRef.current - top) > 2) {
-        setAnimPhase((p) => p + 1);
-      }
-      prevTopRef.current = top;
-      return { top, height };
-    });
-  }, [containerRef]);
-
-  useLayoutEffect(() => {
-    measure();
-    const t = window.setTimeout(measure, 160);
-    window.addEventListener("resize", measure);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("resize", measure);
-    };
-  }, [measure, dependencyKey]);
-
-  if (!coords) return null;
-
-  const indicatorHeight = Math.min(15, Math.max(12, coords.height * 0.48));
-  const targetY = coords.top + (coords.height - indicatorHeight) / 2;
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      initial={false}
-      animate={{ y: targetY }}
-      transition={
-        reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38, mass: 0.8 }
-      }
-      style={{ top: 0, height: indicatorHeight }}
-      className="pointer-events-none absolute left-[6px] w-[3px] z-30"
-    >
-      <motion.div
-        key={animPhase}
-        className="w-full h-full rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]"
-        initial={{ scaleY: 1 }}
-        animate={animPhase > 0 && !reduceMotion ? { scaleY: [1, 1.45, 1] } : { scaleY: 1 }}
-        transition={
-          reduceMotion
-            ? { duration: 0 }
-            : { duration: 0.36, times: [0, 0.5, 1], ease: [0.4, 0, 0.2, 1] }
-        }
-      />
-    </motion.div>
-  );
-};
-
 const EVENT_CATEGORY_META: Record<
   CalendarEventCategory,
   { color: string; bg: string; text: string }
 > = {
-  Sodium: { color: "#0078d4", bg: "rgba(0, 120, 212, 0.14)", text: "#0067b8" },
+  Sodium: { color: "#0078d4", bg: "rgba(0, 120, 212, 0.14)", text: "#007aff" },
   Work: { color: "#7c3aed", bg: "rgba(124, 58, 237, 0.14)", text: "#6d28d9" },
   Personal: { color: "#10b981", bg: "rgba(16, 185, 129, 0.14)", text: "#059669" },
   Holiday: { color: "#f59e0b", bg: "rgba(245, 158, 11, 0.16)", text: "#d97706" },
@@ -249,13 +159,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
   const session = useAuthSession();
   const accountLabel = getAccountLabel(session);
 
-  const {
-    isInsideWindowFrame,
-    isCompactWindow: frameCompactWindow,
-    isWindowSidebarCollapsed: frameSidebarCollapsed,
-    isWindowSidebarDrawerOpen: frameDrawerOpen,
-    onCloseWindowSidebarDrawer: frameCloseDrawer,
-  } = useContext(WindowTitleBarPortalContext);
+  const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
 
   const [prefs, setPrefs] = useState<ClockPreferences>(() => loadClockPreferences());
   const isDark =
@@ -270,30 +174,30 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
     () =>
       isDark
         ? {
-            surface: "rgba(255,255,255,0.045)",
-            surfaceSolid: "#2b2f37",
-            surfaceHover: "rgba(255,255,255,0.08)",
-            border: "rgba(255,255,255,0.085)",
+            surface: "rgba(255,255,255,0.055)",
+            surfaceSolid: "#26282e",
+            surfaceHover: "rgba(255,255,255,0.09)",
+            border: "rgba(255,255,255,0.09)",
             divider: "rgba(255,255,255,0.09)",
-            text: "#ffffff",
-            textMuted: "#a1a1aa",
-            accent: "#4cc2ff",
-            accentText: "#000000",
-            buttonBg: "rgba(255,255,255,0.07)",
+            text: "#f5f5f7",
+            textMuted: "#98989f",
+            accent: "#0a84ff",
+            accentText: "#ffffff",
+            buttonBg: "rgba(255,255,255,0.08)",
             buttonBorder: "rgba(255,255,255,0.12)",
           }
         : {
-            surface: "rgba(255,255,255,0.78)",
+            surface: "rgba(255,255,255,0.88)",
             surfaceSolid: "#ffffff",
-            surfaceHover: "rgba(0,0,0,0.035)",
-            border: "rgba(0,0,0,0.08)",
-            divider: "rgba(0,0,0,0.085)",
-            text: "#18181b",
-            textMuted: "#6b7280",
-            accent: "#0067b8",
+            surfaceHover: "rgba(0,0,0,0.04)",
+            border: "rgba(0,0,0,0.075)",
+            divider: "rgba(0,0,0,0.08)",
+            text: "#1d1d1f",
+            textMuted: "#6e6e73",
+            accent: "#007aff",
             accentText: "#ffffff",
-            buttonBg: "#ffffff",
-            buttonBorder: "rgba(0,0,0,0.12)",
+            buttonBg: "rgba(255,255,255,0.9)",
+            buttonBorder: "rgba(0,0,0,0.09)",
           },
     [isDark],
   );
@@ -307,47 +211,32 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
     if (mapped) setActiveTab(mapped);
   }, [routeState?.appSection, routeState?.sectionNonce]);
 
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
-  const desktopNavRef = useRef<HTMLDivElement>(null);
-  const drawerNavRef = useRef<HTMLDivElement>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
 
-  const effectiveIsCompact = isInsideWindowFrame ? Boolean(frameCompactWindow) : false;
-  const effectiveIsCollapsed = isInsideWindowFrame
-    ? Boolean(frameSidebarCollapsed)
-    : isSidebarCollapsed;
-  const effectiveIsDrawerOpen = isInsideWindowFrame ? Boolean(frameDrawerOpen) : isMobileDrawerOpen;
-
-  const closeSidebarDrawer = () => {
-    if (isInsideWindowFrame) {
-      frameCloseDrawer?.();
-    } else {
-      setIsMobileDrawerOpen(false);
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
     }
-  };
+  }, [settings.mobileMode]);
+
+  const { innerRef: sidebarBounceRef } = useRubberBandBounce(sidebarScrollRef, {
+    disabled: settings.reduceAllMotion,
+  });
 
   const selectTab = (tab: ClockNavTab) => {
     setActiveTab(tab);
-    closeSidebarDrawer();
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
   };
 
-  const showNavTooltip = (label: string, e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setTooltip({
-      label,
-      top: rect.top + rect.height / 2,
-      left: rect.right + 10,
-    });
+  const handleRootKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+      e.preventDefault();
+      setSidebarOpen((prev) => !prev);
+    }
   };
-
-  const embeddedSurfaceStyle = isInsideWindowFrame
-    ? getWindowSidebarSurfaceStyle(effectiveTheme)
-    : getWindowStandaloneSidebarSurfaceStyle(effectiveTheme);
-
-  const mainContentSurfaceStyle = getWindowMainContentSurfaceStyle(effectiveTheme);
-
-  const overlaySurfaceStyle = getWindowOverlaySidebarSurfaceStyle(effectiveTheme);
 
   // Current real clock tick
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -944,14 +833,32 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
     setEventModalOpen(false);
   };
 
-  const navItems: ReadonlyArray<{
+  const scheduleNavItems: ReadonlyArray<{
+    id: ClockNavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: "calendar", label: "Calendar", icon: Calendar },
+    {
+      id: "reminders",
+      label: "Reminders",
+      icon: CheckSquare,
+      badge: reminders.filter((r) => !r.completed).length,
+    },
+    {
+      id: "events",
+      label: "Events",
+      icon: CalendarClock,
+      badge: calendarEvents.filter((evt) => evt.date === todayDateKey).length,
+    },
+  ];
+
+  const timeNavItems: ReadonlyArray<{
     id: ClockNavTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { id: "calendar", label: "Calendar", icon: Calendar },
-    { id: "reminders", label: "Reminders", icon: CheckSquare },
-    { id: "events", label: "Events", icon: CalendarClock },
     { id: "focus", label: "Focus sessions", icon: Target },
     { id: "timer", label: "Timer", icon: Hourglass },
     { id: "alarm", label: "Alarm", icon: Bell },
@@ -959,89 +866,71 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
     { id: "world-clock", label: "World clock", icon: Globe },
   ];
 
-  const indicatorDependencyKey = `${activeTab}|${effectiveIsCollapsed}|${effectiveIsDrawerOpen}`;
+  const CLOCK_VIEW_LABELS: Record<ClockNavTab, string> = {
+    calendar: "Calendar",
+    reminders: "Reminders",
+    events: "Events",
+    focus: "Focus sessions",
+    timer: "Timer",
+    alarm: "Alarm",
+    stopwatch: "Stopwatch",
+    "world-clock": "World clock",
+    settings: "Settings",
+  };
+  const activeViewLabel = CLOCK_VIEW_LABELS[activeTab] ?? "Calendar and Clock";
 
-  const renderSidebarBody = (
-    collapsed: boolean,
-    navContainerRef: React.RefObject<HTMLDivElement | null>,
-  ) => (
-    <div ref={navContainerRef} className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      {/* Primary Clock Modes */}
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2 pt-1 pb-2 space-y-1">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-nav-active={isActive ? "true" : undefined}
-              onClick={() => selectTab(item.id)}
-              onMouseEnter={collapsed ? (e) => showNavTooltip(item.label, e) : undefined}
-              onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-              aria-label={item.label}
-              aria-current={isActive ? "page" : undefined}
-              className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-                collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-              } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-                isActive
-                  ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
-                  : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0 stroke-[1.75]" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </button>
-          );
-        })}
-      </div>
+  const miniNowLabel = useMemo(() => {
+    const d = new Date(nowMs);
+    return d.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: prefs.hourFormat === "12h",
+    });
+  }, [nowMs, prefs.hourFormat]);
 
-      {/* Bottom Sign in & Settings pinned footer matching Windows 11 Clock */}
-      <div className="shrink-0 p-2 space-y-1 border-t border-black/[0.05] dark:border-white/[0.06]">
-        <button
-          type="button"
-          onClick={() => {
-            closeSidebarDrawer();
-            if (accountLabel) {
-              showAppToast(`Signed in as ${accountLabel}`, {
-                appName: "Sodium Account",
-              });
-            } else {
-              navigate("/auth");
-            }
-          }}
-          onMouseEnter={collapsed ? (e) => showNavTooltip(accountLabel || "Sign in", e) : undefined}
-          onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-          aria-label={accountLabel || "Sign in"}
-          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal`}
-        >
-          <User className="w-4 h-4 shrink-0 stroke-[1.75]" />
-          {!collapsed && <span className="truncate">{accountLabel || "Sign in"}</span>}
-        </button>
+  const miniDateLabel = useMemo(() => {
+    const d = new Date(nowMs);
+    return d.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  }, [nowMs]);
 
-        <button
-          type="button"
-          data-nav-active={activeTab === "settings" ? "true" : undefined}
-          onClick={() => selectTab("settings")}
-          onMouseEnter={collapsed ? (e) => showNavTooltip("Settings", e) : undefined}
-          onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
-          aria-label="Settings"
-          aria-current={activeTab === "settings" ? "page" : undefined}
-          className={`sidebar-nav-item relative w-full h-[30px] flex items-center ${
-            collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-          } rounded-[7px] text-[13px] text-left transition-colors cursor-pointer border-none ${
-            activeTab === "settings"
-              ? "bg-black/[0.08] dark:bg-white/[0.14] font-medium text-black dark:text-white"
-              : "text-black/85 dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-black dark:hover:text-white font-normal"
-          }`}
-        >
-          <FluentSettingsIcon className="w-[17px] h-[17px] shrink-0 text-black dark:text-white" />
-          {!collapsed && <span className="truncate">Settings</span>}
-        </button>
-      </div>
-    </div>
+  const renderMacSidebarItem = (opts: {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+    active: boolean;
+    badge?: number | undefined;
+    onClick: () => void;
+  }) => (
+    <button
+      key={opts.id}
+      type="button"
+      data-clock-sidebar-item="true"
+      data-nav-active={opts.active ? "true" : undefined}
+      onClick={opts.onClick}
+      aria-label={opts.label}
+      aria-current={opts.active ? "page" : undefined}
+      className={`w-full h-[30px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left border-0 cursor-pointer transition-colors ${
+        opts.active
+          ? isDark
+            ? "bg-white/[0.16] text-white"
+            : "bg-black/[0.08] text-[#1d1d1f]"
+          : isDark
+            ? "bg-transparent text-white/85 hover:bg-white/[0.08]"
+            : "bg-transparent text-[#1f2937] hover:bg-black/[0.045]"
+      }`}
+    >
+      <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+        {opts.icon}
+      </span>
+      <span className="truncate flex-1">{opts.label}</span>
+      {opts.badge !== undefined && opts.badge > 0 && (
+        <span className="text-[11px] tabular-nums opacity-55">{opts.badge}</span>
+      )}
+    </button>
   );
 
   // Renderers for all Calendar and Clock views
@@ -1088,7 +977,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="flex items-center rounded-[6px] p-0.5 gap-0.5"
+                className="flex items-center rounded-[10px] p-0.5 gap-0.5"
               >
                 <button
                   type="button"
@@ -1122,7 +1011,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   border: `1px solid ${palette.buttonBorder}`,
                   color: palette.text,
                 }}
-                className="h-8 px-3 rounded-[6px] text-[12.5px] font-medium flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-[10px] text-[12.5px] font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add reminder</span>
@@ -1131,7 +1020,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 type="button"
                 onClick={() => openCreateEvent(selectedDateKey)}
                 style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                className="h-8 px-3.5 rounded-[6px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                className="h-8 px-3.5 rounded-[10px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New event</span>
@@ -1146,7 +1035,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="rounded-[8px] p-3.5 sm:p-4 backdrop-blur-sm"
+              className="rounded-[16px] p-3.5 sm:p-4 backdrop-blur-sm"
             >
               <div className="grid grid-cols-7 gap-1 mb-2">
                 {WEEKDAY_LABELS.map((dayLbl) => (
@@ -1197,7 +1086,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                               : "rgba(0, 0, 0, 0.03)"
                             : "transparent",
                       }}
-                      className={`min-h-[68px] sm:min-h-[78px] rounded-[6px] border p-1.5 flex flex-col justify-between text-left transition-colors cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.06] ${
+                      className={`min-h-[68px] sm:min-h-[78px] rounded-[10px] border p-1.5 flex flex-col justify-between text-left transition-colors cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.06] ${
                         cell.isCurrentMonth ? "" : "opacity-40"
                       }`}
                     >
@@ -1259,7 +1148,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="rounded-[8px] p-4 space-y-4 backdrop-blur-sm"
+              className="rounded-[16px] p-4 space-y-4 backdrop-blur-sm"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -1277,7 +1166,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => openCreateEvent(selectedDateKey)}
                   aria-label="Add event on selected day"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -1288,7 +1177,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 {dayEvents.length === 0 ? (
                   <div
                     style={{ color: palette.textMuted }}
-                    className="text-[12px] py-3 px-3 rounded-[6px] bg-black/[0.025] dark:bg-white/[0.03]"
+                    className="text-[12px] py-3 px-3 rounded-[10px] bg-black/[0.025] dark:bg-white/[0.03]"
                   >
                     No events scheduled for this day.
                   </div>
@@ -1302,7 +1191,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                           borderLeft: `3px solid ${meta.color}`,
                           backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.025)",
                         }}
-                        className="rounded-[6px] px-3 py-2.5 flex items-start justify-between gap-2"
+                        className="rounded-[10px] px-3 py-2.5 flex items-start justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <div className="text-[13px] font-semibold truncate">{evt.title}</div>
@@ -1348,7 +1237,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   dayReminders.map((rem) => (
                     <div
                       key={rem.id}
-                      className="flex items-center gap-2.5 py-1.5 px-2 rounded-[6px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                      className="flex items-center gap-2.5 py-1.5 px-2 rounded-[10px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                     >
                       <button
                         type="button"
@@ -1437,7 +1326,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     border: `1px solid ${palette.buttonBorder}`,
                     color: palette.text,
                   }}
-                  className="h-8 px-3 rounded-[6px] text-[12px] font-medium cursor-pointer"
+                  className="h-8 px-3 rounded-[10px] text-[12px] font-medium cursor-pointer"
                 >
                   Clear completed ({completedCount})
                 </button>
@@ -1446,7 +1335,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 type="button"
                 onClick={() => openCreateReminder()}
                 style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                className="h-8 px-3.5 rounded-[6px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+                className="h-8 px-3.5 rounded-[10px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add reminder</span>
@@ -1461,7 +1350,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="flex items-center gap-0.5 rounded-[6px] p-0.5"
+              className="flex items-center gap-0.5 rounded-[10px] p-0.5"
             >
               {(
                 [
@@ -1502,7 +1391,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 value={reminderSearch}
                 onChange={(e) => setReminderSearch(e.target.value)}
                 placeholder="Search reminders..."
-                className="w-full h-8 pl-8 pr-3 rounded-[6px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/12 outline-none focus:border-[#0067b8] dark:focus:border-[#4cc2ff]"
+                className="w-full h-8 pl-8 pr-3 rounded-[10px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/12 outline-none focus:border-[#007aff] dark:focus:border-[#0a84ff]"
               />
             </div>
           </div>
@@ -1531,7 +1420,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               backgroundColor: palette.surface,
               border: `1px solid ${palette.border}`,
             }}
-            className="rounded-[8px] px-3.5 py-2 flex items-center gap-2.5 backdrop-blur-sm"
+            className="rounded-[16px] px-3.5 py-2 flex items-center gap-2.5 backdrop-blur-sm"
           >
             <Plus className="w-4 h-4 opacity-60 shrink-0" />
             <input
@@ -1548,7 +1437,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: quickReminderTitle.trim() ? palette.accent : palette.buttonBg,
                 color: quickReminderTitle.trim() ? palette.accentText : palette.textMuted,
               }}
-              className="px-3 h-7 rounded-[5px] text-[12px] font-medium border-none cursor-pointer disabled:opacity-50"
+              className="px-3 h-7 rounded-[9px] text-[12px] font-medium border-none cursor-pointer disabled:opacity-50"
             >
               Add
             </button>
@@ -1562,7 +1451,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="rounded-[8px] p-10 text-center space-y-2"
+                className="rounded-[16px] p-10 text-center space-y-2"
               >
                 <CheckCircle2 className="w-9 h-9 mx-auto opacity-55" />
                 <div className="text-[14px] font-medium">No reminders found</div>
@@ -1581,7 +1470,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       backgroundColor: palette.surface,
                       border: `1px solid ${palette.border}`,
                     }}
-                    className="rounded-[8px] px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-sm transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.06]"
+                    className="rounded-[16px] px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-sm transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.06]"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <button
@@ -1651,7 +1540,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         type="button"
                         onClick={() => openEditReminder(rem)}
                         aria-label={`Edit ${rem.title}`}
-                        className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-75 hover:opacity-100"
+                        className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-75 hover:opacity-100"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -1661,7 +1550,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                           setReminders((prev) => prev.filter((item) => item.id !== rem.id))
                         }
                         aria-label={`Delete ${rem.title}`}
-                        className="w-7 h-7 rounded-[5px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
+                        className="w-7 h-7 rounded-[9px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1704,7 +1593,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               type="button"
               onClick={() => openCreateEvent()}
               style={{ backgroundColor: palette.accent, color: palette.accentText }}
-              className="h-8 px-3.5 rounded-[6px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
+              className="h-8 px-3.5 rounded-[10px] text-[12.5px] font-medium border-none flex items-center gap-1.5 cursor-pointer hover:opacity-92"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add event</span>
@@ -1717,7 +1606,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="flex flex-wrap items-center gap-0.5 rounded-[6px] p-0.5"
+              className="flex flex-wrap items-center gap-0.5 rounded-[10px] p-0.5"
             >
               {(["All", "Sodium", "Work", "Personal", "Holiday"] as const).map((cat) => {
                 const active = eventCategoryFilter === cat;
@@ -1751,7 +1640,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 value={eventSearch}
                 onChange={(e) => setEventSearch(e.target.value)}
                 placeholder="Search events..."
-                className="w-full h-8 pl-8 pr-3 rounded-[6px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/12 outline-none focus:border-[#0067b8] dark:focus:border-[#4cc2ff]"
+                className="w-full h-8 pl-8 pr-3 rounded-[10px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/12 outline-none focus:border-[#007aff] dark:focus:border-[#0a84ff]"
               />
             </div>
           </div>
@@ -1763,7 +1652,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="rounded-[8px] p-10 text-center space-y-2"
+                className="rounded-[16px] p-10 text-center space-y-2"
               >
                 <CalendarClock className="w-9 h-9 mx-auto opacity-55" />
                 <div className="text-[14px] font-medium">No events scheduled</div>
@@ -1784,14 +1673,14 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       backgroundColor: palette.surface,
                       border: `1px solid ${palette.border}`,
                     }}
-                    className="rounded-[8px] p-3.5 sm:p-4 flex flex-wrap sm:flex-nowrap items-start justify-between gap-4 backdrop-blur-sm hover:bg-black/[0.02] dark:hover:bg-white/[0.06]"
+                    className="rounded-[16px] p-3.5 sm:p-4 flex flex-wrap sm:flex-nowrap items-start justify-between gap-4 backdrop-blur-sm hover:bg-black/[0.02] dark:hover:bg-white/[0.06]"
                   >
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div
                         style={{
                           backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
                         }}
-                        className="w-12 h-12 rounded-[6px] flex flex-col items-center justify-center shrink-0 tabular-nums"
+                        className="w-12 h-12 rounded-[10px] flex flex-col items-center justify-center shrink-0 tabular-nums"
                       >
                         <span
                           style={{ color: meta.color }}
@@ -1853,7 +1742,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                           border: `1px solid ${palette.buttonBorder}`,
                           color: palette.text,
                         }}
-                        className="h-7 px-2.5 rounded-[5px] text-[11.5px] font-medium cursor-pointer"
+                        className="h-7 px-2.5 rounded-[9px] text-[11.5px] font-medium cursor-pointer"
                       >
                         View date
                       </button>
@@ -1861,7 +1750,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         type="button"
                         onClick={() => openEditEvent(evt)}
                         aria-label={`Edit ${evt.title}`}
-                        className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-75 hover:opacity-100"
+                        className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-75 hover:opacity-100"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -1871,7 +1760,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                           setCalendarEvents((prev) => prev.filter((item) => item.id !== evt.id))
                         }
                         aria-label={`Delete ${evt.title}`}
-                        className="w-7 h-7 rounded-[5px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
+                        className="w-7 h-7 rounded-[9px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1925,10 +1814,10 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="rounded-[8px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 backdrop-blur-md"
+                className="rounded-[16px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 backdrop-blur-md"
               >
                 <div className="flex items-center gap-2.5">
-                  <SlidersHorizontal className="w-4 h-4 text-[#0067b8] dark:text-[#4cc2ff] shrink-0" />
+                  <SlidersHorizontal className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff] shrink-0" />
                   <span className="text-[12.5px] font-medium">Compare time</span>
                   <span
                     style={{ color: palette.accent }}
@@ -1953,7 +1842,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     value={compareOffsetHours}
                     onChange={(e) => setCompareOffsetHours(Number(e.target.value))}
                     aria-label="Compare time offset hours"
-                    className="flex-1 accent-[#0067b8] dark:accent-[#4cc2ff] cursor-pointer"
+                    className="flex-1 accent-[#007aff] dark:accent-[#0a84ff] cursor-pointer"
                   />
                   <span style={{ color: palette.textMuted }} className="text-[11px] tabular-nums">
                     +12h
@@ -1996,7 +1885,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${isSelected ? palette.accent : palette.border}`,
                 }}
-                className="rounded-[6px] px-4 sm:px-5 h-[62px] flex items-center justify-between gap-4 transition-colors backdrop-blur-sm cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.06]"
+                className="rounded-[10px] px-4 sm:px-5 h-[62px] flex items-center justify-between gap-4 transition-colors backdrop-blur-sm cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.06]"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <span
@@ -2044,7 +1933,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         setWorldCities((prev) => prev.filter((c) => c.id !== city.id));
                       }}
                       aria-label={`Remove ${city.name}`}
-                      className="w-7 h-7 rounded-[5px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 cursor-pointer border-none bg-transparent"
+                      className="w-7 h-7 rounded-[9px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 cursor-pointer border-none bg-transparent"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -2056,23 +1945,18 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
         </div>
       </div>
 
-      {/* Floating Bottom-Right WinUI 3 Action Pill (Compare / Edit / Add) */}
-      <div
-        style={{
-          backgroundColor: isDark ? "rgba(44, 48, 56, 0.9)" : "rgba(255, 255, 255, 0.92)",
-          border: `1px solid ${palette.border}`,
-        }}
-        className="absolute bottom-5 right-5 z-20 rounded-[8px] shadow-lg backdrop-blur-xl px-1.5 py-1 flex items-center gap-1"
-      >
+      {/* Floating Bottom-Right macOS Liquid Glass Action Pill (Compare / Edit / Add) */}
+      <div className="mac-clock-fab-bar absolute bottom-5 right-5 z-20 px-1.5 py-1 flex items-center gap-1">
         <button
           type="button"
+          data-clock-plain-btn="true"
           onClick={() => setIsCompareMode((v) => !v)}
           title="Compare time"
           aria-label="Compare time"
-          className={`w-9 h-9 rounded-[6px] flex items-center justify-center transition-colors cursor-pointer border-none ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer border-none ${
             isCompareMode
-              ? "bg-[#0067b8]/15 text-[#0067b8] dark:bg-[#4cc2ff]/20 dark:text-[#4cc2ff]"
-              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+              ? "bg-[#007aff]/15 text-[#007aff] dark:bg-[#0a84ff]/25 dark:text-[#64b5ff]"
+              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
           }`}
         >
           <ClockIcon className="w-4 h-4 stroke-[1.75]" />
@@ -2080,13 +1964,14 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
 
         <button
           type="button"
+          data-clock-plain-btn="true"
           onClick={() => setIsEditCities((v) => !v)}
           title={isEditCities ? "Done editing" : "Edit cities"}
           aria-label={isEditCities ? "Done editing" : "Edit cities"}
-          className={`w-9 h-9 rounded-[6px] flex items-center justify-center transition-colors cursor-pointer border-none ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer border-none ${
             isEditCities
-              ? "bg-[#0067b8]/15 text-[#0067b8] dark:bg-[#4cc2ff]/20 dark:text-[#4cc2ff]"
-              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+              ? "bg-[#007aff]/15 text-[#007aff] dark:bg-[#0a84ff]/25 dark:text-[#64b5ff]"
+              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
           }`}
         >
           {isEditCities ? (
@@ -2098,13 +1983,14 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
 
         <button
           type="button"
+          data-clock-plain-btn="true"
           onClick={() => {
             setCitySearch("");
             setIsAddCityOpen(true);
           }}
           title="Add a new city"
           aria-label="Add a new city"
-          className="w-9 h-9 rounded-[6px] flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer border-none"
+          className="w-9 h-9 rounded-full flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer border-none"
         >
           <Plus className="w-4 h-4 stroke-[1.9]" />
         </button>
@@ -2149,7 +2035,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="lg:col-span-7 rounded-[8px] p-6 flex flex-col items-center justify-between gap-5 backdrop-blur-sm"
+              className="lg:col-span-7 rounded-[16px] p-6 flex flex-col items-center justify-between gap-5 backdrop-blur-sm"
             >
               <div className="w-full flex items-center justify-between">
                 <div>
@@ -2178,7 +2064,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         backgroundColor: palette.buttonBg,
                         border: `1px solid ${palette.buttonBorder}`,
                       }}
-                      className="w-8 h-8 rounded-[5px] flex items-center justify-center cursor-pointer hover:opacity-85"
+                      className="w-8 h-8 rounded-[9px] flex items-center justify-center cursor-pointer hover:opacity-85"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -2190,7 +2076,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         backgroundColor: palette.buttonBg,
                         border: `1px solid ${palette.buttonBorder}`,
                       }}
-                      className="w-8 h-8 rounded-[5px] flex items-center justify-center cursor-pointer hover:opacity-85"
+                      className="w-8 h-8 rounded-[9px] flex items-center justify-center cursor-pointer hover:opacity-85"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -2272,7 +2158,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       backgroundColor: palette.accent,
                       color: palette.accentText,
                     }}
-                    className="px-5 h-9 rounded-[5px] text-[13px] font-medium flex items-center gap-2 border-none cursor-pointer hover:opacity-90 transition-opacity"
+                    className="px-5 h-9 rounded-[9px] text-[13px] font-medium flex items-center gap-2 border-none cursor-pointer hover:opacity-90 transition-opacity"
                   >
                     {focusRunning ? (
                       <>
@@ -2295,7 +2181,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         backgroundColor: palette.buttonBg,
                         border: `1px solid ${palette.buttonBorder}`,
                       }}
-                      className="px-4 h-9 rounded-[5px] text-[13px] font-medium cursor-pointer hover:opacity-85"
+                      className="px-4 h-9 rounded-[9px] text-[13px] font-medium cursor-pointer hover:opacity-85"
                     >
                       Stop
                     </button>
@@ -2312,7 +2198,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="rounded-[8px] p-5 backdrop-blur-sm space-y-3"
+                className="rounded-[16px] p-5 backdrop-blur-sm space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="text-[15px] font-semibold">Daily progress</h2>
@@ -2323,7 +2209,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       setEditingGoal((v) => !v);
                     }}
                     aria-label="Edit daily goal"
-                    className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                    className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5 opacity-75" />
                   </button>
@@ -2338,7 +2224,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       step={15}
                       value={draftGoalMinutes}
                       onChange={(e) => setDraftGoalMinutes(Number(e.target.value))}
-                      className="w-24 h-8 px-2.5 rounded-[5px] text-[13px] bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/15 outline-none tabular-nums"
+                      className="w-24 h-8 px-2.5 rounded-[9px] text-[13px] bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/15 outline-none tabular-nums"
                     />
                     <span style={{ color: palette.textMuted }} className="text-[12px]">
                       min / day
@@ -2353,7 +2239,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         setEditingGoal(false);
                       }}
                       style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                      className="ml-auto px-3 h-8 rounded-[5px] text-[12px] font-medium border-none cursor-pointer"
+                      className="ml-auto px-3 h-8 rounded-[9px] text-[12px] font-medium border-none cursor-pointer"
                     >
                       Save
                     </button>
@@ -2425,7 +2311,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   backgroundColor: palette.surface,
                   border: `1px solid ${palette.border}`,
                 }}
-                className="rounded-[8px] p-5 backdrop-blur-sm flex-1 flex flex-col gap-3"
+                className="rounded-[16px] p-5 backdrop-blur-sm flex-1 flex flex-col gap-3"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="text-[15px] font-semibold">Tasks</h2>
@@ -2455,7 +2341,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="Add a task for this focus session..."
-                    className="flex-1 h-8 px-3 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none focus:border-[#0067b8] dark:focus:border-[#4cc2ff]"
+                    className="flex-1 h-8 px-3 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none focus:border-[#007aff] dark:focus:border-[#0a84ff]"
                   />
                   <button
                     type="submit"
@@ -2464,7 +2350,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       backgroundColor: palette.buttonBg,
                       border: `1px solid ${palette.buttonBorder}`,
                     }}
-                    className="w-8 h-8 rounded-[5px] flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-[9px] flex items-center justify-center cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -2474,7 +2360,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   {focusState.tasks.map((task) => (
                     <div
                       key={task.id}
-                      className="group flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+                      className="group flex items-center justify-between gap-2 px-2.5 py-2 rounded-[9px] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
                     >
                       <button
                         type="button"
@@ -2562,7 +2448,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       backgroundColor: palette.buttonBg,
                       border: `1px solid ${palette.buttonBorder}`,
                     }}
-                    className="px-3 h-7 rounded-[5px] text-[12px] cursor-pointer"
+                    className="px-3 h-7 rounded-[9px] text-[12px] cursor-pointer"
                   >
                     Exit focus view
                   </button>
@@ -2670,7 +2556,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                         backgroundColor: palette.surface,
                         border: `1px solid ${palette.border}`,
                       }}
-                      className="rounded-[8px] p-4 flex flex-col items-center gap-4 backdrop-blur-sm"
+                      className="rounded-[16px] p-4 flex flex-col items-center gap-4 backdrop-blur-sm"
                     >
                       <div className="w-full flex items-center justify-between gap-2">
                         <button
@@ -2688,7 +2574,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                                 setTimers((prev) => prev.filter((t) => t.id !== timer.id))
                               }
                               aria-label={`Delete ${timer.label}`}
-                              className="w-7 h-7 rounded-[5px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
+                              className="w-7 h-7 rounded-[9px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -2698,7 +2584,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                               onClick={() => setExpandedTimerId(timer.id)}
                               title="Expand timer"
                               aria-label="Expand timer"
-                              className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-70 hover:opacity-100"
+                              className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer opacity-70 hover:opacity-100"
                             >
                               <SlidersHorizontal className="w-3.5 h-3.5" />
                             </button>
@@ -2791,23 +2677,18 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
           </div>
         </div>
 
-        {/* Floating Bottom-Right Toolbar */}
-        <div
-          style={{
-            backgroundColor: isDark ? "rgba(44, 48, 56, 0.9)" : "rgba(255, 255, 255, 0.92)",
-            border: `1px solid ${palette.border}`,
-          }}
-          className="absolute bottom-5 right-5 z-20 rounded-[8px] shadow-lg backdrop-blur-xl px-1.5 py-1 flex items-center gap-1"
-        >
+        {/* Floating Bottom-Right macOS Liquid Glass Action Pill */}
+        <div className="mac-clock-fab-bar absolute bottom-5 right-5 z-20 px-1.5 py-1 flex items-center gap-1">
           <button
             type="button"
+            data-clock-plain-btn="true"
             onClick={() => setIsEditTimers((v) => !v)}
             title={isEditTimers ? "Done editing" : "Edit timers"}
             aria-label={isEditTimers ? "Done editing" : "Edit timers"}
-            className={`w-9 h-9 rounded-[6px] flex items-center justify-center transition-colors cursor-pointer border-none ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer border-none ${
               isEditTimers
-                ? "bg-[#0067b8]/15 text-[#0067b8] dark:bg-[#4cc2ff]/20 dark:text-[#4cc2ff]"
-                : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                ? "bg-[#007aff]/15 text-[#007aff] dark:bg-[#0a84ff]/25 dark:text-[#64b5ff]"
+                : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
             }`}
           >
             {isEditTimers ? (
@@ -2818,10 +2699,11 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
           </button>
           <button
             type="button"
+            data-clock-plain-btn="true"
             onClick={openCreateTimer}
             title="Add new timer"
             aria-label="Add new timer"
-            className="w-9 h-9 rounded-[6px] flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer border-none"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer border-none"
           >
             <Plus className="w-4 h-4 stroke-[1.9]" />
           </button>
@@ -2852,7 +2734,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     backgroundColor: palette.surface,
                     border: `1px solid ${palette.border}`,
                   }}
-                  className={`rounded-[8px] p-4 space-y-3.5 backdrop-blur-sm cursor-pointer transition-opacity ${
+                  className={`rounded-[16px] p-4 space-y-3.5 backdrop-blur-sm cursor-pointer transition-opacity ${
                     alarm.enabled ? "opacity-100" : "opacity-75"
                   }`}
                 >
@@ -2877,7 +2759,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                             setAlarms((prev) => prev.filter((a) => a.id !== alarm.id));
                           }}
                           aria-label={`Delete ${alarm.label}`}
-                          className="w-7 h-7 rounded-[5px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
+                          className="w-7 h-7 rounded-[9px] flex items-center justify-center text-rose-500 hover:bg-rose-500/15 border-none bg-transparent cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2952,23 +2834,18 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
         </div>
       </div>
 
-      {/* Floating Bottom-Right Toolbar */}
-      <div
-        style={{
-          backgroundColor: isDark ? "rgba(44, 48, 56, 0.9)" : "rgba(255, 255, 255, 0.92)",
-          border: `1px solid ${palette.border}`,
-        }}
-        className="absolute bottom-5 right-5 z-20 rounded-[8px] shadow-lg backdrop-blur-xl px-1.5 py-1 flex items-center gap-1"
-      >
+      {/* Floating Bottom-Right macOS Liquid Glass Action Pill */}
+      <div className="mac-clock-fab-bar absolute bottom-5 right-5 z-20 px-1.5 py-1 flex items-center gap-1">
         <button
           type="button"
+          data-clock-plain-btn="true"
           onClick={() => setIsEditAlarms((v) => !v)}
           title={isEditAlarms ? "Done editing" : "Edit alarms"}
           aria-label={isEditAlarms ? "Done editing" : "Edit alarms"}
-          className={`w-9 h-9 rounded-[6px] flex items-center justify-center transition-colors cursor-pointer border-none ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer border-none ${
             isEditAlarms
-              ? "bg-[#0067b8]/15 text-[#0067b8] dark:bg-[#4cc2ff]/20 dark:text-[#4cc2ff]"
-              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+              ? "bg-[#007aff]/15 text-[#007aff] dark:bg-[#0a84ff]/25 dark:text-[#64b5ff]"
+              : "bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
           }`}
         >
           {isEditAlarms ? (
@@ -2979,10 +2856,11 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
         </button>
         <button
           type="button"
+          data-clock-plain-btn="true"
           onClick={openCreateAlarm}
           title="Add new alarm"
           aria-label="Add new alarm"
-          className="w-9 h-9 rounded-[6px] flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer border-none"
+          className="w-9 h-9 rounded-full flex items-center justify-center bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors cursor-pointer border-none"
         >
           <Plus className="w-4 h-4 stroke-[1.9]" />
         </button>
@@ -3069,7 +2947,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                 backgroundColor: palette.surface,
                 border: `1px solid ${palette.border}`,
               }}
-              className="w-full rounded-[8px] overflow-hidden backdrop-blur-sm"
+              className="w-full rounded-[16px] overflow-hidden backdrop-blur-sm"
             >
               <div
                 style={{ borderBottom: `1px solid ${palette.divider}`, color: palette.textMuted }}
@@ -3269,7 +3147,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   border: `1px solid ${palette.buttonBorder}`,
                   color: palette.text,
                 }}
-                className="px-3.5 h-[30px] rounded-[5px] text-[12px] font-medium cursor-pointer"
+                className="px-3.5 h-[30px] rounded-[9px] text-[12px] font-medium cursor-pointer"
               >
                 Reset Calendar and Clock data
               </button>
@@ -3290,7 +3168,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     Calendar and Clock
                   </div>
                   <div style={{ color: palette.textMuted }} className="text-[12px]">
-                    Sodium OS Calendar and Clock · WinUI 3 Fluent Design
+                    Sodium OS Calendar and Clock · Liquid Glass Design
                   </div>
                 </div>
               </div>
@@ -3307,7 +3185,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   border: `1px solid ${palette.border}`,
                   color: palette.textMuted,
                 }}
-                className="rounded-[6px] p-3.5 text-[12px] space-y-1"
+                className="rounded-[10px] p-3.5 text-[12px] space-y-1"
               >
                 <div>Version 11.2408.12.0 · Sodium OS Integration</div>
                 <div>
@@ -3324,204 +3202,241 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
 
   return (
     <div
+      id="mac-clock-app"
+      data-clock-theme={effectiveTheme}
+      tabIndex={0}
+      onKeyDown={handleRootKeyDown}
       style={{
-        ...(!isInsideWindowFrame ? getWindowFrameSurfaceStyle(effectiveTheme) : {}),
+        ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(effectiveTheme)),
         fontFamily:
-          "'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Segoe UI', 'Be Vietnam Pro', system-ui, sans-serif",
+          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
       }}
-      className={`${isDark ? "dark" : ""} w-full h-full relative flex flex-col overflow-hidden bg-transparent text-[#18181b] dark:text-[#f3f3f3] select-none`}
+      className={`${isDark ? "dark" : ""} relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-[#f5f5f7]`}
     >
-      {/* Standalone top bar when opened outside WindowFrame (browser/mobile mode) */}
-      {!isInsideWindowFrame && (
-        <header
-          style={getWindowStandaloneSidebarSurfaceStyle(effectiveTheme)}
-          className="h-11 px-2.5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-2 shrink-0"
-        >
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsMobileDrawerOpen((v) => !v)}
-              aria-label="Toggle navigation"
-              className="md:hidden w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent"
-            >
-              <Menu className="w-4 h-4 stroke-[1.75]" />
-            </button>
-            <Fluent3DClockIcon className="w-4 h-4 shrink-0" />
-            <span className="text-[13px] font-semibold">Calendar and Clock</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => selectTab("settings")}
-            className="w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer border-none bg-transparent"
-            aria-label="Calendar and Clock settings"
-          >
-            <FluentSettingsIcon className="w-[18px] h-[18px] text-black dark:text-white" />
-          </button>
-        </header>
-      )}
-
-      {/* Split WinUI 3 Workspace */}
-      <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        {/* Desktop / Wide-Window Embedded NavigationView */}
-        {!effectiveIsCompact && (
-          <aside
+      {/* Translucent macOS Left Sidebar (matching System Preferences, Notes, Watch & Searcher) */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            key="mac-clock-sidebar"
             aria-label="Calendar and Clock navigation"
-            data-unified-sidebar="true"
-            style={embeddedSurfaceStyle}
-            className={`${
-              isInsideWindowFrame ? "flex" : "hidden md:flex"
-            } window-app-sidebar relative z-20 h-full flex-col pt-1 text-[#111827] dark:text-white select-none shrink-0 overflow-hidden transition-[width] duration-150 ${
-              effectiveIsCollapsed ? "w-[52px]" : "w-[248px]"
-            }`}
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 236, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={
+              settings.reduceAllMotion
+                ? { duration: 0 }
+                : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="mac-clock-sidebar shrink-0 h-full overflow-hidden z-20 flex flex-col"
           >
-            {!isInsideWindowFrame && (
-              <div
-                className={`pt-0.5 pb-1.5 flex items-center ${
-                  effectiveIsCollapsed ? "justify-center px-1" : "gap-1.5 px-2.5"
-                } shrink-0`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarCollapsed((v) => !v)}
-                  aria-label={effectiveIsCollapsed ? "Expand navigation" : "Collapse navigation"}
-                  className="w-8 h-8 rounded-[6px] flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
-                >
-                  <Menu className="w-4 h-4 stroke-[1.75]" />
-                </button>
-                {!effectiveIsCollapsed && (
-                  <div className="flex items-center gap-2 min-w-0 px-1">
-                    <Fluent3DClockIcon className="w-4 h-4 shrink-0" />
-                    <span className="text-[13px] font-semibold truncate">Calendar and Clock</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {renderSidebarBody(effectiveIsCollapsed, desktopNavRef)}
-          </aside>
-        )}
-
-        {/* Compact-Window / Mobile Overlay Hamburger Drawer */}
-        <AnimatePresence>
-          {effectiveIsDrawerOpen && (
+            {/* Sidebar top header — right-aligned hide button, no title inside sidebar */}
             <div
-              className={`${isInsideWindowFrame ? "" : "md:hidden "}absolute inset-0 z-[150] flex`}
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
             >
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.16 }}
-                onClick={closeSidebarDrawer}
-                className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
-              />
-              <motion.aside
-                aria-label="Calendar and Clock navigation"
-                initial={{ x: -260 }}
-                animate={{ x: 0 }}
-                exit={{ x: -260 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                style={overlaySurfaceStyle}
-                className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
+              <button
+                type="button"
+                data-clock-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                title="Hide sidebar (Ctrl+\)"
+                aria-label="Hide sidebar"
+                className="mac-clock-toolbar-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors"
               >
-                <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-2 px-1">
-                    <Fluent3DClockIcon className="w-4 h-4 shrink-0" />
-                    <span className="text-[13px] font-semibold truncate">Calendar and Clock</span>
+                <PanelLeft className="w-[15px] h-[15px] stroke-[1.75]" />
+              </button>
+            </div>
+
+            {/* Grouped Navigation */}
+            <div
+              ref={sidebarScrollRef}
+              className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-2.5 pb-2"
+            >
+              <div ref={sidebarBounceRef} className="space-y-4 pt-1">
+                <div className="space-y-0.5">
+                  <div
+                    className={`px-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase ${
+                      isDark ? "text-white/40" : "text-black/40"
+                    }`}
+                  >
+                    Schedule
                   </div>
+                  {scheduleNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return renderMacSidebarItem({
+                      id: item.id,
+                      label: item.label,
+                      icon: <Icon className="w-4 h-4 stroke-[1.75]" />,
+                      active: activeTab === item.id,
+                      badge: item.badge,
+                      onClick: () => selectTab(item.id),
+                    });
+                  })}
+                </div>
+
+                <div className="space-y-0.5">
+                  <div
+                    className={`px-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase ${
+                      isDark ? "text-white/40" : "text-black/40"
+                    }`}
+                  >
+                    Time
+                  </div>
+                  {timeNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return renderMacSidebarItem({
+                      id: item.id,
+                      label: item.label,
+                      icon: <Icon className="w-4 h-4 stroke-[1.75]" />,
+                      active: activeTab === item.id,
+                      onClick: () => selectTab(item.id),
+                    });
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Pinned Account & Settings footer */}
+            <div
+              className={`shrink-0 px-2.5 py-2.5 space-y-0.5 border-t ${
+                isDark ? "border-white/[0.08]" : "border-black/[0.06]"
+              }`}
+            >
+              {renderMacSidebarItem({
+                id: "account",
+                label: accountLabel || "Sign in",
+                icon: <User className="w-4 h-4 stroke-[1.75]" />,
+                active: false,
+                onClick: () => {
+                  if (settings.mobileMode) setSidebarOpen(false);
+                  if (accountLabel) {
+                    showAppToast(`Signed in as ${accountLabel}`, {
+                      appName: "Sodium Account",
+                    });
+                  } else {
+                    navigate("/auth");
+                  }
+                },
+              })}
+              {renderMacSidebarItem({
+                id: "settings",
+                label: "Settings",
+                icon: <Settings className="w-4 h-4 stroke-[1.75]" />,
+                active: activeTab === "settings",
+                onClick: () => selectTab("settings"),
+              })}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content Canvas */}
+      <div className="mac-clock-canvas flex-1 min-w-0 h-full relative flex flex-col overflow-hidden">
+        {/* macOS Liquid Glass Top Toolbar */}
+        <header
+          data-window-drag-region="true"
+          className={`h-[54px] shrink-0 flex items-center justify-between gap-3 px-4 border-b z-10 ${
+            isDark ? "border-white/[0.06]" : "border-black/[0.05]"
+          } ${!sidebarOpen && isInsideWindowFrame ? "pl-[78px]" : ""}`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {!sidebarOpen && (
+              <button
+                type="button"
+                data-clock-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(true)}
+                title="Show sidebar (Ctrl+\)"
+                aria-label="Show sidebar"
+                className="mac-clock-toolbar-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors shrink-0"
+              >
+                <PanelLeft className="w-[15px] h-[15px] stroke-[1.75]" />
+              </button>
+            )}
+            <h1 className="text-[15px] font-semibold tracking-[-0.015em] truncate">
+              {activeViewLabel}
+            </h1>
+          </div>
+
+          <div data-window-no-drag="true" className="flex items-center gap-2 shrink-0">
+            <div
+              className={`hidden sm:flex items-center gap-2 h-8 px-3 rounded-full text-[12px] font-medium tabular-nums ${
+                isDark
+                  ? "bg-white/[0.07] text-white/80 border border-white/[0.08]"
+                  : "bg-black/[0.045] text-[#3a3a3c] border border-black/[0.06]"
+              }`}
+            >
+              <span className="opacity-70">{miniDateLabel}</span>
+              <span className="opacity-30">•</span>
+              <span className="font-semibold">{miniNowLabel}</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Active Alarm / Timer Ringing Banner */}
+        <AnimatePresence>
+          {ringingAlert && (
+            <motion.div
+              initial={
+                settings.reduceAllMotion || settings.animateControls === false
+                  ? false
+                  : { opacity: 0, y: -12 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                settings.reduceAllMotion || settings.animateControls === false
+                  ? undefined
+                  : { opacity: 0, y: -12 }
+              }
+              transition={{
+                duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.2,
+              }}
+              className="mx-4 mt-3 px-4 py-3 rounded-[16px] bg-[#007aff] dark:bg-[#0a84ff] text-white shadow-lg flex flex-wrap items-center justify-between gap-3 z-30 shrink-0"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <AlarmClock className="w-5 h-5 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-semibold truncate">{ringingAlert.title}</div>
+                  <div className="text-[12px] text-white/85 truncate">{ringingAlert.subtitle}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {ringingAlert.kind === "alarm" && (
                   <button
                     type="button"
-                    onClick={closeSidebarDrawer}
-                    aria-label="Close navigation"
-                    className="w-8 h-8 rounded-[6px] flex items-center justify-center text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
+                    data-clock-plain-btn="true"
+                    onClick={() => {
+                      setAlarms((prev) =>
+                        prev.map((a) =>
+                          a.id === ringingAlert.id
+                            ? { ...a, snoozedUntil: Date.now() + 5 * 60 * 1000 }
+                            : a,
+                        ),
+                      );
+                      setRingingAlert(null);
+                    }}
+                    className="px-3.5 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white text-[12px] font-medium border-none cursor-pointer"
                   >
-                    <X className="w-4 h-4 stroke-[1.75]" />
+                    Snooze 5 min
                   </button>
-                </div>
-                {renderSidebarBody(false, drawerNavRef)}
-              </motion.aside>
-            </div>
+                )}
+                <button
+                  type="button"
+                  data-clock-plain-btn="true"
+                  onClick={() => setRingingAlert(null)}
+                  className="px-3.5 h-7 rounded-full bg-white text-[#005ecb] text-[12px] font-semibold border-none cursor-pointer flex items-center gap-1.5"
+                >
+                  <BellOff className="w-3.5 h-3.5" />
+                  <span>Dismiss</span>
+                </button>
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Collapsed hover tooltip */}
-        {effectiveIsCollapsed && tooltip && !effectiveIsCompact && (
-          <div
-            style={{ top: tooltip.top, left: tooltip.left }}
-            className="fixed -translate-y-1/2 z-[9999] pointer-events-none px-2.5 py-1 rounded-[5px] bg-[#2c3037] text-white text-[11.5px] font-medium shadow-md border border-white/10 whitespace-nowrap"
-          >
-            {tooltip.label}
-          </div>
-        )}
-
-        {/* Main Content Canvas (Mica Content Pane with rounded-tl-[8px]) */}
-        <div
-          style={mainContentSurfaceStyle}
-          className={`flex-1 min-w-0 h-full relative flex flex-col overflow-hidden ${
-            isInsideWindowFrame ? "rounded-tl-[8px]" : ""
-          }`}
-        >
-          {/* Active Alarm / Timer Ringing Banner */}
-          <AnimatePresence>
-            {ringingAlert && (
-              <motion.div
-                initial={
-                  settings.reduceAllMotion || settings.animateControls === false
-                    ? false
-                    : { opacity: 0, y: -12 }
-                }
-                animate={{ opacity: 1, y: 0 }}
-                exit={
-                  settings.reduceAllMotion || settings.animateControls === false
-                    ? undefined
-                    : { opacity: 0, y: -12 }
-                }
-                transition={{
-                  duration:
-                    settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.2,
-                }}
-                className="mx-4 mt-3 px-4 py-3 rounded-[8px] bg-[#0067b8] dark:bg-[#0b4f82] text-white shadow-lg flex flex-wrap items-center justify-between gap-3 z-30 shrink-0"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <AlarmClock className="w-5 h-5 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-semibold truncate">{ringingAlert.title}</div>
-                    <div className="text-[12px] text-white/85 truncate">
-                      {ringingAlert.subtitle}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {ringingAlert.kind === "alarm" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAlarms((prev) =>
-                          prev.map((a) =>
-                            a.id === ringingAlert.id
-                              ? { ...a, snoozedUntil: Date.now() + 5 * 60 * 1000 }
-                              : a,
-                          ),
-                        );
-                        setRingingAlert(null);
-                      }}
-                      className="px-3 h-7 rounded-[5px] bg-white/20 hover:bg-white/30 text-white text-[12px] font-medium border-none cursor-pointer"
-                    >
-                      Snooze 5 min
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRingingAlert(null)}
-                    className="px-3 h-7 rounded-[5px] bg-white text-[#004e8c] text-[12px] font-semibold border-none cursor-pointer flex items-center gap-1.5"
-                  >
-                    <BellOff className="w-3.5 h-3.5" />
-                    <span>Dismiss</span>
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
@@ -3564,7 +3479,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       {/* Add World City Modal */}
       <AnimatePresence>
         {isAddCityOpen && (
-          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[8px]">
             <motion.div
               initial={
                 settings.reduceAllMotion || settings.animateControls === false
@@ -3580,11 +3495,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               transition={{
                 duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.18,
               }}
-              style={{
-                backgroundColor: isDark ? "#282c34" : "#ffffff",
-                border: `1px solid ${palette.border}`,
-              }}
-              className="w-full max-w-[420px] rounded-[8px] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+              className="mac-clock-modal w-full max-w-[420px] overflow-hidden flex flex-col max-h-[80vh]"
             >
               <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08]">
                 <h2 className="text-[15.5px] font-semibold">Add a new location</h2>
@@ -3592,7 +3503,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => setIsAddCityOpen(false)}
                   aria-label="Close"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3604,7 +3515,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={citySearch}
                   onChange={(e) => setCitySearch(e.target.value)}
                   placeholder="Enter a city or timezone..."
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none focus:border-[#0067b8] dark:focus:border-[#4cc2ff]"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none focus:border-[#007aff] dark:focus:border-[#0a84ff]"
                 />
                 <div className="flex-1 overflow-y-auto space-y-1 max-h-[300px] pr-1">
                   {filteredCatalogCities.length === 0 ? (
@@ -3631,7 +3542,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                             setSelectedCityId(city.id);
                             setIsAddCityOpen(false);
                           }}
-                          className="w-full px-3 py-2 rounded-[6px] flex items-center justify-between text-left bg-transparent border-none cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                          className="w-full px-3 py-2 rounded-[10px] flex items-center justify-between text-left bg-transparent border-none cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
                         >
                           <div>
                             <div className="text-[13px] font-medium">{city.name}</div>
@@ -3656,7 +3567,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       {/* Add / Edit Timer Modal */}
       <AnimatePresence>
         {timerModalOpen && (
-          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[8px]">
             <motion.div
               initial={
                 settings.reduceAllMotion || settings.animateControls === false
@@ -3672,11 +3583,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               transition={{
                 duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.18,
               }}
-              style={{
-                backgroundColor: isDark ? "#282c34" : "#ffffff",
-                border: `1px solid ${palette.border}`,
-              }}
-              className="w-full max-w-[380px] rounded-[8px] shadow-2xl p-5 space-y-4"
+              className="mac-clock-modal w-full max-w-[380px] p-5 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-[15.5px] font-semibold">
@@ -3686,7 +3593,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => setTimerModalOpen(false)}
                   aria-label="Close"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3710,7 +3617,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       onChange={(e) =>
                         col.set(Math.max(0, Math.min(col.max, Number(e.target.value) || 0)))
                       }
-                      className="w-full h-11 text-center text-[20px] font-semibold tabular-nums rounded-[6px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                      className="w-full h-11 text-center text-[20px] font-semibold tabular-nums rounded-[10px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                     />
                   </div>
                 ))}
@@ -3725,7 +3632,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftTimerLabel}
                   onChange={(e) => setDraftTimerLabel(e.target.value)}
                   placeholder="Timer name"
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                 />
               </div>
 
@@ -3737,7 +3644,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     backgroundColor: palette.buttonBg,
                     border: `1px solid ${palette.buttonBorder}`,
                   }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -3745,7 +3652,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={handleSaveTimer}
                   style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium border-none cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium border-none cursor-pointer"
                 >
                   Save
                 </button>
@@ -3758,7 +3665,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       {/* Add / Edit Alarm Modal */}
       <AnimatePresence>
         {alarmModalOpen && (
-          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[8px]">
             <motion.div
               initial={
                 settings.reduceAllMotion || settings.animateControls === false
@@ -3774,11 +3681,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               transition={{
                 duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.18,
               }}
-              style={{
-                backgroundColor: isDark ? "#282c34" : "#ffffff",
-                border: `1px solid ${palette.border}`,
-              }}
-              className="w-full max-w-[390px] rounded-[8px] shadow-2xl p-5 space-y-4"
+              className="mac-clock-modal w-full max-w-[390px] p-5 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-[15.5px] font-semibold">
@@ -3788,7 +3691,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => setAlarmModalOpen(false)}
                   aria-label="Close"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3807,7 +3710,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     onChange={(e) =>
                       setDraftAlarmHour(Math.max(0, Math.min(23, Number(e.target.value) || 0)))
                     }
-                    className="w-full h-11 text-center text-[22px] font-semibold tabular-nums rounded-[6px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-11 text-center text-[22px] font-semibold tabular-nums rounded-[10px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -3822,7 +3725,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     onChange={(e) =>
                       setDraftAlarmMinute(Math.max(0, Math.min(59, Number(e.target.value) || 0)))
                     }
-                    className="w-full h-11 text-center text-[22px] font-semibold tabular-nums rounded-[6px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-11 text-center text-[22px] font-semibold tabular-nums rounded-[10px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
               </div>
@@ -3836,7 +3739,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftAlarmLabel}
                   onChange={(e) => setDraftAlarmLabel(e.target.value)}
                   placeholder="Alarm name"
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                 />
               </div>
 
@@ -3901,7 +3804,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     backgroundColor: palette.buttonBg,
                     border: `1px solid ${palette.buttonBorder}`,
                   }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -3909,7 +3812,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={handleSaveAlarm}
                   style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium border-none cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium border-none cursor-pointer"
                 >
                   Save
                 </button>
@@ -3921,7 +3824,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       {/* Add / Edit Reminder Modal */}
       <AnimatePresence>
         {reminderModalOpen && (
-          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[8px]">
             <motion.div
               initial={
                 settings.reduceAllMotion || settings.animateControls === false
@@ -3937,11 +3840,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               transition={{
                 duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.18,
               }}
-              style={{
-                backgroundColor: isDark ? "#282c34" : "#ffffff",
-                border: `1px solid ${palette.border}`,
-              }}
-              className="w-full max-w-[400px] rounded-[8px] shadow-2xl p-5 space-y-3.5"
+              className="mac-clock-modal w-full max-w-[400px] p-5 space-y-3.5"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-[15.5px] font-semibold">
@@ -3951,7 +3850,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => setReminderModalOpen(false)}
                   aria-label="Close"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -3966,7 +3865,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftRemTitle}
                   onChange={(e) => setDraftRemTitle(e.target.value)}
                   placeholder="Reminder title"
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -3979,7 +3878,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     aria-label="Reminder date"
                     value={draftRemDate}
                     onChange={(e) => setDraftRemDate(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-9 px-2.5 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -3991,7 +3890,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     aria-label="Reminder time"
                     value={draftRemTime}
                     onChange={(e) => setDraftRemTime(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-9 px-2.5 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
               </div>
@@ -4020,7 +3919,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     value={draftRemCategory}
                     onChange={(e) => setDraftRemCategory(e.target.value)}
                     placeholder="Personal"
-                    className="w-full h-8 px-2.5 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-8 px-2.5 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
               </div>
@@ -4033,7 +3932,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftRemNotes}
                   onChange={(e) => setDraftRemNotes(e.target.value)}
                   placeholder="Optional details..."
-                  className="w-full px-3 py-2 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none resize-none"
+                  className="w-full px-3 py-2 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none resize-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-1">
@@ -4044,7 +3943,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     backgroundColor: palette.buttonBg,
                     border: `1px solid ${palette.buttonBorder}`,
                   }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -4052,7 +3951,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={handleSaveReminder}
                   style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium border-none cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium border-none cursor-pointer"
                 >
                   Save reminder
                 </button>
@@ -4065,7 +3964,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       {/* Add / Edit Event Modal */}
       <AnimatePresence>
         {eventModalOpen && (
-          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[8px]">
             <motion.div
               initial={
                 settings.reduceAllMotion || settings.animateControls === false
@@ -4081,11 +3980,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
               transition={{
                 duration: settings.reduceAllMotion || settings.animateControls === false ? 0 : 0.18,
               }}
-              style={{
-                backgroundColor: isDark ? "#282c34" : "#ffffff",
-                border: `1px solid ${palette.border}`,
-              }}
-              className="w-full max-w-[420px] rounded-[8px] shadow-2xl p-5 space-y-3.5"
+              className="mac-clock-modal w-full max-w-[420px] p-5 space-y-3.5"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-[15.5px] font-semibold">
@@ -4095,7 +3990,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={() => setEventModalOpen(false)}
                   aria-label="Close"
-                  className="w-7 h-7 rounded-[5px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
+                  className="w-7 h-7 rounded-[9px] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 border-none bg-transparent cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -4110,7 +4005,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftEvtTitle}
                   onChange={(e) => setDraftEvtTitle(e.target.value)}
                   placeholder="Event title"
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -4123,7 +4018,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     aria-label="Event date"
                     value={draftEvtDate}
                     onChange={(e) => setDraftEvtDate(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                    className="w-full h-9 px-2.5 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -4149,7 +4044,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     type="checkbox"
                     checked={draftEvtAllDay}
                     onChange={(e) => setDraftEvtAllDay(e.target.checked)}
-                    className="accent-[#0067b8]"
+                    className="accent-[#007aff]"
                   />
                   <span>All day</span>
                 </label>
@@ -4160,7 +4055,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       aria-label="Start time"
                       value={draftEvtStart}
                       onChange={(e) => setDraftEvtStart(e.target.value)}
-                      className="h-8 px-2 rounded-[5px] text-[12px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                      className="h-8 px-2 rounded-[9px] text-[12px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                     />
                     <span className="text-[12px] opacity-60">to</span>
                     <input
@@ -4168,7 +4063,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                       aria-label="End time"
                       value={draftEvtEnd}
                       onChange={(e) => setDraftEvtEnd(e.target.value)}
-                      className="h-8 px-2 rounded-[5px] text-[12px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                      className="h-8 px-2 rounded-[9px] text-[12px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                     />
                   </div>
                 )}
@@ -4182,7 +4077,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftEvtLocation}
                   onChange={(e) => setDraftEvtLocation(e.target.value)}
                   placeholder="Optional location"
-                  className="w-full h-9 px-3 rounded-[5px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
+                  className="w-full h-9 px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none"
                 />
               </div>
               <div className="space-y-1">
@@ -4194,7 +4089,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   value={draftEvtDescription}
                   onChange={(e) => setDraftEvtDescription(e.target.value)}
                   placeholder="Agenda or details..."
-                  className="w-full px-3 py-2 rounded-[5px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none resize-none"
+                  className="w-full px-3 py-2 rounded-[9px] text-[12.5px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/15 outline-none resize-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-1">
@@ -4205,7 +4100,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                     backgroundColor: palette.buttonBg,
                     border: `1px solid ${palette.buttonBorder}`,
                   }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -4213,7 +4108,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
                   type="button"
                   onClick={handleSaveEvent}
                   style={{ backgroundColor: palette.accent, color: palette.accentText }}
-                  className="px-4 h-8 rounded-[5px] text-[12.5px] font-medium border-none cursor-pointer"
+                  className="px-4 h-8 rounded-[9px] text-[12.5px] font-medium border-none cursor-pointer"
                 >
                   Save event
                 </button>

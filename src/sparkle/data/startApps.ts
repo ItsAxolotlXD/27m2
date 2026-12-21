@@ -193,6 +193,14 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Developer Tools",
   },
   {
+    id: "app-console-direct",
+    label: "Console Direct",
+    route: "/console-direct",
+    keywords:
+      "console direct direct command terminal cmd command prompt shell cli zsh vivetool sodiumos",
+    category: "Developer Tools",
+  },
+  {
     id: "app-sodver",
     label: "About Sodium",
     route: "/sodver",

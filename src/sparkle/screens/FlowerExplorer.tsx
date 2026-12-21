@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Check,
   ChevronDown,
@@ -3202,352 +3203,497 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
           }}
         >
           <div ref={mainBounceRef} className="min-h-full flex flex-col">
-            {/* Special AirDrop View */}
-            {currentDirId === "dir-airdrop" && !searchQuery.trim() ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
-                <div className="w-20 h-20 rounded-full bg-[#007aff]/12 flex items-center justify-center text-[#007aff]">
-                  <AirDropIcon className="w-11 h-11" />
-                </div>
-                <h2 className="text-[18px] font-semibold">AirDrop</h2>
-                <p className="text-[13px] opacity-60 max-w-[320px]">
-                  No nearby Sodium devices found right now. Keep Bluetooth and Wi-Fi turned on to
-                  share files instantaneously.
-                </p>
-              </div>
-            ) : currentDirId === "dir-recycle-trash" && !searchQuery.trim() ? (
-              /* Live Trash View */
-              <div className="h-full flex flex-col">
-                <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px]">
-                  <span className="opacity-65">
-                    {trashItems.length + trashedIds.length} item
-                    {trashItems.length + trashedIds.length === 1 ? "" : "s"} in Trash
-                  </span>
-                  {(trashItems.length > 0 || trashedIds.length > 0) && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        data-flower-pill-btn="true"
-                        onClick={() => {
-                          restoreAllRecycleTrash();
-                          setTrashedIds([]);
-                          setTrashItems([]);
-                          showAppToast("Restored all items from Trash", { appName: "Searcher" });
-                        }}
-                        className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer flower-toolbar-pill flex items-center gap-1"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        Put Back All
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-pill-btn="true"
-                        onClick={() => {
-                          emptyRecycleTrash();
-                          setTrashedIds([]);
-                          setTrashItems([]);
-                          showAppToast("Trash emptied", { appName: "Searcher" });
-                        }}
-                        className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer bg-[#ef4444] text-white"
-                      >
-                        Empty Trash
-                      </button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${currentDirId}:${viewMode}`}
+                {...getTabSlideMotionProps(
+                  settings.reduceAllMotion || settings.animateControls === false,
+                )}
+                className="flex-1 min-h-full flex flex-col"
+              >
+                {/* Special AirDrop View */}
+                {currentDirId === "dir-airdrop" && !searchQuery.trim() ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
+                    <div className="w-20 h-20 rounded-full bg-[#007aff]/12 flex items-center justify-center text-[#007aff]">
+                      <AirDropIcon className="w-11 h-11" />
                     </div>
-                  )}
-                </div>
-                {trashItems.length === 0 && trashedIds.length === 0 ? (
-                  <div className="flex-1 flex flex-col items-center justify-center opacity-55 gap-2">
-                    <Trash2 className="w-10 h-10" />
-                    <span className="text-[13.5px] font-medium">Trash is empty</span>
+                    <h2 className="text-[18px] font-semibold">AirDrop</h2>
+                    <p className="text-[13px] opacity-60 max-w-[320px]">
+                      No nearby Sodium devices found right now. Keep Bluetooth and Wi-Fi turned on
+                      to share files instantaneously.
+                    </p>
                   </div>
-                ) : (
-                  <div className="p-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-4 gap-y-5">
-                    {trashedIds.map((tid) => {
-                      const entry = SEEDED_FLOWER_ENTRIES.find((x) => x.id === tid);
-                      if (!entry) return null;
-                      return (
-                        <div
-                          key={tid}
-                          className="flex flex-col items-center gap-1.5 text-center group"
-                        >
-                          <div className="h-[72px] flex items-center justify-center">
-                            <FlowerPreviewGraphic entry={entry} size="lg" />
-                          </div>
-                          <span className="text-[12px] leading-tight line-clamp-2">
-                            {entry.name}
-                          </span>
+                ) : currentDirId === "dir-recycle-trash" && !searchQuery.trim() ? (
+                  /* Live Trash View */
+                  <div className="h-full flex flex-col">
+                    <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px]">
+                      <span className="opacity-65">
+                        {trashItems.length + trashedIds.length} item
+                        {trashItems.length + trashedIds.length === 1 ? "" : "s"} in Trash
+                      </span>
+                      {(trashItems.length > 0 || trashedIds.length > 0) && (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
                             data-flower-pill-btn="true"
-                            onClick={() => setTrashedIds((prev) => prev.filter((x) => x !== tid))}
-                            className="text-[11px] text-[#007aff] hover:underline cursor-pointer"
+                            onClick={() => {
+                              restoreAllRecycleTrash();
+                              setTrashedIds([]);
+                              setTrashItems([]);
+                              showAppToast("Restored all items from Trash", {
+                                appName: "Searcher",
+                              });
+                            }}
+                            className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer flower-toolbar-pill flex items-center gap-1"
                           >
-                            Put Back
+                            <RotateCcw className="w-3 h-3" />
+                            Put Back All
                           </button>
-                        </div>
-                      );
-                    })}
-                    {trashItems.map((ti) => {
-                      const previewEntry = ti.originalDesktopIcon
-                        ? mapDesktopIconToFlowerEntry(ti.originalDesktopIcon)
-                        : null;
-                      return (
-                        <div key={ti.id} className="flex flex-col items-center gap-1.5 text-center">
-                          <div className="h-[72px] flex items-center justify-center">
-                            {previewEntry ? (
-                              <FlowerPreviewGraphic entry={previewEntry} size="lg" />
-                            ) : (
-                              <MacFolderGraphic size="lg" colorId="graphite" />
-                            )}
-                          </div>
-                          <span className="text-[12px] leading-tight line-clamp-2">
-                            {ti.originalDesktopIcon?.name || "Item"}
-                          </span>
-                          <div className="flex gap-2 text-[10.5px]">
-                            <button
-                              type="button"
-                              data-flower-pill-btn="true"
-                              onClick={() => {
-                                const res = restoreFromRecycleTrash(ti.id);
-                                setDesktopIcons(res.icons);
-                                setTrashItems(res.trash);
-                              }}
-                              className="text-[#007aff] hover:underline cursor-pointer"
-                            >
-                              Restore
-                            </button>
-                            <button
-                              type="button"
-                              data-flower-pill-btn="true"
-                              onClick={() => {
-                                permanentlyDeleteTrashItem(ti.id);
-                                setTrashItems(loadRecycleTrash());
-                              }}
-                              className="text-[#ef4444] hover:underline cursor-pointer"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : viewMode === "icons" ? (
-              /* ── ICON VIEW (matching Image 1) ── */
-              <div className="px-6 py-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-5 gap-y-6">
-                {visibleEntries.map((entry) => {
-                  const selected = selectedId === entry.id;
-                  const entryTags = getItemTags(entry.id);
-                  const firstTag = entryTags[0] ? TAG_META_MAP[entryTags[0]] : null;
-                  return (
-                    <div
-                      key={entry.id}
-                      data-flower-item="true"
-                      data-selected={selected ? "true" : "false"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedId(entry.id);
-                      }}
-                      onDoubleClick={(e) => {
-                        e.stopPropagation();
-                        openEntry(entry);
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSelectedId(entry.id);
-                        setContextMenu({ x: e.clientX, y: e.clientY, entry });
-                      }}
-                      className="flex flex-col items-center gap-2 cursor-default group"
-                    >
-                      <div
-                        className={`w-[92px] h-[78px] rounded-[10px] flex items-center justify-center transition-colors ${
-                          selected ? "bg-black/[0.08] dark:bg-white/[0.14]" : ""
-                        }`}
-                      >
-                        <FlowerPreviewGraphic
-                          entry={entry}
-                          size="lg"
-                          folderColorId={resolveFolderColor(entry)}
-                        />
-                      </div>
-                      {renamingId === entry.id ? (
-                        <input
-                          autoFocus
-                          value={renameDraft}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => setRenameDraft(e.target.value)}
-                          onBlur={() => handleCommitRename(entry.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleCommitRename(entry.id);
-                            if (e.key === "Escape") setRenamingId(null);
-                          }}
-                          className="w-full px-1 py-0.5 text-[12px] text-center rounded-[4px] bg-white dark:bg-[#2c2c2e] border border-[#007aff] outline-none"
-                        />
-                      ) : (
-                        <div
-                          className={`max-w-full px-1.5 py-[2px] rounded-[5px] text-[12px] leading-[1.28] text-center line-clamp-2 ${
-                            selected
-                              ? "bg-[#007aff] text-white font-medium"
-                              : "text-[#1d1d1f] dark:text-white/90"
-                          }`}
-                        >
-                          {firstTag && (
-                            <span
-                              className="inline-block w-[7.5px] h-[7.5px] rounded-full mr-1 align-middle -translate-y-[0.5px]"
-                              style={{ backgroundColor: selected ? "#ffffff" : firstTag.color }}
-                            />
-                          )}
-                          {entry.name}
+                          <button
+                            type="button"
+                            data-flower-pill-btn="true"
+                            onClick={() => {
+                              emptyRecycleTrash();
+                              setTrashedIds([]);
+                              setTrashItems([]);
+                              showAppToast("Trash emptied", { appName: "Searcher" });
+                            }}
+                            className="h-6 px-2.5 rounded-full text-[11.5px] font-medium cursor-pointer bg-[#ef4444] text-white"
+                          >
+                            Empty Trash
+                          </button>
                         </div>
                       )}
                     </div>
-                  );
-                })}
-                {visibleEntries.length === 0 && (
-                  <div className="col-span-full py-20 text-center text-[13px] opacity-50">
-                    This folder is empty
-                  </div>
-                )}
-              </div>
-            ) : viewMode === "list" ? (
-              /* ── LIST VIEW (matching Image 2) ── */
-              <div className="w-full min-h-full flex flex-col">
-                {/* Column Headers */}
-                <div className="h-[26px] px-4 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 flower-list-header z-10">
-                  {(
-                    [
-                      { id: "name", label: "Name" },
-                      { id: "modifiedAt", label: "Date Modified" },
-                      { id: "sizeBytes", label: "Size" },
-                      { id: "kind", label: "Kind" },
-                    ] as const
-                  ).map((col) => (
-                    <button
-                      key={col.id}
-                      type="button"
-                      data-flower-pill-btn="true"
-                      onClick={() => {
-                        if (sortField === col.id)
-                          setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
-                        else {
-                          setSortField(col.id);
-                          setSortOrder("asc");
-                        }
-                      }}
-                      className={`flex items-center gap-1 cursor-pointer bg-transparent border-0 text-left ${
-                        col.id === "sizeBytes" ? "justify-end" : ""
-                      }`}
-                    >
-                      <span>{col.label}</span>
-                      {sortField === col.id &&
-                        (sortOrder === "asc" ? (
-                          <ChevronUp className="w-3 h-3" />
-                        ) : (
-                          <ChevronDown className="w-3 h-3" />
-                        ))}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Alternating Rows */}
-                <div className="flex-1 py-0.5">
-                  {visibleEntries.map((entry, idx) => {
-                    const selected = selectedId === entry.id;
-                    const entryTags = getItemTags(entry.id);
-                    return (
-                      <div
-                        key={entry.id}
-                        data-flower-row="true"
-                        data-selected={selected ? "true" : "false"}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedId(entry.id);
-                        }}
-                        onDoubleClick={(e) => {
-                          e.stopPropagation();
-                          openEntry(entry);
-                        }}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setSelectedId(entry.id);
-                          setContextMenu({ x: e.clientX, y: e.clientY, entry });
-                        }}
-                        className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
-                          selected
-                            ? "bg-[#007aff] text-white"
-                            : idx % 2 === 1
-                              ? "bg-black/[0.025] dark:bg-white/[0.03]"
-                              : ""
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FlowerPreviewGraphic
-                            entry={entry}
-                            size="sm"
-                            folderColorId={resolveFolderColor(entry)}
-                          />
-                          <span className="truncate font-normal">{entry.name}</span>
-                          <span className="ml-auto flex items-center gap-1 shrink-0">
-                            {entryTags.map((tid) => (
-                              <span
-                                key={tid}
-                                className="w-[7px] h-[7px] rounded-full"
-                                style={{
-                                  backgroundColor: selected ? "#ffffff" : TAG_META_MAP[tid].color,
-                                }}
-                              />
-                            ))}
-                          </span>
-                        </div>
-                        <span
-                          className={`truncate tabular-nums text-[12px] ${
-                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {formatMacDate(entry.modifiedAt)}
-                        </span>
-                        <span
-                          className={`text-right tabular-nums text-[12px] ${
-                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {entry.kind === "folder" ? "—" : formatBytes(entry.sizeBytes)}
-                        </span>
-                        <span
-                          className={`truncate text-[12px] ${
-                            selected ? "text-white/95" : "text-black/60 dark:text-white/60"
-                          }`}
-                        >
-                          {kindLabel(entry)}
-                        </span>
+                    {trashItems.length === 0 && trashedIds.length === 0 ? (
+                      <div className="flex-1 flex flex-col items-center justify-center opacity-55 gap-2">
+                        <Trash2 className="w-10 h-10" />
+                        <span className="text-[13.5px] font-medium">Trash is empty</span>
                       </div>
-                    );
-                  })}
-                  {visibleEntries.length === 0 && (
-                    <div className="py-16 text-center text-[13px] opacity-50">
-                      This folder is empty
+                    ) : (
+                      <div className="p-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-4 gap-y-5">
+                        {trashedIds.map((tid) => {
+                          const entry = SEEDED_FLOWER_ENTRIES.find((x) => x.id === tid);
+                          if (!entry) return null;
+                          return (
+                            <div
+                              key={tid}
+                              className="flex flex-col items-center gap-1.5 text-center group"
+                            >
+                              <div className="h-[72px] flex items-center justify-center">
+                                <FlowerPreviewGraphic entry={entry} size="lg" />
+                              </div>
+                              <span className="text-[12px] leading-tight line-clamp-2">
+                                {entry.name}
+                              </span>
+                              <button
+                                type="button"
+                                data-flower-pill-btn="true"
+                                onClick={() =>
+                                  setTrashedIds((prev) => prev.filter((x) => x !== tid))
+                                }
+                                className="text-[11px] text-[#007aff] hover:underline cursor-pointer"
+                              >
+                                Put Back
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {trashItems.map((ti) => {
+                          const previewEntry = ti.originalDesktopIcon
+                            ? mapDesktopIconToFlowerEntry(ti.originalDesktopIcon)
+                            : null;
+                          return (
+                            <div
+                              key={ti.id}
+                              className="flex flex-col items-center gap-1.5 text-center"
+                            >
+                              <div className="h-[72px] flex items-center justify-center">
+                                {previewEntry ? (
+                                  <FlowerPreviewGraphic entry={previewEntry} size="lg" />
+                                ) : (
+                                  <MacFolderGraphic size="lg" colorId="graphite" />
+                                )}
+                              </div>
+                              <span className="text-[12px] leading-tight line-clamp-2">
+                                {ti.originalDesktopIcon?.name || "Item"}
+                              </span>
+                              <div className="flex gap-2 text-[10.5px]">
+                                <button
+                                  type="button"
+                                  data-flower-pill-btn="true"
+                                  onClick={() => {
+                                    const res = restoreFromRecycleTrash(ti.id);
+                                    setDesktopIcons(res.icons);
+                                    setTrashItems(res.trash);
+                                  }}
+                                  className="text-[#007aff] hover:underline cursor-pointer"
+                                >
+                                  Restore
+                                </button>
+                                <button
+                                  type="button"
+                                  data-flower-pill-btn="true"
+                                  onClick={() => {
+                                    permanentlyDeleteTrashItem(ti.id);
+                                    setTrashItems(loadRecycleTrash());
+                                  }}
+                                  className="text-[#ef4444] hover:underline cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : viewMode === "icons" ? (
+                  /* ── ICON VIEW (matching Image 1) ── */
+                  <div className="px-6 py-4 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-5 gap-y-6">
+                    {visibleEntries.map((entry) => {
+                      const selected = selectedId === entry.id;
+                      const entryTags = getItemTags(entry.id);
+                      const firstTag = entryTags[0] ? TAG_META_MAP[entryTags[0]] : null;
+                      return (
+                        <div
+                          key={entry.id}
+                          data-flower-item="true"
+                          data-selected={selected ? "true" : "false"}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedId(entry.id);
+                          }}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            openEntry(entry);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedId(entry.id);
+                            setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                          }}
+                          className="flex flex-col items-center gap-2 cursor-default group"
+                        >
+                          <div
+                            className={`w-[92px] h-[78px] rounded-[10px] flex items-center justify-center transition-colors ${
+                              selected ? "bg-black/[0.08] dark:bg-white/[0.14]" : ""
+                            }`}
+                          >
+                            <FlowerPreviewGraphic
+                              entry={entry}
+                              size="lg"
+                              folderColorId={resolveFolderColor(entry)}
+                            />
+                          </div>
+                          {renamingId === entry.id ? (
+                            <input
+                              autoFocus
+                              value={renameDraft}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              onBlur={() => handleCommitRename(entry.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleCommitRename(entry.id);
+                                if (e.key === "Escape") setRenamingId(null);
+                              }}
+                              className="w-full px-1 py-0.5 text-[12px] text-center rounded-[4px] bg-white dark:bg-[#2c2c2e] border border-[#007aff] outline-none"
+                            />
+                          ) : (
+                            <div
+                              className={`max-w-full px-1.5 py-[2px] rounded-[5px] text-[12px] leading-[1.28] text-center line-clamp-2 ${
+                                selected
+                                  ? "bg-[#007aff] text-white font-medium"
+                                  : "text-[#1d1d1f] dark:text-white/90"
+                              }`}
+                            >
+                              {firstTag && (
+                                <span
+                                  className="inline-block w-[7.5px] h-[7.5px] rounded-full mr-1 align-middle -translate-y-[0.5px]"
+                                  style={{ backgroundColor: selected ? "#ffffff" : firstTag.color }}
+                                />
+                              )}
+                              {entry.name}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {visibleEntries.length === 0 && (
+                      <div className="col-span-full py-20 text-center text-[13px] opacity-50">
+                        This folder is empty
+                      </div>
+                    )}
+                  </div>
+                ) : viewMode === "list" ? (
+                  /* ── LIST VIEW (matching Image 2) ── */
+                  <div className="w-full min-h-full flex flex-col">
+                    {/* Column Headers */}
+                    <div className="h-[26px] px-4 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11.5px] font-medium text-black/55 dark:text-white/55 shrink-0 sticky top-0 flower-list-header z-10">
+                      {(
+                        [
+                          { id: "name", label: "Name" },
+                          { id: "modifiedAt", label: "Date Modified" },
+                          { id: "sizeBytes", label: "Size" },
+                          { id: "kind", label: "Kind" },
+                        ] as const
+                      ).map((col) => (
+                        <button
+                          key={col.id}
+                          type="button"
+                          data-flower-pill-btn="true"
+                          onClick={() => {
+                            if (sortField === col.id)
+                              setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+                            else {
+                              setSortField(col.id);
+                              setSortOrder("asc");
+                            }
+                          }}
+                          className={`flex items-center gap-1 cursor-pointer bg-transparent border-0 text-left ${
+                            col.id === "sizeBytes" ? "justify-end" : ""
+                          }`}
+                        >
+                          <span>{col.label}</span>
+                          {sortField === col.id &&
+                            (sortOrder === "asc" ? (
+                              <ChevronUp className="w-3 h-3" />
+                            ) : (
+                              <ChevronDown className="w-3 h-3" />
+                            ))}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </div>
-              </div>
-            ) : viewMode === "columns" ? (
-              /* ── COLUMNS (MILLER) VIEW ── */
-              <div className="h-full flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.1]">
-                {columnParentIds.map((colDirId, colIdx) => {
-                  const colItems = sortEntries(allEntries.filter((e) => e.parentId === colDirId));
-                  return (
-                    <div
-                      key={`${colDirId}-${colIdx}`}
-                      className="w-[228px] shrink-0 h-full overflow-y-auto p-1.5 space-y-0.5"
-                    >
-                      {colItems.map((entry) => {
-                        const active =
-                          selectedId === entry.id ||
-                          (entry.kind === "folder" &&
-                            columnParentIds[colIdx + 1] === (entry.targetDirId || entry.id));
+
+                    {/* Alternating Rows */}
+                    <div className="flex-1 py-0.5">
+                      {visibleEntries.map((entry, idx) => {
+                        const selected = selectedId === entry.id;
+                        const entryTags = getItemTags(entry.id);
+                        return (
+                          <div
+                            key={entry.id}
+                            data-flower-row="true"
+                            data-selected={selected ? "true" : "false"}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedId(entry.id);
+                            }}
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
+                              openEntry(entry);
+                            }}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setSelectedId(entry.id);
+                              setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                            }}
+                            className={`h-[26px] mx-1.5 px-2.5 grid grid-cols-[minmax(200px,1fr)_180px_88px_120px] items-center gap-2 rounded-[5px] text-[12.5px] cursor-default ${
+                              selected
+                                ? "bg-[#007aff] text-white"
+                                : idx % 2 === 1
+                                  ? "bg-black/[0.025] dark:bg-white/[0.03]"
+                                  : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FlowerPreviewGraphic
+                                entry={entry}
+                                size="sm"
+                                folderColorId={resolveFolderColor(entry)}
+                              />
+                              <span className="truncate font-normal">{entry.name}</span>
+                              <span className="ml-auto flex items-center gap-1 shrink-0">
+                                {entryTags.map((tid) => (
+                                  <span
+                                    key={tid}
+                                    className="w-[7px] h-[7px] rounded-full"
+                                    style={{
+                                      backgroundColor: selected
+                                        ? "#ffffff"
+                                        : TAG_META_MAP[tid].color,
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                            <span
+                              className={`truncate tabular-nums text-[12px] ${
+                                selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {formatMacDate(entry.modifiedAt)}
+                            </span>
+                            <span
+                              className={`text-right tabular-nums text-[12px] ${
+                                selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {entry.kind === "folder" ? "—" : formatBytes(entry.sizeBytes)}
+                            </span>
+                            <span
+                              className={`truncate text-[12px] ${
+                                selected ? "text-white/95" : "text-black/60 dark:text-white/60"
+                              }`}
+                            >
+                              {kindLabel(entry)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {visibleEntries.length === 0 && (
+                        <div className="py-16 text-center text-[13px] opacity-50">
+                          This folder is empty
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : viewMode === "columns" ? (
+                  /* ── COLUMNS (MILLER) VIEW ── */
+                  <div className="h-full flex overflow-x-auto divide-x divide-black/[0.08] dark:divide-white/[0.1]">
+                    {columnParentIds.map((colDirId, colIdx) => {
+                      const colItems = sortEntries(
+                        allEntries.filter((e) => e.parentId === colDirId),
+                      );
+                      return (
+                        <div
+                          key={`${colDirId}-${colIdx}`}
+                          className="w-[228px] shrink-0 h-full overflow-y-auto p-1.5 space-y-0.5"
+                        >
+                          {colItems.map((entry) => {
+                            const active =
+                              selectedId === entry.id ||
+                              (entry.kind === "folder" &&
+                                columnParentIds[colIdx + 1] === (entry.targetDirId || entry.id));
+                            return (
+                              <button
+                                key={entry.id}
+                                type="button"
+                                data-flower-pill-btn="true"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedId(entry.id);
+                                  if (entry.kind === "folder") {
+                                    setColumnParentIds((prev) => [
+                                      ...prev.slice(0, colIdx + 1),
+                                      entry.targetDirId || entry.id,
+                                    ]);
+                                  } else {
+                                    setColumnParentIds((prev) => prev.slice(0, colIdx + 1));
+                                  }
+                                }}
+                                onDoubleClick={(e) => {
+                                  e.stopPropagation();
+                                  openEntry(entry);
+                                }}
+                                className={`w-full h-[28px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-left cursor-pointer border-0 ${
+                                  active
+                                    ? "bg-[#007aff] text-white"
+                                    : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                }`}
+                              >
+                                <FlowerPreviewGraphic
+                                  entry={entry}
+                                  size="sm"
+                                  folderColorId={resolveFolderColor(entry)}
+                                />
+                                <span className="truncate flex-1">{entry.name}</span>
+                                {entry.kind === "folder" && (
+                                  <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })}
+                          {colItems.length === 0 && (
+                            <div className="p-4 text-[12px] opacity-45">Empty</div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {/* Right Preview Inspector Column */}
+                    {selectedEntry && (
+                      <div className="flex-1 min-w-[240px] h-full p-6 flex flex-col items-center justify-center gap-3 overflow-y-auto">
+                        <div className="scale-[1.8] my-6">
+                          <FlowerPreviewGraphic
+                            entry={selectedEntry}
+                            size="lg"
+                            folderColorId={resolveFolderColor(selectedEntry)}
+                          />
+                        </div>
+                        <div className="text-[15px] font-semibold text-center">
+                          {selectedEntry.name}
+                        </div>
+                        <div className="text-[12px] opacity-60">
+                          {kindLabel(selectedEntry)}
+                          {selectedEntry.sizeBytes
+                            ? ` — ${formatBytes(selectedEntry.sizeBytes)}`
+                            : ""}
+                        </div>
+                        <div className="w-full max-w-[240px] pt-2 border-t border-black/[0.08] dark:border-white/[0.1] text-[11.5px] space-y-1.5">
+                          <div className="flex justify-between gap-3">
+                            <span className="opacity-55">Modified</span>
+                            <span className="tabular-nums text-right">
+                              {formatMacDate(selectedEntry.modifiedAt)}
+                            </span>
+                          </div>
+                          {selectedEntry.dimensions && (
+                            <div className="flex justify-between gap-3">
+                              <span className="opacity-55">Dimensions</span>
+                              <span className="tabular-nums">
+                                {selectedEntry.dimensions.width} × {selectedEntry.dimensions.height}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          data-flower-pill-btn="true"
+                          onClick={() => openEntry(selectedEntry)}
+                          className="mt-2 h-8 px-4 rounded-full bg-[#007aff] text-white text-[12.5px] font-medium cursor-pointer"
+                        >
+                          {selectedEntry.kind === "folder" ? "Open Folder" : "Open"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* ── GALLERY VIEW ── */
+                  <div className="h-full flex flex-col">
+                    <div className="flex-1 min-h-0 flex items-center justify-center p-6">
+                      {(() => {
+                        const previewItem = selectedEntry || visibleEntries[0] || null;
+                        if (!previewItem) {
+                          return <div className="text-[13px] opacity-50">No items to preview</div>;
+                        }
+                        return (
+                          <div className="flex flex-col items-center gap-4">
+                            <div className="scale-[2.2] my-10">
+                              <FlowerPreviewGraphic
+                                entry={previewItem}
+                                size="lg"
+                                folderColorId={resolveFolderColor(previewItem)}
+                              />
+                            </div>
+                            <div className="text-center">
+                              <div className="text-[15px] font-semibold">{previewItem.name}</div>
+                              <div className="text-[12px] opacity-60">
+                                {kindLabel(previewItem)}
+                                {previewItem.sizeBytes
+                                  ? ` • ${formatBytes(previewItem.sizeBytes)}`
+                                  : ""}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    <div className="h-[88px] px-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-3 overflow-x-auto shrink-0">
+                      {visibleEntries.map((entry) => {
+                        const active = (selectedEntry || visibleEntries[0])?.id === entry.id;
                         return (
                           <button
                             key={entry.id}
@@ -3556,154 +3702,32 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedId(entry.id);
-                              if (entry.kind === "folder") {
-                                setColumnParentIds((prev) => [
-                                  ...prev.slice(0, colIdx + 1),
-                                  entry.targetDirId || entry.id,
-                                ]);
-                              } else {
-                                setColumnParentIds((prev) => prev.slice(0, colIdx + 1));
-                              }
                             }}
                             onDoubleClick={(e) => {
                               e.stopPropagation();
                               openEntry(entry);
                             }}
-                            className={`w-full h-[28px] px-2 rounded-[6px] flex items-center gap-2 text-[12.5px] text-left cursor-pointer border-0 ${
+                            className={`h-[66px] min-w-[66px] px-2 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-all ${
                               active
-                                ? "bg-[#007aff] text-white"
-                                : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                ? "ring-2 ring-[#007aff] bg-[#007aff]/10"
+                                : "opacity-80 hover:opacity-100"
                             }`}
                           >
-                            <FlowerPreviewGraphic
-                              entry={entry}
-                              size="sm"
-                              folderColorId={resolveFolderColor(entry)}
-                            />
-                            <span className="truncate flex-1">{entry.name}</span>
-                            {entry.kind === "folder" && (
-                              <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                            )}
+                            <div className="scale-[0.72]">
+                              <FlowerPreviewGraphic
+                                entry={entry}
+                                size="lg"
+                                folderColorId={resolveFolderColor(entry)}
+                              />
+                            </div>
                           </button>
                         );
                       })}
-                      {colItems.length === 0 && (
-                        <div className="p-4 text-[12px] opacity-45">Empty</div>
-                      )}
                     </div>
-                  );
-                })}
-
-                {/* Right Preview Inspector Column */}
-                {selectedEntry && (
-                  <div className="flex-1 min-w-[240px] h-full p-6 flex flex-col items-center justify-center gap-3 overflow-y-auto">
-                    <div className="scale-[1.8] my-6">
-                      <FlowerPreviewGraphic
-                        entry={selectedEntry}
-                        size="lg"
-                        folderColorId={resolveFolderColor(selectedEntry)}
-                      />
-                    </div>
-                    <div className="text-[15px] font-semibold text-center">
-                      {selectedEntry.name}
-                    </div>
-                    <div className="text-[12px] opacity-60">
-                      {kindLabel(selectedEntry)}
-                      {selectedEntry.sizeBytes ? ` — ${formatBytes(selectedEntry.sizeBytes)}` : ""}
-                    </div>
-                    <div className="w-full max-w-[240px] pt-2 border-t border-black/[0.08] dark:border-white/[0.1] text-[11.5px] space-y-1.5">
-                      <div className="flex justify-between gap-3">
-                        <span className="opacity-55">Modified</span>
-                        <span className="tabular-nums text-right">
-                          {formatMacDate(selectedEntry.modifiedAt)}
-                        </span>
-                      </div>
-                      {selectedEntry.dimensions && (
-                        <div className="flex justify-between gap-3">
-                          <span className="opacity-55">Dimensions</span>
-                          <span className="tabular-nums">
-                            {selectedEntry.dimensions.width} × {selectedEntry.dimensions.height}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      data-flower-pill-btn="true"
-                      onClick={() => openEntry(selectedEntry)}
-                      className="mt-2 h-8 px-4 rounded-full bg-[#007aff] text-white text-[12.5px] font-medium cursor-pointer"
-                    >
-                      {selectedEntry.kind === "folder" ? "Open Folder" : "Open"}
-                    </button>
                   </div>
                 )}
-              </div>
-            ) : (
-              /* ── GALLERY VIEW ── */
-              <div className="h-full flex flex-col">
-                <div className="flex-1 min-h-0 flex items-center justify-center p-6">
-                  {(() => {
-                    const previewItem = selectedEntry || visibleEntries[0] || null;
-                    if (!previewItem) {
-                      return <div className="text-[13px] opacity-50">No items to preview</div>;
-                    }
-                    return (
-                      <div className="flex flex-col items-center gap-4">
-                        <div className="scale-[2.2] my-10">
-                          <FlowerPreviewGraphic
-                            entry={previewItem}
-                            size="lg"
-                            folderColorId={resolveFolderColor(previewItem)}
-                          />
-                        </div>
-                        <div className="text-center">
-                          <div className="text-[15px] font-semibold">{previewItem.name}</div>
-                          <div className="text-[12px] opacity-60">
-                            {kindLabel(previewItem)}
-                            {previewItem.sizeBytes
-                              ? ` • ${formatBytes(previewItem.sizeBytes)}`
-                              : ""}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-                <div className="h-[88px] px-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-3 overflow-x-auto shrink-0">
-                  {visibleEntries.map((entry) => {
-                    const active = (selectedEntry || visibleEntries[0])?.id === entry.id;
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        data-flower-pill-btn="true"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedId(entry.id);
-                        }}
-                        onDoubleClick={(e) => {
-                          e.stopPropagation();
-                          openEntry(entry);
-                        }}
-                        className={`h-[66px] min-w-[66px] px-2 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer transition-all ${
-                          active
-                            ? "ring-2 ring-[#007aff] bg-[#007aff]/10"
-                            : "opacity-80 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="scale-[0.72]">
-                          <FlowerPreviewGraphic
-                            entry={entry}
-                            size="lg"
-                            folderColorId={resolveFolderColor(entry)}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
 

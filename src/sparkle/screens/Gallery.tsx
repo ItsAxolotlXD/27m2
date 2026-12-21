@@ -1036,7 +1036,7 @@ export const Gallery: React.FC<GalleryProps> = ({ navigate, searchQuery = "", ro
               {
                 kind: "actions",
                 id: "gallery-preferences-actions",
-                title: "Preferences",
+                title: "Options",
                 description:
                   "Restore tile density, timeline grouping, and overlay options to defaults.",
                 actions: [

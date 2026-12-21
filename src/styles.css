@@ -11157,7 +11157,6 @@ html.no-shiny-outline
 #btn-livetv-add-custom-channel:active {
   background-color: #004c91 !important;
   color: #ffffff !important;
-  transform: scale(0.96) !important;
 }
 
 /* Light mode specific: WinUI 3 Blue (#0063B8) */
@@ -11215,22 +11214,21 @@ html:not(.light-mode) #btn-livetv-add-custom-channel:active,
 html.dark #btn-livetv-add-custom-channel:active {
   background-color: #3bb2ef !important;
   color: #000000 !important;
-  transform: scale(0.96) !important;
 }
 
-/* All buttons in the app: strictly never zoom or scale up on hover */
-button:hover,
-[role="button"]:hover,
-button.btn:hover,
-.btn:hover,
-button:hover *,
-[role="button"]:hover * {
+/* All buttons in the app: strictly never zoom or scale up on hover alone */
+button:hover:not(:active),
+[role="button"]:hover:not(:active),
+button.btn:hover:not(:active),
+.btn:hover:not(:active),
+button:hover:not(:active) *,
+[role="button"]:hover:not(:active) * {
   --tw-scale-x: 1 !important;
   --tw-scale-y: 1 !important;
 }
 
-button:hover,
-[role="button"]:hover {
+button:hover:not(:active),
+[role="button"]:hover:not(:active) {
   scale: 1 !important;
 }
 
@@ -14028,19 +14026,7 @@ html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
   animation: liquid-glass-hover-bounce 320ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
-  button:not([disabled]):not([data-dock-mag-item="true"]):not([data-desktop-icon]):not(
-    [data-mobile-home-app]
-  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):active,
-html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls)
-  [role="button"]:not([aria-disabled="true"]):not([data-dock-mag-item="true"]):not(
-    [data-desktop-icon]
-  ):not([data-mobile-home-app]):not([data-window-frame]):not(.channel-card):not(.news-card):not(
-    .hero-carousel-slide
-  ):not([data-odion-block]):active {
-  animation: none;
-  scale: 0.96;
-}
+/* Click/hold bounce-enlarge animation is handled globally via @keyframes button-press-bounce */
 
 /* Keep full-width list/menu buttons subtly scaled so they grow ~3px instead of overflowing */
 html.liquid-glass:not(.reduce-all-motion):not(.no-animate-controls) button.w-full,
@@ -15549,7 +15535,11 @@ html.liquid-glass
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.15) !important;
@@ -15711,7 +15701,11 @@ html.liquid-glass
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.24) !important;
@@ -15868,7 +15862,11 @@ html.liquid-glass
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.3) !important;
@@ -16025,7 +16023,11 @@ html.liquid-glass.light-mode
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.6) !important;
@@ -16186,7 +16188,11 @@ html.liquid-glass.light-mode
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.76) !important;
@@ -16343,7 +16349,11 @@ html.liquid-glass.light-mode
       #flower-explorer-app,
       #activity-monitor-app,
       #mac-notes-app,
-      #mac-watch-app
+      #mac-watch-app,
+      #epg-schedule-widget,
+      #console-direct-app,
+      #mac-clock-app,
+      #mac-photos-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.86) !important;
@@ -16397,7 +16407,23 @@ html.light-mode .windows-mica-frame[data-mac-watch-window="true"],
 .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"],
 .windows-mica-frame[data-mac-watch-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"],
+.windows-mica-frame[data-clock-window="true"],
+html.dark .windows-mica-frame[data-clock-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-clock-window="true"],
+html.light-mode .windows-mica-frame[data-clock-window="true"],
+.windows-mica-frame[data-clock-window="true"][data-window-active="true"],
+.windows-mica-frame[data-clock-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-clock-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-clock-window="true"][data-window-active="true"],
+.windows-mica-frame[data-photos-window="true"],
+html.dark .windows-mica-frame[data-photos-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-photos-window="true"],
+html.light-mode .windows-mica-frame[data-photos-window="true"],
+.windows-mica-frame[data-photos-window="true"][data-window-active="true"],
+.windows-mica-frame[data-photos-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-photos-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-photos-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16424,6 +16450,8 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
 #activity-monitor-app .activity-monitor-sidebar,
 #mac-notes-app .mac-notes-sidebar,
 #mac-watch-app .mac-watch-sidebar,
+#mac-clock-app .mac-clock-sidebar,
+#mac-photos-app .mac-photos-sidebar,
 .window-app-sidebar,
 [data-unified-sidebar="true"],
 html:not(.light-mode) #waves-desktop-sidebar,
@@ -16445,6 +16473,8 @@ html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
 #activity-monitor-app[data-activity-theme="light"] .activity-monitor-sidebar,
 #mac-notes-app[data-notes-theme="light"] .mac-notes-sidebar,
 #mac-watch-app[data-watch-theme="light"] .mac-watch-sidebar,
+#mac-clock-app[data-clock-theme="light"] .mac-clock-sidebar,
+#mac-photos-app[data-photos-theme="light"] .mac-photos-sidebar,
 html.light-mode .window-app-sidebar,
 html.light-mode [data-unified-sidebar="true"],
 html.light-mode #waves-desktop-sidebar,
@@ -16469,6 +16499,14 @@ html.light-mode #winui-weather-sidebar {
   backdrop-filter: blur(10px) saturate(150%) !important;
   box-shadow: none !important;
   border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Force crisp squircle corners on Weather sidebar city cards (override Liquid Glass oval/pill radius) */
+#winui-weather-sidebar button[data-weather-city-card="true"],
+html.liquid-glass #winui-weather-sidebar button[data-weather-city-card="true"],
+html.light-mode #winui-weather-sidebar button[data-weather-city-card="true"],
+html.liquid-glass.light-mode #winui-weather-sidebar button[data-weather-city-card="true"] {
+  border-radius: 14px !important;
 }
 
 /* Allow the frosted glass sidebar blur to sample the desktop wallpaper directly behind the window frame */
@@ -16569,8 +16607,9 @@ html:not(.light-mode) .window-app-sidebar ~ div {
 html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark),
 #system-settings-app[data-settings-theme="light"] .macos-settings-search,
 #mac-notes-app[data-notes-theme="light"] .menubar-search-capsule,
-#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule {
-  background-color: rgba(255, 255, 255, 0.6) !important;
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule,
+#epg-schedule-widget[data-epg-theme="light"] .menubar-search-capsule {
+  background-color: rgba(255, 255, 255, 0.65) !important;
   color: #111827;
 }
 
@@ -16581,20 +16620,25 @@ html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark):foc
 #mac-notes-app[data-notes-theme="light"] .menubar-search-capsule:hover,
 #mac-notes-app[data-notes-theme="light"] .menubar-search-capsule:focus-within,
 #mac-watch-app[data-watch-theme="light"] .menubar-search-capsule:hover,
-#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule:focus-within {
-  background-color: rgba(255, 255, 255, 0.78) !important;
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule:focus-within,
+#epg-schedule-widget[data-epg-theme="light"] .menubar-search-capsule:hover,
+#epg-schedule-widget[data-epg-theme="light"] .menubar-search-capsule:focus-within {
+  background-color: rgba(255, 255, 255, 0.85) !important;
 }
 
 #mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule,
-#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule {
-  background-color: rgba(255, 255, 255, 0.15) !important;
-  color: rgba(255, 255, 255, 0.9);
+#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule,
+#epg-schedule-widget[data-epg-theme="dark"] .menubar-search-capsule {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 #mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule:hover,
 #mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule:focus-within,
 #mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule:hover,
-#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule:focus-within {
+#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule:focus-within,
+#epg-schedule-widget[data-epg-theme="dark"] .menubar-search-capsule:hover,
+#epg-schedule-widget[data-epg-theme="dark"] .menubar-search-capsule:focus-within {
   background-color: rgba(255, 255, 255, 0.2) !important;
 }
 
@@ -16630,6 +16674,8 @@ html.light-mode #mac-notes-app .menubar-search-capsule input,
 html.light-mode #mac-notes-app .menubar-search-capsule input:focus,
 html.light-mode #mac-watch-app .menubar-search-capsule input,
 html.light-mode #mac-watch-app .menubar-search-capsule input:focus,
+html.light-mode #epg-schedule-widget .menubar-search-capsule input,
+html.light-mode #epg-schedule-widget .menubar-search-capsule input:focus,
 html.light-mode #activity-monitor-app .menubar-search-capsule input,
 html.light-mode #activity-monitor-app .menubar-search-capsule input:focus,
 html.light-mode .mac-notes-toolbar-pill input,
@@ -17014,17 +17060,32 @@ html.liquid-glass #activity-monitor-app[data-activity-theme="light"] .activity-l
 
 /* ── Notes (macOS Liquid Glass matching reference layout) ── */
 #mac-notes-app .mac-notes-canvas,
-html.liquid-glass #mac-notes-app .mac-notes-canvas {
+html.liquid-glass #mac-notes-app .mac-notes-canvas,
+#mac-notes-app .mac-notes-titlebar-surface,
+html.liquid-glass #mac-notes-app .mac-notes-titlebar-surface {
   background-color: #1c1c1e;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas,
-html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas {
+html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas,
+#mac-notes-app[data-notes-theme="light"] .mac-notes-titlebar-surface,
+html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-titlebar-surface {
   background-color: #ffffff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+#mac-notes-app textarea,
+#mac-notes-app textarea:focus,
+html.light-mode #mac-notes-app textarea,
+html.light-mode #mac-notes-app textarea:focus,
+html.dark #mac-notes-app textarea,
+html.dark #mac-notes-app textarea:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
 }
 
 #mac-notes-app .mac-notes-card {
@@ -17398,4 +17459,646 @@ html.dark #mac-watch-app #btn-livetv-add-custom-channel {
   padding-inline: 14px !important;
 }
 
+/* ── TV Schedule / EPG Drawer (macOS Liquid Glass light & dark mode) ── */
+.epg-drawer-sheet {
+  background-color: rgba(28, 28, 30, 0.88);
+  color: #f5f5f7;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
+}
+
+.epg-drawer-sheet[data-epg-theme="light"] {
+  background-color: rgba(246, 246, 248, 0.88);
+  color: #1d1d1f;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: -18px 0 48px rgba(15, 23, 42, 0.14);
+}
+
+#epg-schedule-widget .epg-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+#epg-schedule-widget .epg-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+#epg-schedule-widget[data-epg-theme="light"] .epg-toolbar-pill {
+  background-color: rgba(255, 255, 255, 0.78);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+#epg-schedule-widget[data-epg-theme="light"] .epg-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.95);
+  color: #000000;
+}
+
+#epg-schedule-widget .epg-toolbar-pill::after,
+#epg-schedule-widget [data-epg-shiny-btn="true"]::after,
+#epg-schedule-widget .epg-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 5%,
+    rgba(255, 255, 255, 0.8) 16%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.8) 84%,
+    rgba(255, 255, 255, 0.34) 95%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+#epg-schedule-widget[data-epg-theme="light"] .epg-toolbar-pill::after,
+#epg-schedule-widget[data-epg-theme="light"] [data-epg-shiny-btn="true"]::after,
+#epg-schedule-widget[data-epg-theme="light"] .epg-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.3) 5%,
+    rgba(255, 255, 255, 0.95) 16%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 84%,
+    rgba(148, 163, 184, 0.3) 95%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#epg-schedule-widget .epg-toolbar-pill:hover::after,
+#epg-schedule-widget [data-epg-shiny-btn="true"]:hover::after,
+#epg-schedule-widget .epg-search-capsule:hover::after,
+#epg-schedule-widget .epg-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#epg-schedule-widget [data-epg-plain-btn="true"]::after,
+#epg-schedule-widget .menubar-search-capsule button::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+#epg-schedule-widget[data-epg-theme="dark"] .menubar-search-capsule input {
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+#epg-schedule-widget[data-epg-theme="light"] .menubar-search-capsule input {
+  color: #1d1d1f !important;
+}
+
+/* ── Console Direct (macOS Terminal / Windows Command Prompt hybrid) ── */
+#console-direct-app .console-direct-body {
+  background-color: rgba(13, 16, 22, 0.92);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+
+#console-direct-app[data-console-theme="light"] .console-direct-body {
+  background-color: rgba(249, 250, 252, 0.93);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+
+#console-direct-app .console-direct-header {
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+}
+
+#console-direct-app .console-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+#console-direct-app .console-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+#console-direct-app[data-console-theme="light"] .console-toolbar-pill {
+  background-color: rgba(255, 255, 255, 0.78);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.06);
+}
+
+#console-direct-app[data-console-theme="light"] .console-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.96);
+  color: #000000;
+}
+
+#console-direct-app .console-toolbar-pill::after,
+#console-direct-app [data-console-shiny-btn="true"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 6%,
+    rgba(255, 255, 255, 0.8) 18%,
+    rgba(255, 255, 255, 0.94) 50%,
+    rgba(255, 255, 255, 0.8) 82%,
+    rgba(255, 255, 255, 0.34) 94%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+#console-direct-app[data-console-theme="light"] .console-toolbar-pill::after,
+#console-direct-app[data-console-theme="light"] [data-console-shiny-btn="true"]::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.3) 6%,
+    rgba(255, 255, 255, 0.95) 18%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 82%,
+    rgba(148, 163, 184, 0.3) 94%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.9;
+}
+
+#console-direct-app .console-toolbar-pill:hover::after,
+#console-direct-app [data-console-shiny-btn="true"]:hover::after {
+  opacity: 1;
+}
+
+#console-direct-app [data-console-plain-btn="true"]::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+#console-direct-app #console-direct-input,
+#console-direct-app #console-direct-input:focus,
+html.light-mode #console-direct-app #console-direct-input,
+html.light-mode #console-direct-app #console-direct-input:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ── Calendar & Clock (macOS Liquid Glass matching Searcher, Notes, Watch & System Preferences) ── */
+#mac-clock-app .mac-clock-canvas,
+html.liquid-glass #mac-clock-app .mac-clock-canvas {
+  background-color: #1c1d22;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-canvas,
+html.liquid-glass #mac-clock-app[data-clock-theme="light"] .mac-clock-canvas {
+  background-color: #f5f5f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-clock-app .mac-clock-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+#mac-clock-app .mac-clock-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.19);
+  color: #ffffff;
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.8);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.96);
+  color: #000000;
+}
+
+#mac-clock-app .mac-clock-toolbar-pill::after,
+#mac-clock-app [data-clock-shiny-btn="true"]::after,
+#mac-clock-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-toolbar-pill::after,
+#mac-clock-app[data-clock-theme="light"] [data-clock-shiny-btn="true"]::after,
+#mac-clock-app[data-clock-theme="light"] .menubar-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#mac-clock-app .mac-clock-toolbar-pill:hover::after,
+#mac-clock-app [data-clock-shiny-btn="true"]:hover::after,
+#mac-clock-app .menubar-search-capsule:hover::after,
+#mac-clock-app .menubar-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#mac-clock-app [data-clock-sidebar-item="true"]::after,
+#mac-clock-app [data-clock-plain-btn="true"]::after,
+#mac-clock-app .menubar-search-capsule button::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+#mac-clock-app button[data-clock-sidebar-item="true"],
+html.liquid-glass #mac-clock-app button[data-clock-sidebar-item="true"] {
+  border-radius: 9px !important;
+}
+
+#mac-clock-app .mac-clock-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+
+#mac-clock-app .mac-clock-fab-bar {
+  border-radius: 9999px;
+  background-color: rgba(40, 42, 48, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-fab-bar {
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+#mac-clock-app .mac-clock-modal {
+  border-radius: 20px;
+  background-color: rgba(34, 36, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+#mac-clock-app[data-clock-theme="light"] .mac-clock-modal {
+  border-radius: 20px;
+  background-color: rgba(250, 250, 252, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+
+#mac-clock-app .menubar-search-capsule input,
+html.light-mode #mac-clock-app .menubar-search-capsule input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#mac-clock-app[data-clock-theme="dark"] .menubar-search-capsule input {
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+#mac-clock-app[data-clock-theme="light"] .menubar-search-capsule input {
+  color: #1d1d1f !important;
+}
+
+/* ── Photos (macOS Liquid Glass matching Searcher, Notes, Watch, Clock & System Preferences) ── */
+#mac-photos-app .mac-photos-canvas,
+html.liquid-glass #mac-photos-app .mac-photos-canvas {
+  background-color: #1c1d22;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-photos-app[data-photos-theme="light"] .mac-photos-canvas,
+html.liquid-glass #mac-photos-app[data-photos-theme="light"] .mac-photos-canvas {
+  background-color: #f5f5f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-photos-app .mac-photos-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+#mac-photos-app .mac-photos-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.19);
+  color: #ffffff;
+}
+
+#mac-photos-app[data-photos-theme="light"] .mac-photos-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.8);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+#mac-photos-app[data-photos-theme="light"] .mac-photos-toolbar-pill:hover {
+  background-color: rgba(255, 255, 255, 0.96);
+  color: #000000;
+}
+
+#mac-photos-app .mac-photos-toolbar-pill::after,
+#mac-photos-app [data-photos-shiny-btn="true"]::after,
+#mac-photos-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+#mac-photos-app[data-photos-theme="light"] .mac-photos-toolbar-pill::after,
+#mac-photos-app[data-photos-theme="light"] [data-photos-shiny-btn="true"]::after,
+#mac-photos-app[data-photos-theme="light"] .menubar-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#mac-photos-app .mac-photos-toolbar-pill:hover::after,
+#mac-photos-app [data-photos-shiny-btn="true"]:hover::after,
+#mac-photos-app .menubar-search-capsule:hover::after,
+#mac-photos-app .menubar-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#mac-photos-app [data-photos-sidebar-item="true"]::after,
+#mac-photos-app [data-photos-plain-btn="true"]::after,
+#mac-photos-app .menubar-search-capsule button::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+#mac-photos-app button[data-photos-sidebar-item="true"],
+html.liquid-glass #mac-photos-app button[data-photos-sidebar-item="true"] {
+  border-radius: 9px !important;
+}
+
+#mac-photos-app .mac-photos-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+}
+
+#mac-photos-app[data-photos-theme="light"] .mac-photos-card {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+
+#mac-photos-app .menubar-search-capsule input,
+html.light-mode #mac-photos-app .menubar-search-capsule input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#mac-photos-app[data-photos-theme="dark"] .menubar-search-capsule input {
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+#mac-photos-app[data-photos-theme="light"] .menubar-search-capsule input {
+  color: #1d1d1f !important;
+}
+
+/* ── Global Button Click / Hold-Click Single Bounce & Enlarge (holds until release) ── */
+@keyframes button-press-bounce {
+  0% {
+    scale: 1;
+  }
+  58% {
+    scale: var(--btn-press-peak, 1.16);
+  }
+  100% {
+    scale: var(--btn-press-scale, 1.11);
+  }
+}
+
+@keyframes button-release-bounce {
+  0% {
+    scale: var(--btn-release-from, var(--btn-press-scale, 1.11));
+  }
+  42% {
+    scale: var(--btn-release-dip, 0.945);
+  }
+  74% {
+    scale: var(--btn-release-rebound, 1.03);
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+html:not(.reduce-all-motion):not(.no-animate-controls)
+  button:not([disabled]):not([aria-disabled="true"]):not([role="switch"]):not(
+    .odion-winui-switch
+  ):not(.mac-oval-toggle):not([data-dock-mag-item="true"]):not([data-desktop-icon]):not(
+    [data-mobile-home-app]
+  ):not([data-window-frame]):not(.channel-card):not(.news-card):not(.hero-carousel-slide):not(
+    .bg-transparent.p-0
+  ):active,
+html:not(.reduce-all-motion):not(.no-animate-controls)
+  [role="button"]:not([aria-disabled="true"]):not([role="switch"]):not(
+    [data-dock-mag-item="true"]
+  ):not([data-desktop-icon]):not([data-mobile-home-app]):not([data-window-frame]):not(
+    .channel-card
+  ):not(.news-card):not(.hero-carousel-slide):not([data-odion-block]):active {
+  animation: button-press-bounce 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-btn-releasing="true"]:not(:active) {
+  animation: button-release-bounce 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html:not(.reduce-all-motion):not(.no-animate-controls) .group\/traffic button:active,
+html:not(.reduce-all-motion):not(.no-animate-controls)
+  .group\/traffic
+  button[data-btn-releasing="true"] {
+  animation: none !important;
+}
+
+/* Subtle scale for wide/full-width sidebar & list buttons so they don't clip */
+html:not(.reduce-all-motion):not(.no-animate-controls) button.w-full,
+html:not(.reduce-all-motion):not(.no-animate-controls) [role="button"].w-full,
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-notes-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-flower-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-watch-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-activity-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-clock-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) [data-photos-sidebar-item="true"],
+html:not(.reduce-all-motion):not(.no-animate-controls) .macos-sidebar-item {
+  --btn-press-peak: 1.04;
+  --btn-press-scale: 1.028;
+  --btn-release-dip: 0.985;
+  --btn-release-rebound: 1.008;
+}
+
+/* Livelier bounce for compact circular & icon buttons */
+html:not(.reduce-all-motion):not(.no-animate-controls) button.rounded-full,
+html:not(.reduce-all-motion):not(.no-animate-controls) .taskbar-press-btn,
+html:not(.reduce-all-motion):not(.no-animate-controls) .epg-toolbar-pill,
+html:not(.reduce-all-motion):not(.no-animate-controls) .mac-watch-toolbar-pill,
+html:not(.reduce-all-motion):not(.no-animate-controls) .console-toolbar-pill,
+html:not(.reduce-all-motion):not(.no-animate-controls) .mac-clock-toolbar-pill,
+html:not(.reduce-all-motion):not(.no-animate-controls) .mac-photos-toolbar-pill {
+  --btn-press-peak: 1.18;
+  --btn-press-scale: 1.12;
+  --btn-release-dip: 0.93;
+  --btn-release-rebound: 1.038;
+}
 

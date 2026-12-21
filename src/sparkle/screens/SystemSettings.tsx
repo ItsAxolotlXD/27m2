@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Accessibility,
   Apps,
@@ -3020,7 +3021,16 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-8 sm:px-12 pb-10 pt-1"
         >
           <div ref={contentBounceRef} className="max-w-[650px] mx-auto">
-            {renderContent()}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeSection}
+                {...getTabSlideMotionProps(
+                  settings.reduceAllMotion || settings.animateControls === false,
+                )}
+              >
+                {renderContent()}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>

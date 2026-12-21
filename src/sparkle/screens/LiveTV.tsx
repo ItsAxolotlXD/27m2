@@ -191,6 +191,8 @@ export const LiveTV: React.FC<LiveTVProps> = ({
     }
   };
 
+  const isLightMode = settings.theme === "light";
+
   const epgOverlay = (
     <AnimatePresence>
       {isEpgSidebarOpen && (
@@ -201,14 +203,17 @@ export const LiveTV: React.FC<LiveTVProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setIsEpgSidebarOpen(false)}
-            className="absolute inset-0 bg-black/55 backdrop-blur-xs"
+            className={`absolute inset-0 backdrop-blur-[2px] ${
+              isLightMode ? "bg-black/18" : "bg-black/50"
+            }`}
           />
           <motion.div
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 26, stiffness: 260 }}
-            className="absolute top-0 right-0 h-full w-full sm:w-[440px] max-w-[95%] bg-[#1a1d22] text-white shadow-2xl border-l border-white/10 flex flex-col z-10 overflow-hidden"
+            transition={{ type: "spring", damping: 28, stiffness: 280 }}
+            data-epg-theme={isLightMode ? "light" : "dark"}
+            className="epg-drawer-sheet absolute top-0 right-0 h-full w-full sm:w-[420px] max-w-[95%] flex flex-col z-10 overflow-hidden"
           >
             <EpgScheduleWidget
               currentChannel={currentChannel}

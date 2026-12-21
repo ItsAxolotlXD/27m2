@@ -57,6 +57,17 @@ export function getAppGroup(route: string): string {
     b.startsWith("/task-manager/")
   )
     return "activity-monitor";
+  if (
+    b === "/console-direct" ||
+    b.startsWith("/console-direct/") ||
+    b === "/direct-command" ||
+    b.startsWith("/direct-command/") ||
+    b === "/terminal" ||
+    b.startsWith("/terminal/") ||
+    b === "/cmd" ||
+    b.startsWith("/cmd/")
+  )
+    return "console-direct";
   if (b === "/sodver" || b.startsWith("/sodver/")) return "sodver";
   if (b === "/add-widgets" || b.startsWith("/add-widgets/")) return "add-widgets";
   return b;
@@ -81,6 +92,10 @@ const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   screensight: "/screensight",
   "task-manager": "/activity-monitor",
   "activity-monitor": "/activity-monitor",
+  "console-direct": "/console-direct",
+  "direct-command": "/console-direct",
+  terminal: "/console-direct",
+  cmd: "/console-direct",
   sodver: "/sodver",
   "add-widgets": "/add-widgets",
 };

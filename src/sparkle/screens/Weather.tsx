@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import useSWR from "swr";
 import {
   ChevronDown,
@@ -47,6 +48,7 @@ import { loadWidgetsPrefs } from "../components/WindowsWidgetsBoard";
 import { Fluent3DWeatherIcon } from "../components/Fluent3DIcons";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
 import { showAppToast } from "../utils/toast";
+import { useSettings } from "../hooks/useSettings";
 
 interface WeatherProps {
   navigate?: (path: string, state?: unknown) => void;
@@ -442,9 +444,11 @@ const SidebarCityCard: React.FC<{
     <div className="group relative">
       <button
         type="button"
+        data-weather-city-card="true"
+        data-liquid-glass-ignore="true"
         onClick={onSelect}
-        style={getCardBackdrop(code, isDay)}
-        className={`relative w-full overflow-hidden rounded-[13px] px-3.5 py-2.5 text-left text-white transition-all cursor-pointer border-0 flex flex-col justify-between min-h-[82px] ${
+        style={{ ...getCardBackdrop(code, isDay), borderRadius: "14px" }}
+        className={`relative w-full overflow-hidden rounded-[14px] px-3.5 py-2.5 text-left text-white transition-all cursor-pointer border-0 flex flex-col justify-between min-h-[82px] ${
           isActive
             ? "ring-[1.5px] ring-white/75 shadow-[0_6px_18px_rgba(0,0,0,0.3)]"
             : "ring-1 ring-white/15 hover:ring-white/35 opacity-92 hover:opacity-100"
@@ -708,6 +712,7 @@ const WeatherToggle: React.FC<{ checked: boolean; onChange: () => void; ariaLabe
 );
 
 export const Weather: React.FC<WeatherProps> = ({ navigate }) => {
+  const { settings } = useSettings();
   const { isInsideWindowFrame, isCompactWindow } = useContext(WindowTitleBarPortalContext);
 
   const [prefs, setPrefs] = useState<WeatherAppPreferences>(() =>
@@ -1228,622 +1233,638 @@ export const Weather: React.FC<WeatherProps> = ({ navigate }) => {
 
         {/* Scrollable Content */}
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-7 pb-7">
-          {isSettingsView ? (
-            /* SETTINGS PAGE */
-            <div className="max-w-[720px] mx-auto space-y-5 pt-2">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[20px] font-semibold tracking-tight">Settings</h2>
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsView(false)}
-                  className="h-8 px-3.5 rounded-full bg-white/14 hover:bg-white/22 text-[12.5px] font-medium cursor-pointer border-0 text-white transition-colors"
-                >
-                  Done
-                </button>
-              </div>
-
-              <div className="space-y-2.5">
-                <div
-                  className={`${weatherCardClass} flex flex-wrap items-center justify-between gap-4`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Fluent3DWeatherIcon className="w-6 h-6 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium">Temperature unit</div>
-                      <div className="text-[11.5px] text-white/75">
-                        Choose Celsius (°C) or Fahrenheit (°F)
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {(
-                      [
-                        ["C", "°C"],
-                        ["F", "°F"],
-                      ] as const
-                    ).map(([unitKey, label]) => {
-                      const active = prefs.tempUnit === unitKey;
-                      return (
-                        <button
-                          key={unitKey}
-                          type="button"
-                          onClick={() => updatePrefs((p) => ({ ...p, tempUnit: unitKey }))}
-                          className={`h-8 px-4 rounded-full border-0 text-[12.5px] font-medium cursor-pointer transition-colors ${
-                            active
-                              ? "bg-white text-[#0b182e] font-semibold"
-                              : "bg-white/12 hover:bg-white/20 text-white"
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div
-                  className={`${weatherCardClass} flex flex-wrap items-center justify-between gap-4`}
-                >
-                  <div>
-                    <div className="text-[13.5px] font-medium">Real-time sync interval</div>
-                    <div className="text-[11.5px] text-white/75">
-                      How frequently live conditions update automatically
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {([30000, 60000, 120000] as WeatherRefreshMs[]).map((ms) => {
-                      const active = prefs.refreshMs === ms;
-                      return (
-                        <button
-                          key={ms}
-                          type="button"
-                          onClick={() => updatePrefs((p) => ({ ...p, refreshMs: ms }))}
-                          className={`h-8 px-3.5 rounded-full border-0 text-[12.5px] font-medium tabular-nums cursor-pointer transition-colors ${
-                            active
-                              ? "bg-white text-[#0b182e] font-semibold"
-                              : "bg-white/12 hover:bg-white/20 text-white"
-                          }`}
-                        >
-                          {ms === 30000 ? "30s" : ms === 60000 ? "1m" : "2m"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-[14px] bg-[#0b182e]/22 border border-white/[0.12] backdrop-blur-md overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setMoreSettingsExpanded((v) => !v)}
-                    className="w-full px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                      <div>
-                        <div className="text-[13.5px] font-medium">Units & display options</div>
-                        <div className="text-[11.5px] text-white/75">
-                          Wind & visibility units and hourly forecast panel
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight
-                      className={`w-4 h-4 transition-transform shrink-0 ${
-                        moreSettingsExpanded ? "rotate-90" : ""
-                      }`}
-                    />
-                  </button>
-
-                  <AnimatePresence>
-                    {moreSettingsExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden border-t border-white/[0.1]"
-                      >
-                        <div className="px-4 py-3 space-y-3 text-[12.5px]">
-                          <div className="flex items-center justify-between gap-4">
-                            <span>Use metric wind & visibility (km/h · km)</span>
-                            <WeatherToggle
-                              checked={prefs.windUnit === "kmh"}
-                              onChange={() =>
-                                updatePrefs((p) => ({
-                                  ...p,
-                                  windUnit: p.windUnit === "kmh" ? "mph" : "kmh",
-                                }))
-                              }
-                              ariaLabel="Use metric wind and visibility units"
-                            />
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span>Show Conditions hourly card</span>
-                            <WeatherToggle
-                              checked={prefs.showHourlyPanel}
-                              onChange={() =>
-                                updatePrefs((p) => ({
-                                  ...p,
-                                  showHourlyPanel: !p.showHourlyPanel,
-                                }))
-                              }
-                              ariaLabel="Show Conditions hourly card"
-                            />
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <div className="rounded-[14px] bg-[#0b182e]/22 border border-white/[0.12] backdrop-blur-md overflow-hidden divide-y divide-white/[0.1]">
-                  <button
-                    type="button"
-                    onClick={() => setAboutExpanded((v) => !v)}
-                    className="w-full px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Info className="w-4 h-4 shrink-0" />
-                      <div>
-                        <div className="text-[13.5px] font-medium">About Weather</div>
-                        <div className="text-[11.5px] text-white/75">
-                          Live Open-Meteo Forecast & Air Quality Feed
-                        </div>
-                      </div>
-                    </div>
-                    {aboutExpanded ? (
-                      <ChevronUp className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 shrink-0" />
-                    )}
-                  </button>
-                  {aboutExpanded && (
-                    <>
-                      {[
-                        {
-                          label: "Open System Preferences",
-                          action: () => navigate?.("/system-settings"),
-                        },
-                        {
-                          label: "Restore default locations & settings",
-                          action: () => {
-                            updatePrefs(() => DEFAULT_WEATHER_PREFS);
-                            setActivePlace(DEFAULT_WEATHER_PLACES[0]!);
-                            showAppToast("Weather settings restored to defaults", {
-                              appName: "Weather",
-                            });
-                          },
-                        },
-                      ].map((row) => (
-                        <button
-                          key={row.label}
-                          type="button"
-                          onClick={row.action}
-                          className="w-full px-11 py-3 flex items-center justify-between text-[13px] hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
-                        >
-                          <span>{row.label}</span>
-                          <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-                        </button>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* MACOS WEATHER FORECAST VIEW */
-            <div className="max-w-[920px] mx-auto flex flex-col gap-5">
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-[12px] px-3.5 py-2.5 bg-red-950/55 border border-red-300/35 backdrop-blur-md flex items-center justify-between gap-3 text-[12.5px]"
-                >
-                  <span>Unable to sync live weather right now.</span>
-                  <button
-                    type="button"
-                    onClick={() => void mutate()}
-                    className="px-2.5 py-1 rounded-[6px] bg-white/18 hover:bg-white/28 font-semibold cursor-pointer border-0 text-white"
-                  >
-                    Retry
-                  </button>
-                </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={isSettingsView ? "settings" : activePlace.id}
+              {...getTabSlideMotionProps(
+                settings.reduceAllMotion || settings.animateControls === false,
               )}
+            >
+              {isSettingsView ? (
+                /* SETTINGS PAGE */
+                <div className="max-w-[720px] mx-auto space-y-5 pt-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-[20px] font-semibold tracking-tight">Settings</h2>
+                    <button
+                      type="button"
+                      onClick={() => setIsSettingsView(false)}
+                      className="h-8 px-3.5 rounded-full bg-white/14 hover:bg-white/22 text-[12.5px] font-medium cursor-pointer border-0 text-white transition-colors"
+                    >
+                      Done
+                    </button>
+                  </div>
 
-              {isLoading && !data ? (
-                <div className="flex flex-col items-center gap-4 pt-6 pb-8">
-                  <div className="h-4 w-24 rounded bg-white/20" />
-                  <div className="h-8 w-44 rounded bg-white/20" />
-                  <div className="h-16 w-28 rounded bg-white/20" />
-                  <div className="w-full grid grid-cols-1 lg:grid-cols-[1fr_1.12fr] gap-3.5 mt-4">
-                    <div className="h-48 rounded-[14px] bg-white/14" />
-                    <div className="h-48 rounded-[14px] bg-white/14" />
+                  <div className="space-y-2.5">
+                    <div
+                      className={`${weatherCardClass} flex flex-wrap items-center justify-between gap-4`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Fluent3DWeatherIcon className="w-6 h-6 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium">Temperature unit</div>
+                          <div className="text-[11.5px] text-white/75">
+                            Choose Celsius (°C) or Fahrenheit (°F)
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {(
+                          [
+                            ["C", "°C"],
+                            ["F", "°F"],
+                          ] as const
+                        ).map(([unitKey, label]) => {
+                          const active = prefs.tempUnit === unitKey;
+                          return (
+                            <button
+                              key={unitKey}
+                              type="button"
+                              onClick={() => updatePrefs((p) => ({ ...p, tempUnit: unitKey }))}
+                              className={`h-8 px-4 rounded-full border-0 text-[12.5px] font-medium cursor-pointer transition-colors ${
+                                active
+                                  ? "bg-white text-[#0b182e] font-semibold"
+                                  : "bg-white/12 hover:bg-white/20 text-white"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div
+                      className={`${weatherCardClass} flex flex-wrap items-center justify-between gap-4`}
+                    >
+                      <div>
+                        <div className="text-[13.5px] font-medium">Real-time sync interval</div>
+                        <div className="text-[11.5px] text-white/75">
+                          How frequently live conditions update automatically
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {([30000, 60000, 120000] as WeatherRefreshMs[]).map((ms) => {
+                          const active = prefs.refreshMs === ms;
+                          return (
+                            <button
+                              key={ms}
+                              type="button"
+                              onClick={() => updatePrefs((p) => ({ ...p, refreshMs: ms }))}
+                              className={`h-8 px-3.5 rounded-full border-0 text-[12.5px] font-medium tabular-nums cursor-pointer transition-colors ${
+                                active
+                                  ? "bg-white text-[#0b182e] font-semibold"
+                                  : "bg-white/12 hover:bg-white/20 text-white"
+                              }`}
+                            >
+                              {ms === 30000 ? "30s" : ms === 60000 ? "1m" : "2m"}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="rounded-[14px] bg-[#0b182e]/22 border border-white/[0.12] backdrop-blur-md overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setMoreSettingsExpanded((v) => !v)}
+                        className="w-full px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                          <div>
+                            <div className="text-[13.5px] font-medium">Units & display options</div>
+                            <div className="text-[11.5px] text-white/75">
+                              Wind & visibility units and hourly forecast panel
+                            </div>
+                          </div>
+                        </div>
+                        <ChevronRight
+                          className={`w-4 h-4 transition-transform shrink-0 ${
+                            moreSettingsExpanded ? "rotate-90" : ""
+                          }`}
+                        />
+                      </button>
+
+                      <AnimatePresence>
+                        {moreSettingsExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden border-t border-white/[0.1]"
+                          >
+                            <div className="px-4 py-3 space-y-3 text-[12.5px]">
+                              <div className="flex items-center justify-between gap-4">
+                                <span>Use metric wind & visibility (km/h · km)</span>
+                                <WeatherToggle
+                                  checked={prefs.windUnit === "kmh"}
+                                  onChange={() =>
+                                    updatePrefs((p) => ({
+                                      ...p,
+                                      windUnit: p.windUnit === "kmh" ? "mph" : "kmh",
+                                    }))
+                                  }
+                                  ariaLabel="Use metric wind and visibility units"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-4">
+                                <span>Show Conditions hourly card</span>
+                                <WeatherToggle
+                                  checked={prefs.showHourlyPanel}
+                                  onChange={() =>
+                                    updatePrefs((p) => ({
+                                      ...p,
+                                      showHourlyPanel: !p.showHourlyPanel,
+                                    }))
+                                  }
+                                  ariaLabel="Show Conditions hourly card"
+                                />
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="rounded-[14px] bg-[#0b182e]/22 border border-white/[0.12] backdrop-blur-md overflow-hidden divide-y divide-white/[0.1]">
+                      <button
+                        type="button"
+                        onClick={() => setAboutExpanded((v) => !v)}
+                        className="w-full px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Info className="w-4 h-4 shrink-0" />
+                          <div>
+                            <div className="text-[13.5px] font-medium">About Weather</div>
+                            <div className="text-[11.5px] text-white/75">
+                              Live Open-Meteo Forecast & Air Quality Feed
+                            </div>
+                          </div>
+                        </div>
+                        {aboutExpanded ? (
+                          <ChevronUp className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 shrink-0" />
+                        )}
+                      </button>
+                      {aboutExpanded && (
+                        <>
+                          {[
+                            {
+                              label: "Open System Preferences",
+                              action: () => navigate?.("/system-settings"),
+                            },
+                            {
+                              label: "Restore default locations & settings",
+                              action: () => {
+                                updatePrefs(() => DEFAULT_WEATHER_PREFS);
+                                setActivePlace(DEFAULT_WEATHER_PLACES[0]!);
+                                showAppToast("Weather settings restored to defaults", {
+                                  appName: "Weather",
+                                });
+                              },
+                            },
+                          ].map((row) => (
+                            <button
+                              key={row.label}
+                              type="button"
+                              onClick={row.action}
+                              className="w-full px-11 py-3 flex items-center justify-between text-[13px] hover:bg-white/[0.06] cursor-pointer border-0 bg-transparent text-left text-white"
+                            >
+                              <span>{row.label}</span>
+                              <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-              ) : data ? (
-                <>
-                  {/* Centered Hero matching image 2 */}
-                  <section
-                    aria-label="Current weather"
-                    className="flex flex-col items-center text-center pt-1 pb-2"
-                  >
-                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/85">
-                      {activePlace.id.startsWith("gps-")
-                        ? "MY LOCATION"
-                        : activePlace.subtitle || "CURRENT LOCATION"}
+              ) : (
+                /* MACOS WEATHER FORECAST VIEW */
+                <div className="max-w-[920px] mx-auto flex flex-col gap-5">
+                  {error && (
+                    <div
+                      role="alert"
+                      className="rounded-[12px] px-3.5 py-2.5 bg-red-950/55 border border-red-300/35 backdrop-blur-md flex items-center justify-between gap-3 text-[12.5px]"
+                    >
+                      <span>Unable to sync live weather right now.</span>
+                      <button
+                        type="button"
+                        onClick={() => void mutate()}
+                        className="px-2.5 py-1 rounded-[6px] bg-white/18 hover:bg-white/28 font-semibold cursor-pointer border-0 text-white"
+                      >
+                        Retry
+                      </button>
                     </div>
-                    <h1 className="text-[31px] sm:text-[34px] font-normal tracking-tight leading-tight mt-0.5 drop-shadow-sm">
-                      {activePlace.name}
-                    </h1>
-                    <div className="text-[74px] sm:text-[84px] font-extralight leading-none tracking-[-0.03em] tabular-nums pl-4 drop-shadow-sm">
-                      {formatTemperature(data.current.tempC, prefs.tempUnit)}°
-                    </div>
-                    <div className="text-[17px] font-medium leading-snug mt-0.5 drop-shadow-sm">
-                      {data.current.conditionLabel}
-                    </div>
-                    {todaySummary && (
-                      <div className="text-[14.5px] font-medium text-white/95 tabular-nums mt-0.5 flex items-center gap-2.5 drop-shadow-sm">
-                        <span>H:{formatTemperature(todaySummary.highC, prefs.tempUnit)}°</span>
-                        <span>L:{formatTemperature(todaySummary.lowC, prefs.tempUnit)}°</span>
+                  )}
+
+                  {isLoading && !data ? (
+                    <div className="flex flex-col items-center gap-4 pt-6 pb-8">
+                      <div className="h-4 w-24 rounded bg-white/20" />
+                      <div className="h-8 w-44 rounded bg-white/20" />
+                      <div className="h-16 w-28 rounded bg-white/20" />
+                      <div className="w-full grid grid-cols-1 lg:grid-cols-[1fr_1.12fr] gap-3.5 mt-4">
+                        <div className="h-48 rounded-[14px] bg-white/14" />
+                        <div className="h-48 rounded-[14px] bg-white/14" />
                       </div>
-                    )}
-                  </section>
-
-                  {/* 2-Column macOS Bento Grid */}
-                  <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.12fr] gap-3.5 items-start">
-                    {/* LEFT COLUMN: Air Quality, Wind + Moon, Sunset + UV, Feels Like + Visibility/Pressure */}
-                    <div className="flex flex-col gap-3.5">
-                      {/* Air Quality Card */}
-                      <section aria-label="Air quality" className={weatherCardClass}>
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1.5">
-                          <Wind className="w-3 h-3" />
-                          <span>Air Quality</span>
+                    </div>
+                  ) : data ? (
+                    <>
+                      {/* Centered Hero matching image 2 */}
+                      <section
+                        aria-label="Current weather"
+                        className="flex flex-col items-center text-center pt-1 pb-2"
+                      >
+                        <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/85">
+                          {activePlace.id.startsWith("gps-")
+                            ? "MY LOCATION"
+                            : activePlace.subtitle || "CURRENT LOCATION"}
                         </div>
-                        <div className="text-[23px] font-medium leading-tight tabular-nums">
-                          {aqiValue}
+                        <h1 className="text-[31px] sm:text-[34px] font-normal tracking-tight leading-tight mt-0.5 drop-shadow-sm">
+                          {activePlace.name}
+                        </h1>
+                        <div className="text-[74px] sm:text-[84px] font-extralight leading-none tracking-[-0.03em] tabular-nums pl-4 drop-shadow-sm">
+                          {formatTemperature(data.current.tempC, prefs.tempUnit)}°
                         </div>
-                        <div className="text-[13px] font-medium text-white/95 mb-2.5">
-                          {aqiMeta.label}
-                          {aqiData ? (
-                            <span className="ml-2 text-[11px] font-normal text-white/70 tabular-nums">
-                              PM2.5: {aqiData.pm25} µg/m³
-                            </span>
-                          ) : null}
+                        <div className="text-[17px] font-medium leading-snug mt-0.5 drop-shadow-sm">
+                          {data.current.conditionLabel}
                         </div>
-
-                        {/* Rainbow AQI spectrum bar */}
-                        <div className="relative h-[5px] w-full rounded-full overflow-visible bg-gradient-to-r from-[#38bdf8] via-[#4ade80] via-[#facc15] via-[#f97316] to-[#dc2626] mb-3">
-                          <span
-                            style={{ left: `${aqiPercent}%` }}
-                            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full bg-white ring-2 ring-[#0b182e]/60 shadow"
-                          />
-                        </div>
-
-                        <p className="text-[11.5px] leading-snug text-white/85">
-                          {aqiMeta.summary}
-                        </p>
+                        {todaySummary && (
+                          <div className="text-[14.5px] font-medium text-white/95 tabular-nums mt-0.5 flex items-center gap-2.5 drop-shadow-sm">
+                            <span>H:{formatTemperature(todaySummary.highC, prefs.tempUnit)}°</span>
+                            <span>L:{formatTemperature(todaySummary.lowC, prefs.tempUnit)}°</span>
+                          </div>
+                        )}
                       </section>
 
-                      {/* Wind + Moon Phase 2-up */}
-                      <div className="grid grid-cols-2 gap-3.5">
-                        <section
-                          aria-label="Wind"
-                          className={`${weatherCardClass} flex flex-col justify-between min-h-[168px]`}
-                        >
-                          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
-                            <Compass className="w-3 h-3" />
-                            <span>Wind</span>
-                          </div>
-                          <div className="my-1">
-                            <WindCompassDial
-                              speedLabel={String(
-                                prefs.windUnit === "mph"
-                                  ? Math.round(data.current.windKmh * 0.621371)
-                                  : Math.round(data.current.windKmh),
-                              )}
-                              unitLabel={prefs.windUnit === "mph" ? "mph" : "km/h"}
-                              directionDeg={data.current.windDirectionDeg}
-                            />
-                          </div>
-                          <div className="text-[11px] font-medium text-white/85 text-center tabular-nums">
-                            {formatWindSpeed(data.current.windKmh, prefs.windUnit)}{" "}
-                            {getWindCompass(data.current.windDirectionDeg)}
-                          </div>
-                        </section>
-
-                        <section
-                          aria-label="Moon phase"
-                          className={`${weatherCardClass} flex flex-col justify-between min-h-[168px]`}
-                        >
-                          <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 truncate">
-                            {moonInfo.name}
-                          </div>
-                          <div className="my-1">
-                            <MoonDisc phase={moonInfo.phase} />
-                          </div>
-                          <div className="text-[11px] font-medium text-white/85 text-center tabular-nums">
-                            Illumination: {moonInfo.illumination}%
-                          </div>
-                        </section>
-                      </div>
-
-                      {/* Sunset + UV Index 2-up */}
-                      <div className="grid grid-cols-2 gap-3.5">
-                        <section
-                          aria-label="Sunset"
-                          className={`${weatherCardClass} flex flex-col justify-between min-h-[146px]`}
-                        >
-                          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
-                            {effectiveIsDay ? (
-                              <Sunset className="w-3 h-3" />
-                            ) : (
-                              <Sunrise className="w-3 h-3" />
-                            )}
-                            <span>{effectiveIsDay ? "Sunset" : "Sunrise"}</span>
-                          </div>
-                          <div className="text-[24px] font-normal leading-tight tabular-nums mt-0.5">
-                            {effectiveIsDay
-                              ? (todaySummary?.sunsetTime ?? "--:--")
-                              : (todaySummary?.sunriseTime ?? "--:--")}
-                          </div>
-                          <SunArcGraphic
-                            sunrise={todaySummary?.sunriseTime ?? "06:00"}
-                            sunset={todaySummary?.sunsetTime ?? "18:00"}
-                            timeIso={data.current.timeIso}
-                          />
-                          <div className="text-[11px] text-white/80 tabular-nums">
-                            {effectiveIsDay
-                              ? `Sunrise: ${todaySummary?.sunriseTime ?? "--:--"}`
-                              : `Sunset: ${todaySummary?.sunsetTime ?? "--:--"}`}
-                          </div>
-                        </section>
-
-                        <section
-                          aria-label="UV index"
-                          className={`${weatherCardClass} flex flex-col justify-between min-h-[146px]`}
-                        >
-                          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
-                            <Sun className="w-3 h-3" />
-                            <span>UV Index</span>
-                          </div>
-                          <div>
-                            <div className="text-[26px] font-normal leading-none tabular-nums">
-                              {Math.round(data.current.uvIndex)}
+                      {/* 2-Column macOS Bento Grid */}
+                      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.12fr] gap-3.5 items-start">
+                        {/* LEFT COLUMN: Air Quality, Wind + Moon, Sunset + UV, Feels Like + Visibility/Pressure */}
+                        <div className="flex flex-col gap-3.5">
+                          {/* Air Quality Card */}
+                          <section aria-label="Air quality" className={weatherCardClass}>
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1.5">
+                              <Wind className="w-3 h-3" />
+                              <span>Air Quality</span>
                             </div>
-                            <div className="text-[13.5px] font-medium mt-0.5">
-                              {getUvSeverityLabel(data.current.uvIndex)}
+                            <div className="text-[23px] font-medium leading-tight tabular-nums">
+                              {aqiValue}
                             </div>
-                          </div>
-                          <div className="relative h-[5px] w-full rounded-full bg-gradient-to-r from-[#22c55e] via-[#eab308] via-[#f97316] to-[#c026d3] my-1.5">
-                            <span
-                              style={{ left: `${uvPercent}%` }}
-                              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full bg-white ring-2 ring-[#0b182e]/60 shadow"
-                            />
-                          </div>
-                          <div className="text-[11px] text-white/80 leading-snug">
-                            Max today: {Math.round(todaySummary?.uvMax ?? data.current.uvIndex)}
-                          </div>
-                        </section>
-                      </div>
+                            <div className="text-[13px] font-medium text-white/95 mb-2.5">
+                              {aqiMeta.label}
+                              {aqiData ? (
+                                <span className="ml-2 text-[11px] font-normal text-white/70 tabular-nums">
+                                  PM2.5: {aqiData.pm25} µg/m³
+                                </span>
+                              ) : null}
+                            </div>
 
-                      {/* Feels Like + Humidity/Visibility/Pressure 2-up */}
-                      <div className="grid grid-cols-2 gap-3.5">
-                        <section aria-label="Feels like" className={weatherCardClass}>
-                          <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1">
-                            Feels Like
-                          </div>
-                          <div className="text-[24px] font-normal tabular-nums leading-tight">
-                            {formatTemperature(data.current.feelsLikeC, prefs.tempUnit)}°
-                          </div>
-                          <div className="text-[11px] text-white/80 mt-2 tabular-nums">
-                            Humidity: {data.current.humidity}% · Dew:{" "}
-                            {formatTemperature(data.current.dewPointC, prefs.tempUnit)}°
-                          </div>
-                        </section>
+                            {/* Rainbow AQI spectrum bar */}
+                            <div className="relative h-[5px] w-full rounded-full overflow-visible bg-gradient-to-r from-[#38bdf8] via-[#4ade80] via-[#facc15] via-[#f97316] to-[#dc2626] mb-3">
+                              <span
+                                style={{ left: `${aqiPercent}%` }}
+                                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full bg-white ring-2 ring-[#0b182e]/60 shadow"
+                              />
+                            </div>
 
-                        <section aria-label="Visibility and pressure" className={weatherCardClass}>
-                          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1">
-                            <Eye className="w-3 h-3" />
-                            <span>Visibility</span>
-                          </div>
-                          <div className="text-[24px] font-normal tabular-nums leading-tight">
-                            {prefs.windUnit === "mph"
-                              ? `${(data.current.visibilityKm * 0.621371).toFixed(1)} mi`
-                              : `${data.current.visibilityKm.toFixed(1)} km`}
-                          </div>
-                          <div className="text-[11px] text-white/80 mt-2 tabular-nums flex items-center gap-1">
-                            <Gauge className="w-3 h-3 shrink-0" />
-                            <span>{Math.round(data.current.pressureHpa)} hPa</span>
-                          </div>
-                        </section>
-                      </div>
-                    </div>
+                            <p className="text-[11.5px] leading-snug text-white/85">
+                              {aqiMeta.summary}
+                            </p>
+                          </section>
 
-                    {/* RIGHT COLUMN: Conditions (Hourly) + Daily Forecast */}
-                    <div className="flex flex-col gap-3.5">
-                      {prefs.showHourlyPanel && (
-                        <section
-                          aria-label="Conditions hourly forecast"
-                          className={weatherCardClass}
-                        >
-                          <div className="flex items-start justify-between gap-2 mb-3">
-                            <div>
-                              <div className="text-[14.5px] font-semibold leading-tight">
-                                Conditions
+                          {/* Wind + Moon Phase 2-up */}
+                          <div className="grid grid-cols-2 gap-3.5">
+                            <section
+                              aria-label="Wind"
+                              className={`${weatherCardClass} flex flex-col justify-between min-h-[168px]`}
+                            >
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
+                                <Compass className="w-3 h-3" />
+                                <span>Wind</span>
                               </div>
-                              <div className="text-[11px] text-white/75 mt-0.5">
-                                {conditionsMode === "temperature"
-                                  ? `Temperature (°${prefs.tempUnit})`
-                                  : conditionsMode === "precipitation"
-                                    ? "Precipitation (%)"
-                                    : `Wind (${prefs.windUnit === "mph" ? "mph" : "km/h"})`}
-                                {selectedDay && !selectedDay.isToday
-                                  ? ` · ${selectedDay.dayLabel}`
-                                  : ""}
+                              <div className="my-1">
+                                <WindCompassDial
+                                  speedLabel={String(
+                                    prefs.windUnit === "mph"
+                                      ? Math.round(data.current.windKmh * 0.621371)
+                                      : Math.round(data.current.windKmh),
+                                  )}
+                                  unitLabel={prefs.windUnit === "mph" ? "mph" : "km/h"}
+                                  directionDeg={data.current.windDirectionDeg}
+                                />
                               </div>
+                              <div className="text-[11px] font-medium text-white/85 text-center tabular-nums">
+                                {formatWindSpeed(data.current.windKmh, prefs.windUnit)}{" "}
+                                {getWindCompass(data.current.windDirectionDeg)}
+                              </div>
+                            </section>
+
+                            <section
+                              aria-label="Moon phase"
+                              className={`${weatherCardClass} flex flex-col justify-between min-h-[168px]`}
+                            >
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 truncate">
+                                {moonInfo.name}
+                              </div>
+                              <div className="my-1">
+                                <MoonDisc phase={moonInfo.phase} />
+                              </div>
+                              <div className="text-[11px] font-medium text-white/85 text-center tabular-nums">
+                                Illumination: {moonInfo.illumination}%
+                              </div>
+                            </section>
+                          </div>
+
+                          {/* Sunset + UV Index 2-up */}
+                          <div className="grid grid-cols-2 gap-3.5">
+                            <section
+                              aria-label="Sunset"
+                              className={`${weatherCardClass} flex flex-col justify-between min-h-[146px]`}
+                            >
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
+                                {effectiveIsDay ? (
+                                  <Sunset className="w-3 h-3" />
+                                ) : (
+                                  <Sunrise className="w-3 h-3" />
+                                )}
+                                <span>{effectiveIsDay ? "Sunset" : "Sunrise"}</span>
+                              </div>
+                              <div className="text-[24px] font-normal leading-tight tabular-nums mt-0.5">
+                                {effectiveIsDay
+                                  ? (todaySummary?.sunsetTime ?? "--:--")
+                                  : (todaySummary?.sunriseTime ?? "--:--")}
+                              </div>
+                              <SunArcGraphic
+                                sunrise={todaySummary?.sunriseTime ?? "06:00"}
+                                sunset={todaySummary?.sunsetTime ?? "18:00"}
+                                timeIso={data.current.timeIso}
+                              />
+                              <div className="text-[11px] text-white/80 tabular-nums">
+                                {effectiveIsDay
+                                  ? `Sunrise: ${todaySummary?.sunriseTime ?? "--:--"}`
+                                  : `Sunset: ${todaySummary?.sunsetTime ?? "--:--"}`}
+                              </div>
+                            </section>
+
+                            <section
+                              aria-label="UV index"
+                              className={`${weatherCardClass} flex flex-col justify-between min-h-[146px]`}
+                            >
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70">
+                                <Sun className="w-3 h-3" />
+                                <span>UV Index</span>
+                              </div>
+                              <div>
+                                <div className="text-[26px] font-normal leading-none tabular-nums">
+                                  {Math.round(data.current.uvIndex)}
+                                </div>
+                                <div className="text-[13.5px] font-medium mt-0.5">
+                                  {getUvSeverityLabel(data.current.uvIndex)}
+                                </div>
+                              </div>
+                              <div className="relative h-[5px] w-full rounded-full bg-gradient-to-r from-[#22c55e] via-[#eab308] via-[#f97316] to-[#c026d3] my-1.5">
+                                <span
+                                  style={{ left: `${uvPercent}%` }}
+                                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] rounded-full bg-white ring-2 ring-[#0b182e]/60 shadow"
+                                />
+                              </div>
+                              <div className="text-[11px] text-white/80 leading-snug">
+                                Max today: {Math.round(todaySummary?.uvMax ?? data.current.uvIndex)}
+                              </div>
+                            </section>
+                          </div>
+
+                          {/* Feels Like + Humidity/Visibility/Pressure 2-up */}
+                          <div className="grid grid-cols-2 gap-3.5">
+                            <section aria-label="Feels like" className={weatherCardClass}>
+                              <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1">
+                                Feels Like
+                              </div>
+                              <div className="text-[24px] font-normal tabular-nums leading-tight">
+                                {formatTemperature(data.current.feelsLikeC, prefs.tempUnit)}°
+                              </div>
+                              <div className="text-[11px] text-white/80 mt-2 tabular-nums">
+                                Humidity: {data.current.humidity}% · Dew:{" "}
+                                {formatTemperature(data.current.dewPointC, prefs.tempUnit)}°
+                              </div>
+                            </section>
+
+                            <section
+                              aria-label="Visibility and pressure"
+                              className={weatherCardClass}
+                            >
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 mb-1">
+                                <Eye className="w-3 h-3" />
+                                <span>Visibility</span>
+                              </div>
+                              <div className="text-[24px] font-normal tabular-nums leading-tight">
+                                {prefs.windUnit === "mph"
+                                  ? `${(data.current.visibilityKm * 0.621371).toFixed(1)} mi`
+                                  : `${data.current.visibilityKm.toFixed(1)} km`}
+                              </div>
+                              <div className="text-[11px] text-white/80 mt-2 tabular-nums flex items-center gap-1">
+                                <Gauge className="w-3 h-3 shrink-0" />
+                                <span>{Math.round(data.current.pressureHpa)} hPa</span>
+                              </div>
+                            </section>
+                          </div>
+                        </div>
+
+                        {/* RIGHT COLUMN: Conditions (Hourly) + Daily Forecast */}
+                        <div className="flex flex-col gap-3.5">
+                          {prefs.showHourlyPanel && (
+                            <section
+                              aria-label="Conditions hourly forecast"
+                              className={weatherCardClass}
+                            >
+                              <div className="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                  <div className="text-[14.5px] font-semibold leading-tight">
+                                    Conditions
+                                  </div>
+                                  <div className="text-[11px] text-white/75 mt-0.5">
+                                    {conditionsMode === "temperature"
+                                      ? `Temperature (°${prefs.tempUnit})`
+                                      : conditionsMode === "precipitation"
+                                        ? "Precipitation (%)"
+                                        : `Wind (${prefs.windUnit === "mph" ? "mph" : "km/h"})`}
+                                    {selectedDay && !selectedDay.isToday
+                                      ? ` · ${selectedDay.dayLabel}`
+                                      : ""}
+                                  </div>
+                                </div>
+
+                                {/* Segmented metric switcher matching image 2 */}
+                                <div className="inline-flex items-center p-0.5 rounded-full bg-white/[0.12] border border-white/[0.12]">
+                                  {(
+                                    [
+                                      { id: "temperature", icon: CloudSun, label: "Temperature" },
+                                      {
+                                        id: "precipitation",
+                                        icon: Droplets,
+                                        label: "Precipitation",
+                                      },
+                                      { id: "wind", icon: Wind, label: "Wind" },
+                                    ] as const
+                                  ).map((tab) => {
+                                    const Icon = tab.icon;
+                                    const active = conditionsMode === tab.id;
+                                    return (
+                                      <button
+                                        key={tab.id}
+                                        type="button"
+                                        aria-label={tab.label}
+                                        title={tab.label}
+                                        onClick={() => setConditionsMode(tab.id)}
+                                        className={`w-8 h-6 rounded-full flex items-center justify-center cursor-pointer border-0 transition-colors ${
+                                          active
+                                            ? "bg-white/28 text-white shadow-sm"
+                                            : "bg-transparent text-white/70 hover:text-white"
+                                        }`}
+                                      >
+                                        <Icon className="w-3.5 h-3.5" />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              <div
+                                ref={hourlyScrollerRef}
+                                className="flex items-stretch overflow-x-auto gap-2 pb-1 no-scrollbar scroll-smooth"
+                              >
+                                {displayedHourly.length === 0 ? (
+                                  <div className="w-full py-6 text-center text-[12px] text-white/70">
+                                    Hourly detail unavailable for this day.
+                                  </div>
+                                ) : (
+                                  displayedHourly.map((slot) => {
+                                    const slotValue =
+                                      conditionsMode === "temperature"
+                                        ? `${formatTemperature(slot.tempC, prefs.tempUnit)}°`
+                                        : conditionsMode === "precipitation"
+                                          ? `${slot.precipProb}%`
+                                          : `${
+                                              prefs.windUnit === "mph"
+                                                ? Math.round(data.current.windKmh * 0.621371)
+                                                : Math.round(data.current.windKmh)
+                                            }`;
+                                    return (
+                                      <div
+                                        key={slot.timeIso}
+                                        className="shrink-0 w-[56px] py-1.5 rounded-[10px] hover:bg-white/[0.08] transition-colors flex flex-col items-center justify-between gap-2 text-center"
+                                      >
+                                        <span className="text-[11px] font-medium text-white/90 tabular-nums">
+                                          {slot.hourLabel}
+                                        </span>
+                                        <FluentWeatherGraphic
+                                          code={slot.weatherCode}
+                                          isDay={slot.isDay}
+                                          className="w-7 h-7"
+                                        />
+                                        <span className="text-[13.5px] font-semibold tabular-nums leading-none">
+                                          {slotValue}
+                                        </span>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </section>
+                          )}
+
+                          {/* Daily Forecast Card with Gradient Temperature Range Bars */}
+                          <section aria-label="Daily forecast" className={weatherCardClass}>
+                            <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 pb-2 border-b border-white/[0.1]">
+                              <span>{data.daily.length}-Day Forecast</span>
+                              <span className="tabular-nums font-medium">
+                                {data.timezoneAbbreviation || "Local"}
+                              </span>
                             </div>
 
-                            {/* Segmented metric switcher matching image 2 */}
-                            <div className="inline-flex items-center p-0.5 rounded-full bg-white/[0.12] border border-white/[0.12]">
-                              {(
-                                [
-                                  { id: "temperature", icon: CloudSun, label: "Temperature" },
-                                  { id: "precipitation", icon: Droplets, label: "Precipitation" },
-                                  { id: "wind", icon: Wind, label: "Wind" },
-                                ] as const
-                              ).map((tab) => {
-                                const Icon = tab.icon;
-                                const active = conditionsMode === tab.id;
+                            <div className="divide-y divide-white/[0.08]">
+                              {data.daily.map((day, idx) => {
+                                const isSelected = idx === selectedDayIndex;
+                                const span = Math.max(1, weeklyRange.max - weeklyRange.min);
+                                const barLeft = ((day.lowC - weeklyRange.min) / span) * 100;
+                                const barWidth = Math.max(8, ((day.highC - day.lowC) / span) * 100);
+                                const currentDotPct = day.isToday
+                                  ? Math.max(
+                                      0,
+                                      Math.min(
+                                        100,
+                                        ((data.current.tempC - weeklyRange.min) / span) * 100,
+                                      ),
+                                    )
+                                  : null;
+
                                 return (
                                   <button
-                                    key={tab.id}
+                                    key={day.dateKey}
                                     type="button"
-                                    aria-label={tab.label}
-                                    title={tab.label}
-                                    onClick={() => setConditionsMode(tab.id)}
-                                    className={`w-8 h-6 rounded-full flex items-center justify-center cursor-pointer border-0 transition-colors ${
-                                      active
-                                        ? "bg-white/28 text-white shadow-sm"
-                                        : "bg-transparent text-white/70 hover:text-white"
+                                    onClick={() => setSelectedDayIndex(idx)}
+                                    className={`w-full py-2.5 px-1.5 -mx-1.5 rounded-[9px] flex items-center gap-3 text-left transition-colors cursor-pointer border-0 ${
+                                      isSelected
+                                        ? "bg-white/[0.12]"
+                                        : "bg-transparent hover:bg-white/[0.06]"
                                     }`}
                                   >
-                                    <Icon className="w-3.5 h-3.5" />
+                                    <span className="w-[62px] text-[13.5px] font-medium text-white shrink-0">
+                                      {day.isToday ? "Today" : day.dayLabel.split(" ")[0]}
+                                    </span>
+
+                                    <div className="w-[38px] flex flex-col items-center justify-center shrink-0">
+                                      <FluentWeatherGraphic
+                                        code={day.weatherCode}
+                                        isDay={true}
+                                        className="w-6 h-6"
+                                      />
+                                      {day.precipProbMax >= 15 && (
+                                        <span className="text-[9.5px] font-semibold text-[#7dd3fc] tabular-nums leading-none -mt-0.5">
+                                          {day.precipProbMax}%
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <span className="w-[30px] text-right text-[13.5px] font-medium text-white/65 tabular-nums shrink-0">
+                                      {formatTemperature(day.lowC, prefs.tempUnit)}°
+                                    </span>
+
+                                    <div className="relative flex-1 h-[4.5px] rounded-full bg-black/25">
+                                      <div
+                                        style={{
+                                          left: `${barLeft}%`,
+                                          width: `${Math.min(100 - barLeft, barWidth)}%`,
+                                          backgroundImage:
+                                            "linear-gradient(90deg, #93c5fd 0%, #fde047 52%, #fb923c 100%)",
+                                        }}
+                                        className="absolute top-0 bottom-0 rounded-full"
+                                      />
+                                      {currentDotPct !== null && (
+                                        <span
+                                          style={{ left: `${currentDotPct}%` }}
+                                          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[8px] h-[8px] rounded-full bg-white ring-2 ring-[#0b182e]/50 shadow"
+                                        />
+                                      )}
+                                    </div>
+
+                                    <span className="w-[30px] text-right text-[13.5px] font-medium text-white tabular-nums shrink-0">
+                                      {formatTemperature(day.highC, prefs.tempUnit)}°
+                                    </span>
                                   </button>
                                 );
                               })}
                             </div>
-                          </div>
-
-                          <div
-                            ref={hourlyScrollerRef}
-                            className="flex items-stretch overflow-x-auto gap-2 pb-1 no-scrollbar scroll-smooth"
-                          >
-                            {displayedHourly.length === 0 ? (
-                              <div className="w-full py-6 text-center text-[12px] text-white/70">
-                                Hourly detail unavailable for this day.
-                              </div>
-                            ) : (
-                              displayedHourly.map((slot) => {
-                                const slotValue =
-                                  conditionsMode === "temperature"
-                                    ? `${formatTemperature(slot.tempC, prefs.tempUnit)}°`
-                                    : conditionsMode === "precipitation"
-                                      ? `${slot.precipProb}%`
-                                      : `${
-                                          prefs.windUnit === "mph"
-                                            ? Math.round(data.current.windKmh * 0.621371)
-                                            : Math.round(data.current.windKmh)
-                                        }`;
-                                return (
-                                  <div
-                                    key={slot.timeIso}
-                                    className="shrink-0 w-[56px] py-1.5 rounded-[10px] hover:bg-white/[0.08] transition-colors flex flex-col items-center justify-between gap-2 text-center"
-                                  >
-                                    <span className="text-[11px] font-medium text-white/90 tabular-nums">
-                                      {slot.hourLabel}
-                                    </span>
-                                    <FluentWeatherGraphic
-                                      code={slot.weatherCode}
-                                      isDay={slot.isDay}
-                                      className="w-7 h-7"
-                                    />
-                                    <span className="text-[13.5px] font-semibold tabular-nums leading-none">
-                                      {slotValue}
-                                    </span>
-                                  </div>
-                                );
-                              })
-                            )}
-                          </div>
-                        </section>
-                      )}
-
-                      {/* Daily Forecast Card with Gradient Temperature Range Bars */}
-                      <section aria-label="Daily forecast" className={weatherCardClass}>
-                        <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.06em] text-white/70 pb-2 border-b border-white/[0.1]">
-                          <span>{data.daily.length}-Day Forecast</span>
-                          <span className="tabular-nums font-medium">
-                            {data.timezoneAbbreviation || "Local"}
-                          </span>
+                          </section>
                         </div>
-
-                        <div className="divide-y divide-white/[0.08]">
-                          {data.daily.map((day, idx) => {
-                            const isSelected = idx === selectedDayIndex;
-                            const span = Math.max(1, weeklyRange.max - weeklyRange.min);
-                            const barLeft = ((day.lowC - weeklyRange.min) / span) * 100;
-                            const barWidth = Math.max(8, ((day.highC - day.lowC) / span) * 100);
-                            const currentDotPct = day.isToday
-                              ? Math.max(
-                                  0,
-                                  Math.min(
-                                    100,
-                                    ((data.current.tempC - weeklyRange.min) / span) * 100,
-                                  ),
-                                )
-                              : null;
-
-                            return (
-                              <button
-                                key={day.dateKey}
-                                type="button"
-                                onClick={() => setSelectedDayIndex(idx)}
-                                className={`w-full py-2.5 px-1.5 -mx-1.5 rounded-[9px] flex items-center gap-3 text-left transition-colors cursor-pointer border-0 ${
-                                  isSelected
-                                    ? "bg-white/[0.12]"
-                                    : "bg-transparent hover:bg-white/[0.06]"
-                                }`}
-                              >
-                                <span className="w-[62px] text-[13.5px] font-medium text-white shrink-0">
-                                  {day.isToday ? "Today" : day.dayLabel.split(" ")[0]}
-                                </span>
-
-                                <div className="w-[38px] flex flex-col items-center justify-center shrink-0">
-                                  <FluentWeatherGraphic
-                                    code={day.weatherCode}
-                                    isDay={true}
-                                    className="w-6 h-6"
-                                  />
-                                  {day.precipProbMax >= 15 && (
-                                    <span className="text-[9.5px] font-semibold text-[#7dd3fc] tabular-nums leading-none -mt-0.5">
-                                      {day.precipProbMax}%
-                                    </span>
-                                  )}
-                                </div>
-
-                                <span className="w-[30px] text-right text-[13.5px] font-medium text-white/65 tabular-nums shrink-0">
-                                  {formatTemperature(day.lowC, prefs.tempUnit)}°
-                                </span>
-
-                                <div className="relative flex-1 h-[4.5px] rounded-full bg-black/25">
-                                  <div
-                                    style={{
-                                      left: `${barLeft}%`,
-                                      width: `${Math.min(100 - barLeft, barWidth)}%`,
-                                      backgroundImage:
-                                        "linear-gradient(90deg, #93c5fd 0%, #fde047 52%, #fb923c 100%)",
-                                    }}
-                                    className="absolute top-0 bottom-0 rounded-full"
-                                  />
-                                  {currentDotPct !== null && (
-                                    <span
-                                      style={{ left: `${currentDotPct}%` }}
-                                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[8px] h-[8px] rounded-full bg-white ring-2 ring-[#0b182e]/50 shadow"
-                                    />
-                                  )}
-                                </div>
-
-                                <span className="w-[30px] text-right text-[13.5px] font-medium text-white tabular-nums shrink-0">
-                                  {formatTemperature(day.highC, prefs.tempUnit)}°
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    </div>
-                  </div>
-                </>
-              ) : null}
-            </div>
-          )}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

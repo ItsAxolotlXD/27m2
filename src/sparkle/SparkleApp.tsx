@@ -99,6 +99,9 @@ const SoundMemos = lazyWithRetry(() =>
 const ActivityMonitor = lazyWithRetry(() =>
   import("./screens/ActivityMonitor").then((m) => ({ default: m.ActivityMonitor })),
 );
+const ConsoleDirect = lazyWithRetry(() =>
+  import("./screens/ConsoleDirect").then((m) => ({ default: m.ConsoleDirect })),
+);
 const Sodver = lazyWithRetry(() => import("./screens/Sodver").then((m) => ({ default: m.Sodver })));
 const AddWidgets = lazyWithRetry(() =>
   import("./screens/AddWidgets").then((m) => ({ default: m.AddWidgets })),
@@ -125,7 +128,6 @@ import { WindowsTaskbar } from "./components/WindowsTaskbar";
 import { type VirtualDesktop } from "./components/TaskViewSwitcher";
 import { WindowsContextMenu } from "./components/WindowsContextMenu";
 import { WindowsLockScreen } from "./components/WindowsLockScreen";
-import { DirectCommandFlyout } from "./components/DirectCommandFlyout";
 import { ScreensightOverlay } from "./components/ScreensightOverlay";
 import { DesktopIconsLayer } from "./components/DesktopIconsLayer";
 import { DesktopWidgetsLayer } from "./components/DesktopWidgetsLayer";
@@ -184,6 +186,13 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/screensight")) return "Screensight";
   if (route.startsWith("/task-manager") || route.startsWith("/activity-monitor"))
     return "Activity Monitor";
+  if (
+    route.startsWith("/console-direct") ||
+    route.startsWith("/direct-command") ||
+    route.startsWith("/terminal") ||
+    route.startsWith("/cmd")
+  )
+    return "Console Direct";
   if (route.startsWith("/system-settings")) return "System Preferences";
   if (route.startsWith("/system-preferences")) return "System Preferences";
   if (route.startsWith("/project-odion")) return "System Preferences";
@@ -344,7 +353,8 @@ export default function App() {
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
   const [isLockScreenOpen, setIsLockScreenOpen] = useState(false);
   const [isSleepMode, setIsSleepMode] = useState(false);
-  const [isDirectCommandOpen, setIsDirectCommandOpen] = useState(false);
+  const openConsoleDirectRef = useRef<(() => void) | null>(null);
+  const toggleConsoleDirectRef = useRef<(() => void) | null>(null);
   const [isScreensightOpen, setIsScreensightOpen] = useState<boolean>(() => {
     const p = window.location.pathname;
     return p === "/screensight" || p.startsWith("/screensight/");
@@ -466,11 +476,11 @@ export default function App() {
   useEffect(() => {
     const handleOpenDirectCommand = () => {
       setIsStartMenuOpen(false);
-      setIsDirectCommandOpen(true);
+      openConsoleDirectRef.current?.();
     };
     const handleToggleDirectCommand = () => {
       setIsStartMenuOpen(false);
-      setIsDirectCommandOpen((prev) => !prev);
+      toggleConsoleDirectRef.current?.();
     };
     window.addEventListener("vplay:open-direct-command", handleOpenDirectCommand);
     window.addEventListener("vplay:toggle-direct-command", handleToggleDirectCommand);
@@ -551,6 +561,32 @@ export default function App() {
           y: calcY,
           width: calcW,
           height: calcH,
+          isMinimized: false,
+          isMaximized: false,
+          zIndex,
+        };
+      }
+      const isConsoleDirectRoute = Boolean(
+        routePath &&
+        (routePath === "/console-direct" ||
+          routePath.startsWith("/console-direct/") ||
+          routePath === "/direct-command" ||
+          routePath.startsWith("/direct-command/") ||
+          routePath === "/terminal" ||
+          routePath.startsWith("/terminal/") ||
+          routePath === "/cmd" ||
+          routePath.startsWith("/cmd/")),
+      );
+      if (isConsoleDirectRoute) {
+        const termW = Math.min(780, availW);
+        const termH = Math.min(500, availH);
+        const termX = Math.max(minX, Math.round(minX + (availW - termW) / 2));
+        const termY = Math.max(minY, Math.round(minY + (availH - termH) / 2));
+        return {
+          x: termX,
+          y: termY,
+          width: termW,
+          height: termH,
           isMinimized: false,
           isMaximized: false,
           zIndex,
@@ -1683,7 +1719,6 @@ export default function App() {
       }
       if (base === "/screensight" || base.startsWith("/screensight/")) {
         setIsStartMenuOpen(false);
-        setIsDirectCommandOpen(false);
         setIsScreensightOpen(true);
         return;
       }
@@ -1760,7 +1795,6 @@ export default function App() {
       }
       if (preBase === "/screensight" || preBase.startsWith("/screensight/")) {
         setIsStartMenuOpen(false);
-        setIsDirectCommandOpen(false);
         setIsScreensightOpen(true);
         return;
       }
@@ -2122,7 +2156,6 @@ export default function App() {
       const basePath = path.includes("?") ? path.split("?")[0] : path;
       if (basePath === "/screensight" || basePath.startsWith("/screensight/")) {
         setIsStartMenuOpen(false);
-        setIsDirectCommandOpen(false);
         setIsScreensightOpen(true);
         return;
       }
@@ -2204,7 +2237,6 @@ export default function App() {
     };
     const handleOpenScreensight = () => {
       setIsStartMenuOpen(false);
-      setIsDirectCommandOpen(false);
       setIsScreensightOpen(true);
     };
     const handlePowerActionEvent = (e: Event) => {
@@ -2303,8 +2335,26 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("vplay:focus-topbar-search"));
   }, []);
 
+  // Keep global event refs pointing to Console Direct app launcher
+  useEffect(() => {
+    openConsoleDirectRef.current = () => {
+      if (isWindowsMode) {
+        openOrFocusAppWindow("/console-direct");
+      } else {
+        navigate("/console-direct");
+      }
+    };
+    toggleConsoleDirectRef.current = () => {
+      if (isWindowsMode) {
+        openOrFocusAppWindow("/console-direct");
+      } else {
+        navigate("/console-direct");
+      }
+    };
+  }, [isWindowsMode, openOrFocusAppWindow, navigate]);
+
   // Global search shortcut: Ctrl+K / Cmd+K vẫn mở page spotlight search (/search)
-  // Global '/' shortcut opens Direct Command flyout when not typing in an input
+  // Global '/' shortcut opens Console Direct when not typing in an input
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -2330,7 +2380,7 @@ export default function App() {
         e.preventDefault();
         setIsStartMenuOpen(false);
         setIsSpotlightOpen(false);
-        setIsDirectCommandOpen(true);
+        navigate("/console-direct");
       }
     };
     const handleLegacyLaunchEvent = (ev: Event) => {
@@ -2683,6 +2733,12 @@ export default function App() {
       case "/activity-monitor":
         return <ActivityMonitor navigate={activeNav} routeState={activeState} />;
 
+      case "/console-direct":
+      case "/direct-command":
+      case "/terminal":
+      case "/cmd":
+        return <ConsoleDirect navigate={activeNav} onClose={onCloseWindow} />;
+
       case "/sodver":
         return <Sodver navigate={activeNav} onClose={onCloseWindow || (() => activeNav("/"))} />;
 
@@ -2910,7 +2966,15 @@ export default function App() {
                 currentRoute === "/task-manager" ||
                 currentRoute.startsWith("/task-manager/") ||
                 currentRoute === "/activity-monitor" ||
-                currentRoute.startsWith("/activity-monitor/"))
+                currentRoute.startsWith("/activity-monitor/") ||
+                currentRoute === "/console-direct" ||
+                currentRoute.startsWith("/console-direct/") ||
+                currentRoute === "/direct-command" ||
+                currentRoute.startsWith("/direct-command/") ||
+                currentRoute === "/terminal" ||
+                currentRoute.startsWith("/terminal/") ||
+                currentRoute === "/cmd" ||
+                currentRoute.startsWith("/cmd/"))
                 ? "h-screen overflow-hidden"
                 : "min-h-screen"
             } transition-[padding] duration-[160ms] ease-[cubic-bezier(0.34,1.45,0.64,1)] ${
@@ -3174,6 +3238,14 @@ export default function App() {
                     currentRoute.startsWith("/task-manager/") ||
                     currentRoute === "/activity-monitor" ||
                     currentRoute.startsWith("/activity-monitor/") ||
+                    currentRoute === "/console-direct" ||
+                    currentRoute.startsWith("/console-direct/") ||
+                    currentRoute === "/direct-command" ||
+                    currentRoute.startsWith("/direct-command/") ||
+                    currentRoute === "/terminal" ||
+                    currentRoute.startsWith("/terminal/") ||
+                    currentRoute === "/cmd" ||
+                    currentRoute.startsWith("/cmd/") ||
                     currentRoute === "/notepad" ||
                     currentRoute.startsWith("/notepad/") ||
                     currentRoute === "/html-writer" ||
@@ -3227,7 +3299,7 @@ export default function App() {
                 }}
                 onOpenDirectCommand={() => {
                   setIsStartMenuOpen(false);
-                  setIsDirectCommandOpen(true);
+                  openOrFocusAppWindow("/console-direct");
                 }}
                 isTaskbarFloating={isTaskbarFloating}
               />
@@ -3238,16 +3310,18 @@ export default function App() {
                 isDesktopRevealed={!isLockScreenOpen && !isOobeOpen && isSplashFinished}
                 isStartMenuOpen={isStartMenuOpen}
                 onToggleStartMenu={() => {
-                  setIsDirectCommandOpen(false);
                   setIsStartMenuOpen((prev) => !prev);
                 }}
                 onCloseStartMenu={() => setIsStartMenuOpen(false)}
-                isDirectCommandOpen={isDirectCommandOpen}
+                isDirectCommandOpen={tabs.some(
+                  (t) =>
+                    getAppGroup(t.route) === "console-direct" && !windowStates[t.id]?.isMinimized,
+                )}
                 onToggleDirectCommand={() => {
                   setIsStartMenuOpen(false);
-                  setIsDirectCommandOpen((prev) => !prev);
+                  openOrFocusAppWindow("/console-direct");
                 }}
-                onCloseDirectCommand={() => setIsDirectCommandOpen(false)}
+                onCloseDirectCommand={() => {}}
                 onTaskbarWindowClick={handleTaskbarWindowClick}
                 onFocusWindow={focusWindow}
                 onLaunchRoute={(r, st) => openOrFocusAppWindow(r, st)}
@@ -3499,11 +3573,11 @@ export default function App() {
                       },
                       {
                         id: "desk-direct-command",
-                        label: "Direct Command",
+                        label: "Console Direct",
                         icon: <Terminal className="w-4 h-4" />,
                         onSelect: () => {
                           setIsStartMenuOpen(false);
-                          setIsDirectCommandOpen(true);
+                          openNewAppWindow("/console-direct");
                         },
                       },
                       { id: "desk-div-2", divider: true },
@@ -3590,13 +3664,7 @@ export default function App() {
             onSelectChannel={setCurrentChannel}
           />
 
-          {/* Direct Command Flyout (available in both Windows Mode and standard mode) */}
-          <DirectCommandFlyout
-            isOpen={isDirectCommandOpen}
-            onClose={() => setIsDirectCommandOpen(false)}
-            isTaskbarFloating={isTaskbarFloating}
-            onLaunchRoute={(route) => navigate(route)}
-          />
+          {/* Console Direct is now a standalone macOS-framed window app (/console-direct) */}
 
           {/* Unsaved Settings Confirmation Modal */}
           <UnsavedSettingsModal

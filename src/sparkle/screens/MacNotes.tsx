@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Bold,
   Check,
@@ -2008,7 +2009,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                 }`}
               >
                 <Settings className="w-3.5 h-3.5 shrink-0" />
-                <span>Preferences</span>
+                <span>Options</span>
               </button>
             </div>
           </motion.aside>
@@ -2508,359 +2509,377 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
         </AnimatePresence>
 
         {/* Main Viewport */}
-        {isSettingsView ? (
-          <div
-            ref={mainScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-6 py-5"
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={isSettingsView ? "settings" : activeTab ? `${activeTab.id}:${viewMode}` : "empty"}
+            {...getTabSlideMotionProps(
+              settings.reduceAllMotion || settings.animateControls === false,
+            )}
+            className="flex-1 min-h-0 flex flex-col overflow-hidden"
           >
-            <div ref={mainBounceRef} className="max-w-[620px] mx-auto space-y-5 pb-8">
-              <div className="space-y-2">
-                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
-                  Editor
-                </h2>
-                <div className="mac-notes-card rounded-[12px] divide-y divide-black/[0.06] dark:divide-white/[0.07]">
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[13px] font-medium">Formatting Bar</div>
-                      <div className="text-[11.5px] opacity-55">
-                        Show quick markdown styling controls below the toolbar
-                      </div>
-                    </div>
-                    <OvalToggle
-                      checked={prefs.showFormattingBar}
-                      label="Formatting Bar"
-                      onChange={() =>
-                        setPrefs((p) => ({ ...p, showFormattingBar: !p.showFormattingBar }))
-                      }
-                    />
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[13px] font-medium">Status Bar</div>
-                      <div className="text-[11.5px] opacity-55">
-                        Display line, word count, encoding, and zoom controls
-                      </div>
-                    </div>
-                    <OvalToggle
-                      checked={prefs.showStatusBar}
-                      label="Status Bar"
-                      onChange={() => setPrefs((p) => ({ ...p, showStatusBar: !p.showStatusBar }))}
-                    />
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[13px] font-medium">Word Wrap</div>
-                      <div className="text-[11.5px] opacity-55">
-                        Wrap long lines to fit the width of the window
-                      </div>
-                    </div>
-                    <OvalToggle
-                      checked={prefs.wordWrap}
-                      label="Word Wrap"
-                      onChange={() => setPrefs((p) => ({ ...p, wordWrap: !p.wordWrap }))}
-                    />
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[13px] font-medium">Default Format</div>
-                      <div className="text-[11.5px] opacity-55">
-                        Format used when creating a new note
-                      </div>
-                    </div>
-                    <div className="flex items-center p-0.5 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.1] text-[12px]">
-                      {(["markdown", "plain"] as const).map((fmt) => (
-                        <button
-                          key={fmt}
-                          type="button"
-                          data-notes-plain-btn="true"
-                          onClick={() => setPrefs((p) => ({ ...p, defaultFormat: fmt }))}
-                          className={`px-2.5 py-1 rounded-[6px] font-medium border-0 cursor-pointer transition-colors ${
-                            prefs.defaultFormat === fmt
-                              ? isLightMode
-                                ? "bg-white text-[#111827] shadow-sm"
-                                : "bg-white/20 text-white"
-                              : "bg-transparent opacity-65 hover:opacity-100"
-                          }`}
-                        >
-                          {fmt === "markdown" ? "Markdown" : "Plain"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
-                  Typography &amp; Appearance
-                </h2>
-                <div className="mac-notes-card rounded-[12px] divide-y divide-black/[0.06] dark:divide-white/[0.07]">
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div className="text-[13px] font-medium">Font Family</div>
-                    <select
-                      value={prefs.fontFamily}
-                      onChange={(e) =>
-                        setPrefs((p) => ({
-                          ...p,
-                          fontFamily: e.target.value as NotepadFontFamily,
-                        }))
-                      }
-                      aria-label="Font family"
-                      className={`h-[30px] px-2.5 rounded-[7px] text-[12.5px] outline-none border cursor-pointer ${
-                        isLightMode
-                          ? "bg-white border-black/12 text-[#111827]"
-                          : "bg-white/[0.1] border-white/12 text-white"
-                      }`}
-                    >
-                      {FONT_FAMILIES.map((ff) => (
-                        <option key={ff} value={ff} className="text-[#111827] bg-white">
-                          {ff}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div className="text-[13px] font-medium">Font Size</div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        data-notes-plain-btn="true"
-                        onClick={() =>
-                          setPrefs((p) => ({ ...p, fontSize: Math.max(11, p.fontSize - 1) }))
-                        }
-                        className="w-7 h-7 rounded-[7px] flex items-center justify-center border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] cursor-pointer"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="text-[12.5px] tabular-nums w-[38px] text-center font-medium">
-                        {prefs.fontSize}px
-                      </span>
-                      <button
-                        type="button"
-                        data-notes-plain-btn="true"
-                        onClick={() =>
-                          setPrefs((p) => ({ ...p, fontSize: Math.min(24, p.fontSize + 1) }))
-                        }
-                        className="w-7 h-7 rounded-[7px] flex items-center justify-center border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div className="text-[13px] font-medium">Theme</div>
-                    <div className="flex items-center p-0.5 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.1] text-[12px]">
-                      {(["system", "dark", "light"] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          data-notes-plain-btn="true"
-                          onClick={() => setPrefs((p) => ({ ...p, themeOverride: t }))}
-                          className={`px-2.5 py-1 rounded-[6px] capitalize font-medium border-0 cursor-pointer transition-colors ${
-                            prefs.themeOverride === t
-                              ? isLightMode
-                                ? "bg-white text-[#111827] shadow-sm"
-                                : "bg-white/20 text-white"
-                              : "bg-transparent opacity-65 hover:opacity-100"
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  data-notes-plain-btn="true"
-                  onClick={() => {
-                    setPrefs(DEFAULT_PREFS);
-                    showAppToast("Reset Notes preferences to defaults", { appName: "Notes" });
-                  }}
-                  className="px-3.5 py-1.5 rounded-[8px] text-[12px] font-medium flex items-center gap-1.5 border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Preferences</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : activeTab ? (
-          <div className="flex-1 min-h-0 flex overflow-hidden">
-            {/* Scrollable Paper Canvas */}
-            {showEditor && (
+            {isSettingsView ? (
               <div
-                ref={viewMode !== "preview" ? mainScrollRef : undefined}
-                className={`flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain ${
-                  viewMode === "split"
-                    ? "border-r border-black/[0.07] dark:border-white/[0.08]"
-                    : ""
-                }`}
+                ref={mainScrollRef}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-6 py-5"
               >
-                <div
-                  ref={viewMode !== "preview" ? mainBounceRef : undefined}
-                  className={`mx-auto w-full px-6 md:px-9 pt-1 flex flex-col min-h-full ${
-                    markupOpen ? "pb-24" : "pb-10"
-                  } ${viewMode === "split" ? "max-w-none" : "max-w-[820px]"}`}
-                >
-                  {/* Centered Timestamp Header */}
-                  <div className="text-center text-[11.5px] opacity-45 tabular-nums pb-3 select-none">
-                    {formatNoteFullTimestamp(activeTab.updatedAt || Date.now())}
+                <div ref={mainBounceRef} className="max-w-[620px] mx-auto space-y-5 pb-8">
+                  <div className="space-y-2">
+                    <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
+                      Editor
+                    </h2>
+                    <div className="mac-notes-card rounded-[12px] divide-y divide-black/[0.06] dark:divide-white/[0.07]">
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-[13px] font-medium">Formatting Bar</div>
+                          <div className="text-[11.5px] opacity-55">
+                            Show quick markdown styling controls below the toolbar
+                          </div>
+                        </div>
+                        <OvalToggle
+                          checked={prefs.showFormattingBar}
+                          label="Formatting Bar"
+                          onChange={() =>
+                            setPrefs((p) => ({ ...p, showFormattingBar: !p.showFormattingBar }))
+                          }
+                        />
+                      </div>
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-[13px] font-medium">Status Bar</div>
+                          <div className="text-[11.5px] opacity-55">
+                            Display line, word count, encoding, and zoom controls
+                          </div>
+                        </div>
+                        <OvalToggle
+                          checked={prefs.showStatusBar}
+                          label="Status Bar"
+                          onChange={() =>
+                            setPrefs((p) => ({ ...p, showStatusBar: !p.showStatusBar }))
+                          }
+                        />
+                      </div>
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-[13px] font-medium">Word Wrap</div>
+                          <div className="text-[11.5px] opacity-55">
+                            Wrap long lines to fit the width of the window
+                          </div>
+                        </div>
+                        <OvalToggle
+                          checked={prefs.wordWrap}
+                          label="Word Wrap"
+                          onChange={() => setPrefs((p) => ({ ...p, wordWrap: !p.wordWrap }))}
+                        />
+                      </div>
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-[13px] font-medium">Default Format</div>
+                          <div className="text-[11.5px] opacity-55">
+                            Format used when creating a new note
+                          </div>
+                        </div>
+                        <div className="flex items-center p-0.5 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.1] text-[12px]">
+                          {(["markdown", "plain"] as const).map((fmt) => (
+                            <button
+                              key={fmt}
+                              type="button"
+                              data-notes-plain-btn="true"
+                              onClick={() => setPrefs((p) => ({ ...p, defaultFormat: fmt }))}
+                              className={`px-2.5 py-1 rounded-[6px] font-medium border-0 cursor-pointer transition-colors ${
+                                prefs.defaultFormat === fmt
+                                  ? isLightMode
+                                    ? "bg-white text-[#111827] shadow-sm"
+                                    : "bg-white/20 text-white"
+                                  : "bg-transparent opacity-65 hover:opacity-100"
+                              }`}
+                            >
+                              {fmt === "markdown" ? "Markdown" : "Plain"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Large Bold Editable Note Title */}
-                  {!isSourceLike && (
-                    <input
-                      ref={titleInputRef}
-                      value={activeTab.title}
-                      onChange={(e) => {
-                        const nextTitle = e.target.value;
-                        setCustomTitledIds((m) => ({ ...m, [activeTab.id]: true }));
-                        updateTabById(activeTab.id, (prev) => ({
-                          ...prev,
-                          title: nextTitle,
-                          updatedAt: Date.now(),
-                          dirty: true,
-                        }));
-                      }}
-                      placeholder="Title"
-                      aria-label="Note title"
-                      className="w-full bg-transparent border-0 outline-none text-[23px] md:text-[26px] font-bold tracking-tight mb-2 placeholder:opacity-30 select-text"
-                    />
-                  )}
-
-                  {/* Image Attachments Preview Strip */}
-                  {!isSourceLike && activeTab.attachments && activeTab.attachments.length > 0 && (
-                    <div className="flex flex-wrap gap-2.5 my-2">
-                      {activeTab.attachments.map((att) => (
-                        <div
-                          key={att.id}
-                          className="group relative rounded-[10px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] max-w-[220px]"
+                  <div className="space-y-2">
+                    <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
+                      Typography &amp; Appearance
+                    </h2>
+                    <div className="mac-notes-card rounded-[12px] divide-y divide-black/[0.06] dark:divide-white/[0.07]">
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div className="text-[13px] font-medium">Font Family</div>
+                        <select
+                          value={prefs.fontFamily}
+                          onChange={(e) =>
+                            setPrefs((p) => ({
+                              ...p,
+                              fontFamily: e.target.value as NotepadFontFamily,
+                            }))
+                          }
+                          aria-label="Font family"
+                          className={`h-[30px] px-2.5 rounded-[7px] text-[12.5px] outline-none border cursor-pointer ${
+                            isLightMode
+                              ? "bg-white border-black/12 text-[#111827]"
+                              : "bg-white/[0.1] border-white/12 text-white"
+                          }`}
                         >
-                          <img
-                            src={att.dataUrl}
-                            alt={att.name}
-                            className="block max-h-[150px] w-auto object-cover"
-                          />
+                          {FONT_FAMILIES.map((ff) => (
+                            <option key={ff} value={ff} className="text-[#111827] bg-white">
+                              {ff}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div className="text-[13px] font-medium">Font Size</div>
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
                             data-notes-plain-btn="true"
-                            onClick={() => handleRemoveAttachment(att.id)}
-                            aria-label={`Remove ${att.name}`}
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border-0 cursor-pointer"
+                            onClick={() =>
+                              setPrefs((p) => ({ ...p, fontSize: Math.max(11, p.fontSize - 1) }))
+                            }
+                            className="w-7 h-7 rounded-[7px] flex items-center justify-center border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] cursor-pointer"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[12.5px] tabular-nums w-[38px] text-center font-medium">
+                            {prefs.fontSize}px
+                          </span>
+                          <button
+                            type="button"
+                            data-notes-plain-btn="true"
+                            onClick={() =>
+                              setPrefs((p) => ({ ...p, fontSize: Math.min(24, p.fontSize + 1) }))
+                            }
+                            className="w-7 h-7 rounded-[7px] flex items-center justify-center border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Interactive Sketch / Handwritten Note Area */}
-                  {!isSourceLike && showSketchPad && (
-                    <div className="relative">
-                      <SketchPad
-                        dataUrl={activeTab.sketchDataUrl}
-                        tool={markupTool}
-                        color={markupColor}
-                        interactive={markupOpen}
-                        isLightMode={isLightMode}
-                        onSaveSketch={handleSaveSketch}
-                        undoSignal={sketchUndoSignal}
-                        clearSignal={sketchClearSignal}
-                      />
-                    </div>
-                  )}
-
-                  {/* Source Line Numbers + Textarea */}
-                  <div className="flex-1 flex min-h-[260px]">
-                    {isSourceLike && (
-                      <div
-                        style={{
-                          fontSize: `${effectiveFontSize}px`,
-                          lineHeight: 1.65,
-                        }}
-                        className="pr-3.5 mr-3 text-right font-mono opacity-35 select-none border-r border-black/[0.06] dark:border-white/[0.07] shrink-0 tabular-nums"
-                      >
-                        {Array.from({ length: Math.min(lineCount, 400) }, (_, idx) => (
-                          <div key={idx}>{idx + 1}</div>
-                        ))}
                       </div>
-                    )}
-                    <textarea
-                      ref={textareaRef}
-                      value={activeTab.content}
-                      onChange={(e) => {
-                        updateContent(e.target.value);
-                        setCaretOffset(e.target.selectionStart ?? 0);
+                      <div className="px-4 py-3 flex items-center justify-between gap-4">
+                        <div className="text-[13px] font-medium">Theme</div>
+                        <div className="flex items-center p-0.5 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.1] text-[12px]">
+                          {(["system", "dark", "light"] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              data-notes-plain-btn="true"
+                              onClick={() => setPrefs((p) => ({ ...p, themeOverride: t }))}
+                              className={`px-2.5 py-1 rounded-[6px] capitalize font-medium border-0 cursor-pointer transition-colors ${
+                                prefs.themeOverride === t
+                                  ? isLightMode
+                                    ? "bg-white text-[#111827] shadow-sm"
+                                    : "bg-white/20 text-white"
+                                  : "bg-transparent opacity-65 hover:opacity-100"
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      data-notes-plain-btn="true"
+                      onClick={() => {
+                        setPrefs(DEFAULT_PREFS);
+                        showAppToast("Reset Notes preferences to defaults", { appName: "Notes" });
                       }}
-                      onSelect={(e) => setCaretOffset(e.currentTarget.selectionStart ?? 0)}
-                      onKeyDown={handleTextareaKeyDown}
-                      spellCheck={!isSourceLike}
-                      placeholder={
-                        activeTab.format === "markdown"
-                          ? "Start writing your note…"
-                          : "Start typing…"
-                      }
-                      style={{
-                        fontSize: `${effectiveFontSize}px`,
-                        fontFamily: isSourceLike
-                          ? '"JetBrains Mono", Consolas, Menlo, monospace'
-                          : getFontStack(prefs.fontFamily),
-                        lineHeight: 1.65,
-                      }}
-                      className={`flex-1 w-full min-h-[280px] resize-none bg-transparent border-0 outline-none select-text ${
-                        prefs.wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"
-                      } text-[#1d1d1f] dark:text-[#f5f5f7] placeholder:opacity-30`}
-                    />
+                      className="px-3.5 py-1.5 rounded-[8px] text-[12px] font-medium flex items-center gap-1.5 border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Reset Preferences</span>
+                    </button>
                   </div>
                 </div>
               </div>
-            )}
-
-            {/* Preview Pane */}
-            {showPreview && (
-              <div
-                ref={viewMode === "preview" ? mainScrollRef : undefined}
-                className="flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain px-6 md:px-9 pt-1 pb-16"
-              >
-                <div
-                  ref={viewMode === "preview" ? mainBounceRef : undefined}
-                  className="mx-auto max-w-[820px] min-h-full"
-                >
-                  {viewMode === "preview" && (
-                    <>
+            ) : activeTab ? (
+              <div className="flex-1 min-h-0 flex overflow-hidden">
+                {/* Scrollable Paper Canvas */}
+                {showEditor && (
+                  <div
+                    ref={viewMode !== "preview" ? mainScrollRef : undefined}
+                    className={`flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain ${
+                      viewMode === "split"
+                        ? "border-r border-black/[0.07] dark:border-white/[0.08]"
+                        : ""
+                    }`}
+                  >
+                    <div
+                      ref={viewMode !== "preview" ? mainBounceRef : undefined}
+                      className={`mx-auto w-full px-6 md:px-9 pt-1 flex flex-col min-h-full ${
+                        markupOpen ? "pb-24" : "pb-10"
+                      } ${viewMode === "split" ? "max-w-none" : "max-w-[820px]"}`}
+                    >
+                      {/* Centered Timestamp Header */}
                       <div className="text-center text-[11.5px] opacity-45 tabular-nums pb-3 select-none">
                         {formatNoteFullTimestamp(activeTab.updatedAt || Date.now())}
                       </div>
-                      <h1 className="text-[24px] md:text-[26px] font-bold tracking-tight mb-3">
-                        {activeTab.title || "Untitled"}
-                      </h1>
-                      {activeTab.sketchDataUrl && (
-                        <div className="my-3 rounded-[14px] overflow-hidden border border-black/[0.07] dark:border-white/[0.1] bg-white">
-                          <img
-                            src={activeTab.sketchDataUrl}
-                            alt="Sketch"
-                            className="block w-full h-auto"
+
+                      {/* Large Bold Editable Note Title */}
+                      {!isSourceLike && (
+                        <input
+                          ref={titleInputRef}
+                          value={activeTab.title}
+                          onChange={(e) => {
+                            const nextTitle = e.target.value;
+                            setCustomTitledIds((m) => ({ ...m, [activeTab.id]: true }));
+                            updateTabById(activeTab.id, (prev) => ({
+                              ...prev,
+                              title: nextTitle,
+                              updatedAt: Date.now(),
+                              dirty: true,
+                            }));
+                          }}
+                          placeholder="Title"
+                          aria-label="Note title"
+                          className="w-full bg-transparent border-0 outline-none text-[23px] md:text-[26px] font-bold tracking-tight mb-2 placeholder:opacity-30 select-text"
+                        />
+                      )}
+
+                      {/* Image Attachments Preview Strip */}
+                      {!isSourceLike &&
+                        activeTab.attachments &&
+                        activeTab.attachments.length > 0 && (
+                          <div className="flex flex-wrap gap-2.5 my-2">
+                            {activeTab.attachments.map((att) => (
+                              <div
+                                key={att.id}
+                                className="group relative rounded-[10px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] max-w-[220px]"
+                              >
+                                <img
+                                  src={att.dataUrl}
+                                  alt={att.name}
+                                  className="block max-h-[150px] w-auto object-cover"
+                                />
+                                <button
+                                  type="button"
+                                  data-notes-plain-btn="true"
+                                  onClick={() => handleRemoveAttachment(att.id)}
+                                  aria-label={`Remove ${att.name}`}
+                                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border-0 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                      {/* Interactive Sketch / Handwritten Note Area */}
+                      {!isSourceLike && showSketchPad && (
+                        <div className="relative">
+                          <SketchPad
+                            dataUrl={activeTab.sketchDataUrl}
+                            tool={markupTool}
+                            color={markupColor}
+                            interactive={markupOpen}
+                            isLightMode={isLightMode}
+                            onSaveSketch={handleSaveSketch}
+                            undoSignal={sketchUndoSignal}
+                            clearSignal={sketchClearSignal}
                           />
                         </div>
                       )}
-                    </>
-                  )}
-                  <MarkdownPreviewPane
-                    content={activeTab.content}
-                    fontSize={effectiveFontSize}
-                    fontFamily={prefs.fontFamily}
-                    onToggleTaskLine={handleToggleTaskLine}
-                  />
-                </div>
+
+                      {/* Source Line Numbers + Textarea */}
+                      <div className="flex-1 flex min-h-[260px]">
+                        {isSourceLike && (
+                          <div
+                            style={{
+                              fontSize: `${effectiveFontSize}px`,
+                              lineHeight: 1.65,
+                            }}
+                            className="pr-3.5 mr-3 text-right font-mono opacity-35 select-none border-r border-black/[0.06] dark:border-white/[0.07] shrink-0 tabular-nums"
+                          >
+                            {Array.from({ length: Math.min(lineCount, 400) }, (_, idx) => (
+                              <div key={idx}>{idx + 1}</div>
+                            ))}
+                          </div>
+                        )}
+                        <textarea
+                          ref={textareaRef}
+                          value={activeTab.content}
+                          onChange={(e) => {
+                            updateContent(e.target.value);
+                            setCaretOffset(e.target.selectionStart ?? 0);
+                          }}
+                          onSelect={(e) => setCaretOffset(e.currentTarget.selectionStart ?? 0)}
+                          onKeyDown={handleTextareaKeyDown}
+                          spellCheck={!isSourceLike}
+                          placeholder={
+                            activeTab.format === "markdown"
+                              ? "Start writing something…"
+                              : "Start typing…"
+                          }
+                          style={{
+                            fontSize: `${effectiveFontSize}px`,
+                            fontFamily: isSourceLike
+                              ? '"JetBrains Mono", Consolas, Menlo, monospace'
+                              : getFontStack(prefs.fontFamily),
+                            lineHeight: 1.65,
+                            background: "transparent",
+                            backgroundColor: "transparent",
+                          }}
+                          className={`flex-1 w-full min-h-[280px] resize-none bg-transparent !bg-transparent border-0 outline-none select-text ${
+                            prefs.wordWrap
+                              ? "whitespace-pre-wrap"
+                              : "whitespace-pre overflow-x-auto"
+                          } text-[#1d1d1f] dark:text-[#f5f5f7] placeholder:opacity-35`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Preview Pane */}
+                {showPreview && (
+                  <div
+                    ref={viewMode === "preview" ? mainScrollRef : undefined}
+                    className="flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain px-6 md:px-9 pt-1 pb-16"
+                  >
+                    <div
+                      ref={viewMode === "preview" ? mainBounceRef : undefined}
+                      className="mx-auto max-w-[820px] min-h-full"
+                    >
+                      {viewMode === "preview" && (
+                        <>
+                          <div className="text-center text-[11.5px] opacity-45 tabular-nums pb-3 select-none">
+                            {formatNoteFullTimestamp(activeTab.updatedAt || Date.now())}
+                          </div>
+                          <h1 className="text-[24px] md:text-[26px] font-bold tracking-tight mb-3">
+                            {activeTab.title || "Untitled"}
+                          </h1>
+                          {activeTab.sketchDataUrl && (
+                            <div className="my-3 rounded-[14px] overflow-hidden border border-black/[0.07] dark:border-white/[0.1] bg-white">
+                              <img
+                                src={activeTab.sketchDataUrl}
+                                alt="Sketch"
+                                className="block w-full h-auto"
+                              />
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <MarkdownPreviewPane
+                        content={activeTab.content}
+                        fontSize={effectiveFontSize}
+                        fontFamily={prefs.fontFamily}
+                        onToggleTaskLine={handleToggleTaskLine}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ) : null}
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Floating Bottom Markup Pill Dock (matching reference screenshot) */}
         <AnimatePresence>

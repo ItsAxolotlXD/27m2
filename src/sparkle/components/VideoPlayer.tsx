@@ -966,14 +966,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => setShowEpgOverlay(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+              className={`absolute inset-0 backdrop-blur-[2px] ${
+                isLightMode ? "bg-black/22" : "bg-black/55"
+              }`}
             />
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 26, stiffness: 260 }}
-              className="absolute top-0 right-0 h-full w-full sm:w-[460px] md:w-[480px] max-w-[95vw] bg-[#1a1d22] text-white shadow-2xl border-l border-white/10 flex flex-col z-50 overflow-hidden"
+              transition={{ type: "spring", damping: 28, stiffness: 280 }}
+              data-epg-theme={isLightMode ? "light" : "dark"}
+              className="epg-drawer-sheet absolute top-0 right-0 h-full w-full sm:w-[440px] md:w-[460px] max-w-[95vw] flex flex-col z-50 overflow-hidden"
             >
               <EpgScheduleWidget
                 currentChannel={channel}

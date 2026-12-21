@@ -293,7 +293,7 @@ const ALL_CONTROL_CENTER_ITEMS: ReadonlyArray<{
   { id: "notes", label: "Notes", removable: true },
   { id: "camera", label: "Camera", removable: true },
   { id: "calculator", label: "Calculator", removable: true },
-  { id: "direct-command", label: "Direct Command", removable: true },
+  { id: "direct-command", label: "Console Direct", removable: true },
   { id: "show-desktop", label: "Show desktop", removable: true },
   { id: "mute-audio", label: "Mute audio", removable: true },
 ];
@@ -2468,12 +2468,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "tool-direct-command",
-        title: "Direct Command",
-        subtitle: "Command Prompt UI",
-        keywords: "direct command cmd terminal prompt cli vivetool session taskbar",
+        title: "Console Direct",
+        subtitle: "Command Prompt / Terminal",
+        startAppId: "app-console-direct",
+        keywords: "console direct direct command cmd terminal prompt cli zsh vivetool sodiumos",
         type: "tool",
         logo: "/assets/aistudio/direct_command_6240d59d.png",
-        onSelect: () => window.dispatchEvent(new CustomEvent("vplay:open-direct-command")),
+        onSelect: () => onLaunchRoute("/console-direct"),
       },
       {
         id: "tool-sodver",
@@ -2699,13 +2700,14 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "action-open-direct-command",
-        title: "Run command (Direct Command)",
+        title: "Open Console Direct",
         subtitle: "Direct Action",
         searchCategory: "Actions",
-        keywords: "action run command cmd terminal prompt cli direct command",
+        startAppId: "app-console-direct",
+        keywords: "action run command cmd terminal prompt cli console direct direct command",
         type: "setting-action",
         logo: "/assets/aistudio/direct_command_6240d59d.png",
-        onSelect: () => window.dispatchEvent(new CustomEvent("vplay:open-direct-command")),
+        onSelect: () => onLaunchRoute("/console-direct"),
       },
       {
         id: "action-new-slateboard",
@@ -3912,7 +3914,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         };
         break;
       case "direct-command":
-        label = "Direct Command";
+        label = "Console Direct";
         icon = <Terminal className={`${iconSizeClass} shrink-0`} />;
         onTrigger = () => {
           if (source === "control-center") setIsQuickSettingsOpen(false);
@@ -4245,7 +4247,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                   setIsTaskViewOpen(false);
                   onToggleDirectCommand();
                 }}
-                aria-label="Direct Command"
+                aria-label="Console Direct"
                 aria-expanded={isDirectCommandOpen}
                 className={`taskbar-press-btn w-[28px] h-[28px] rounded-[7px] flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer border-none ${
                   isDirectCommandOpen
@@ -4259,7 +4261,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                   ) : (
                     <img
                       src="/assets/aistudio/direct_command_6240d59d.png"
-                      alt="Direct Command"
+                      alt="Console Direct"
                       draggable={false}
                       className="framed-dock-icon direct-command-dock-icon w-[18px] h-[18px] object-contain select-none pointer-events-none"
                     />
@@ -6101,9 +6103,9 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                       setIsTaskViewOpen(false);
                       onToggleDirectCommand();
                     }}
-                    onMouseEnter={(e) => showTooltip("Direct Command", e)}
+                    onMouseEnter={(e) => showTooltip("Console Direct", e)}
                     onMouseLeave={() => setHoverTooltip(null)}
-                    aria-label="Direct Command"
+                    aria-label="Console Direct"
                     aria-expanded={isDirectCommandOpen}
                     className={`taskbar-press-btn ${btnSizeClass} rounded-[6px] flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer border-none ${
                       isDirectCommandOpen
@@ -6119,7 +6121,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                       ) : (
                         <img
                           src="/assets/aistudio/direct_command_6240d59d.png"
-                          alt="Direct Command"
+                          alt="Console Direct"
                           draggable={false}
                           className={`framed-dock-icon direct-command-dock-icon ${directCommandIconSizeClass} object-contain select-none pointer-events-none`}
                         />
@@ -7090,9 +7092,9 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                     setIsTaskViewOpen(false);
                     onToggleDirectCommand();
                   }}
-                  onMouseEnter={(e) => showTooltip("Direct Command", e)}
+                  onMouseEnter={(e) => showTooltip("Console Direct", e)}
                   onMouseLeave={() => setHoverTooltip(null)}
-                  aria-label="Direct Command"
+                  aria-label="Console Direct"
                   aria-expanded={isDirectCommandOpen}
                   className={`taskbar-press-btn ${directCmdBtnSizeClass} rounded-[6px] flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer border-none ${
                     isDirectCommandOpen
@@ -7106,7 +7108,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                     ) : (
                       <img
                         src="/assets/aistudio/direct_command_6240d59d.png"
-                        alt="Direct Command"
+                        alt="Console Direct"
                         draggable={false}
                         className={`framed-dock-icon direct-command-dock-icon ${directCommandIconSizeClass} object-contain select-none pointer-events-none`}
                       />

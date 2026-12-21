@@ -2278,7 +2278,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
                   {
                     kind: "actions",
                     id: "hw-preferences-actions",
-                    title: "Preferences",
+                    title: "Options",
                     description: "Restore HTML Playground editor and preview options to defaults.",
                     actions: [
                       {

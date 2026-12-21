@@ -3,6 +3,7 @@ import App from "./SparkleApp";
 import { FluentInputMirror } from "./components/FluentInputMirror";
 import { FlumojsProvider } from "./components/FluentEmoji";
 import { initBrowserTooltipSuppressor } from "./utils/suppressBrowserTooltips";
+import { initButtonReleaseBounce } from "./utils/buttonReleaseBounce";
 
 let tooltipSuppressorStarted = false;
 
@@ -12,6 +13,7 @@ export default function SparkleRoot() {
     if (tooltipSuppressorStarted) return;
     tooltipSuppressorStarted = true;
     initBrowserTooltipSuppressor();
+    initButtonReleaseBounce();
   }, []);
 
   return (

@@ -126,33 +126,284 @@ interface OpenMeteoGeocodingResult {
 }
 
 export const DEFAULT_WEATHER_PLACES: WeatherPlace[] = [
+  // 8 Thành phố (exact requested order)
   {
     id: "hanoi",
-    name: "Hà Nội",
-    subtitle: "Vietnam",
+    name: "TP. Hà Nội",
+    subtitle: "Thành phố · Vietnam",
     latitude: 21.0285,
     longitude: 105.8542,
     countryCode: "VN",
   },
   {
-    id: "hcmc",
-    name: "TP. Hồ Chí Minh",
-    subtitle: "Vietnam",
-    latitude: 10.8231,
-    longitude: 106.6297,
+    id: "bac-ninh",
+    name: "TP. Bắc Ninh",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 21.1861,
+    longitude: 106.0763,
+    countryCode: "VN",
+  },
+  {
+    id: "hai-phong",
+    name: "TP. Hải Phòng",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 20.8449,
+    longitude: 106.6881,
     countryCode: "VN",
   },
   {
     id: "danang",
-    name: "Đà Nẵng",
-    subtitle: "Vietnam",
+    name: "TP. Đà Nẵng",
+    subtitle: "Thành phố · Vietnam",
     latitude: 16.0544,
     longitude: 108.2022,
     countryCode: "VN",
   },
+  {
+    id: "hue",
+    name: "TP. Huế",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 16.4637,
+    longitude: 107.5909,
+    countryCode: "VN",
+  },
+  {
+    id: "dong-nai",
+    name: "TP. Đồng Nai",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 10.9574,
+    longitude: 106.8427,
+    countryCode: "VN",
+  },
+  {
+    id: "can-tho",
+    name: "TP. Cần Thơ",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 10.0452,
+    longitude: 105.7469,
+    countryCode: "VN",
+  },
+  {
+    id: "hcmc",
+    name: "TP. Hồ Chí Minh",
+    subtitle: "Thành phố · Vietnam",
+    latitude: 10.8231,
+    longitude: 106.6297,
+    countryCode: "VN",
+  },
+  // 26 Tỉnh (A–Z Vietnamese order; 8 + 26 = 34 tỉnh/thành)
+  {
+    id: "an-giang",
+    name: "An Giang",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 10.3864,
+    longitude: 105.4352,
+    countryCode: "VN",
+  },
+  {
+    id: "ca-mau",
+    name: "Cà Mau",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 9.1769,
+    longitude: 105.1524,
+    countryCode: "VN",
+  },
+  {
+    id: "cao-bang",
+    name: "Cao Bằng",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 22.6663,
+    longitude: 106.2522,
+    countryCode: "VN",
+  },
+  {
+    id: "dak-lak",
+    name: "Đắk Lắk",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 12.6667,
+    longitude: 108.05,
+    countryCode: "VN",
+  },
+  {
+    id: "dien-bien",
+    name: "Điện Biên",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.386,
+    longitude: 103.0169,
+    countryCode: "VN",
+  },
+  {
+    id: "dong-thap",
+    name: "Đồng Tháp",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 10.4597,
+    longitude: 105.6327,
+    countryCode: "VN",
+  },
+  {
+    id: "gia-lai",
+    name: "Gia Lai",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 13.9833,
+    longitude: 108.0,
+    countryCode: "VN",
+  },
+  {
+    id: "ha-tinh",
+    name: "Hà Tĩnh",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 18.3428,
+    longitude: 105.9057,
+    countryCode: "VN",
+  },
+  {
+    id: "hung-yen",
+    name: "Hưng Yên",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 20.6464,
+    longitude: 106.0511,
+    countryCode: "VN",
+  },
+  {
+    id: "khanh-hoa",
+    name: "Khánh Hòa",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 12.2388,
+    longitude: 109.1967,
+    countryCode: "VN",
+  },
+  {
+    id: "lai-chau",
+    name: "Lai Châu",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 22.3964,
+    longitude: 103.4582,
+    countryCode: "VN",
+  },
+  {
+    id: "lam-dong",
+    name: "Lâm Đồng",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 11.9404,
+    longitude: 108.4583,
+    countryCode: "VN",
+  },
+  {
+    id: "lang-son",
+    name: "Lạng Sơn",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.8537,
+    longitude: 106.7615,
+    countryCode: "VN",
+  },
+  {
+    id: "lao-cai",
+    name: "Lào Cai",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 22.4856,
+    longitude: 103.9707,
+    countryCode: "VN",
+  },
+  {
+    id: "nghe-an",
+    name: "Nghệ An",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 18.6796,
+    longitude: 105.6813,
+    countryCode: "VN",
+  },
+  {
+    id: "ninh-binh",
+    name: "Ninh Bình",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 20.2506,
+    longitude: 105.9745,
+    countryCode: "VN",
+  },
+  {
+    id: "phu-tho",
+    name: "Phú Thọ",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.3228,
+    longitude: 105.402,
+    countryCode: "VN",
+  },
+  {
+    id: "quang-ngai",
+    name: "Quảng Ngãi",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 15.1214,
+    longitude: 108.8044,
+    countryCode: "VN",
+  },
+  {
+    id: "quang-ninh",
+    name: "Quảng Ninh",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 20.9599,
+    longitude: 107.0425,
+    countryCode: "VN",
+  },
+  {
+    id: "quang-tri",
+    name: "Quảng Trị",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 16.7403,
+    longitude: 107.1855,
+    countryCode: "VN",
+  },
+  {
+    id: "son-la",
+    name: "Sơn La",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.3256,
+    longitude: 103.9188,
+    countryCode: "VN",
+  },
+  {
+    id: "tay-ninh",
+    name: "Tây Ninh",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 11.3352,
+    longitude: 106.1099,
+    countryCode: "VN",
+  },
+  {
+    id: "thai-nguyen",
+    name: "Thái Nguyên",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.5672,
+    longitude: 105.8252,
+    countryCode: "VN",
+  },
+  {
+    id: "thanh-hoa",
+    name: "Thanh Hóa",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 19.8067,
+    longitude: 105.7852,
+    countryCode: "VN",
+  },
+  {
+    id: "tuyen-quang",
+    name: "Tuyên Quang",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 21.8233,
+    longitude: 105.218,
+    countryCode: "VN",
+  },
+  {
+    id: "vinh-long",
+    name: "Vĩnh Long",
+    subtitle: "Tỉnh · Vietnam",
+    latitude: 10.2537,
+    longitude: 105.9722,
+    countryCode: "VN",
+  },
 ];
 
-export const WEATHER_APP_STORAGE_KEY = "sparkle_weather_app_prefs_v1";
+export const WEATHER_APP_STORAGE_KEY = "sparkle_weather_app_prefs_v2";
+const LEGACY_WEATHER_APP_STORAGE_KEY = "sparkle_weather_app_prefs_v1";
 
 export const DEFAULT_WEATHER_PREFS: WeatherAppPreferences = {
   tempUnit: "C",
@@ -187,6 +438,28 @@ export function loadWeatherAppPrefs(fallbackCityId?: string): WeatherAppPreferen
         selectedPlaceId,
         savedPlaces,
         showHourlyPanel: parsed.showHourlyPanel !== false,
+      };
+    }
+
+    // Migrate unit/refresh prefs from v1 while seeding all 34 default Vietnam provinces
+    const legacyRaw = localStorage.getItem(LEGACY_WEATHER_APP_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as Partial<WeatherAppPreferences>;
+      const refreshMs: WeatherRefreshMs =
+        legacy.refreshMs === 30000 || legacy.refreshMs === 60000 || legacy.refreshMs === 120000
+          ? legacy.refreshMs
+          : 60000;
+      return {
+        tempUnit: legacy.tempUnit === "F" ? "F" : "C",
+        windUnit: legacy.windUnit === "mph" ? "mph" : "kmh",
+        refreshMs,
+        selectedPlaceId:
+          legacy.selectedPlaceId &&
+          DEFAULT_WEATHER_PLACES.some((p) => p.id === legacy.selectedPlaceId)
+            ? legacy.selectedPlaceId
+            : DEFAULT_WEATHER_PREFS.selectedPlaceId,
+        savedPlaces: DEFAULT_WEATHER_PLACES,
+        showHourlyPanel: legacy.showHourlyPanel !== false,
       };
     }
   } catch {
