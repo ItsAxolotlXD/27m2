@@ -38,7 +38,7 @@ const DEFAULT_WORKSPACE_TEXT_BY_ID: Record<string, string> = {
   "sys-sub-school-notes":
     "Research Paper Outline\n- Abstract\n- Methodology\n- Fluent UI Evaluation Metrics\n- Conclusion",
   "sys-desk-welcome":
-    "Sodium OS — Insider Preview Build 27001\n\nIncludes:\n- Searcher with Liquid Glass Tabs & Sidebar\n- Mica Widgets Dashboard\n- HTML Writer Live Code Editor\n- System Preferences & Quick Controls",
+    "Sodium OS — Insider Preview Build 27004\n\nIncludes:\n- Searcher with Liquid Glass Tabs & Sidebar\n- Mica Widgets Dashboard\n- HTML Writer Live Code Editor\n- System Preferences & Quick Controls",
 };
 
 export function getDefaultWorkspaceFileText(id?: string): string {

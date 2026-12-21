@@ -735,6 +735,78 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
 
   const activeMenuEntries = menuDefs[activeMenuCategory];
 
+  const maximizedTitlebarBg = useMemo(() => {
+    if (!isDesktopRevealed || settings.mobileMode) return null;
+    const candidates = desktopTabs
+      .map((tab) => ({ tab, ws: windowStates[tab.id] }))
+      .filter((entry) => entry.ws && !entry.ws.isMinimized && entry.ws.isMaximized);
+    if (candidates.length === 0) return null;
+
+    // Prefer the highest zIndex visible maximized window (only when it is the active top window)
+    const topVisible = desktopTabs
+      .map((tab) => ({ tab, ws: windowStates[tab.id] }))
+      .filter((entry) => entry.ws && !entry.ws.isMinimized)
+      .sort((a, b) => (b.ws?.zIndex ?? 0) - (a.ws?.zIndex ?? 0))[0];
+
+    if (!topVisible?.ws?.isMaximized) return null;
+    const route = (topVisible.tab.route || "/").split(/[?#]/)[0].toLowerCase();
+
+    if (
+      route === "/notes" ||
+      route.startsWith("/notes/") ||
+      route === "/write" ||
+      route === "/slateboard"
+    ) {
+      return isLightMode ? "#ffffff" : "#1c1c1e";
+    }
+    if (
+      route === "/clock" ||
+      route.startsWith("/clock/") ||
+      route === "/photos" ||
+      route.startsWith("/photos/")
+    ) {
+      return isLightMode ? "#f5f5f7" : "#1c1d22";
+    }
+    if (
+      route === "/flower" ||
+      route.startsWith("/flower/") ||
+      route === "/file-explorer" ||
+      route.startsWith("/file-explorer/") ||
+      route === "/settings" ||
+      route.startsWith("/settings/") ||
+      route === "/system-settings" ||
+      route.startsWith("/system-settings/") ||
+      route === "/system-preferences" ||
+      route === "/preferences" ||
+      route === "/activity-monitor" ||
+      route.startsWith("/activity-monitor/") ||
+      route === "/task-manager" ||
+      route.startsWith("/task-manager/") ||
+      route === "/live-tv" ||
+      route.startsWith("/live-tv/") ||
+      route === "/watch" ||
+      route.startsWith("/watch/") ||
+      route === "/watch-preview" ||
+      route.startsWith("/watch-preview/") ||
+      route === "/channels" ||
+      route.startsWith("/channels/") ||
+      route === "/favorites" ||
+      route.startsWith("/favorites/")
+    ) {
+      return isLightMode ? "#f6f6f7" : "#1e1f24";
+    }
+    if (route === "/calculator" || route.startsWith("/calculator/")) {
+      return isLightMode ? "#f2f4f8" : "#1c1d21";
+    }
+    if (route === "/console-direct" || route.startsWith("/console-direct/")) {
+      return isLightMode ? "#f5f5f7" : "#1e2127";
+    }
+    if (route === "/weather" || route.startsWith("/weather/")) {
+      return isLightMode ? "#1c3354" : "#0b1220";
+    }
+    return isLightMode ? "#f3f3f3" : "#202020";
+  }, [desktopTabs, isDesktopRevealed, isLightMode, settings.mobileMode, windowStates]);
+
   return (
     <>
       {isDesktopRevealed && isAutoHideMenuBar && (
@@ -762,6 +834,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
         role="menubar"
         aria-label="Sodium Top Dockbar"
         data-auto-hidden={isAutoHideMenuBar && !isEffectiveMenuBarVisible ? "true" : "false"}
+        data-maximized-match={maximizedTitlebarBg ? "true" : "false"}
         initial={!animateDock ? false : { x: 0, y: -(REIMAGINED_TOP_BAR_HEIGHT_PX + 8) }}
         animate={isBarVisible ? { x: 0, y: 0 } : { x: 0, y: -(REIMAGINED_TOP_BAR_HEIGHT_PX + 8) }}
         transition={
@@ -782,17 +855,20 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
           top: "0px",
           left: "0px",
           right: "0px",
-          backgroundColor: isLightMode ? "rgba(226, 233, 243, 0.40)" : "rgba(28, 30, 36, 0.40)",
-          backdropFilter: "blur(36px) saturate(165%)",
-          WebkitBackdropFilter: "blur(36px) saturate(165%)",
+          backgroundColor:
+            maximizedTitlebarBg ??
+            (isLightMode ? "rgba(226, 233, 243, 0.40)" : "rgba(28, 30, 36, 0.40)"),
+          backdropFilter: maximizedTitlebarBg ? "none" : "blur(36px) saturate(165%)",
+          WebkitBackdropFilter: maximizedTitlebarBg ? "none" : "blur(36px) saturate(165%)",
+          transition: "background-color 220ms ease, backdrop-filter 220ms ease",
           border: "none",
           outline: "none",
           boxShadow: "none",
         }}
         onContextMenu={onContextMenu}
-        className={`fixed z-[9001] px-2.5 sm:px-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-0 outline-none select-none text-[#111827] dark:text-white ${
-          isBarVisible ? "" : "pointer-events-none"
-        }`}
+        className={`fixed z-[9001] px-2.5 sm:px-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-0 outline-none select-none ${
+          maximizedTitlebarBg === "#1c3354" ? "text-white" : "text-[#111827] dark:text-white"
+        } ${isBarVisible ? "" : "pointer-events-none"}`}
       >
         {/* Left Zone: Weather / Widgets */}
         <div className="flex items-center justify-self-start min-w-0">

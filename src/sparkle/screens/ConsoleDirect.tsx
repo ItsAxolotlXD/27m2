@@ -170,7 +170,7 @@ function createWelcomeEntry(shell: "cmd" | "sh"): ConsoleEntry {
     id: `welcome-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     lines: [
       {
-        text: "Console Direct [Version 27001.Milestone 2]",
+        text: "Console Direct [Version 27004.Milestone 2]",
         tone: "accent",
       },
       {
@@ -412,7 +412,7 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
         appendEntry(
           trimmed,
           [
-            { text: "Console Direct — SodiumOS [Version 27001.Milestone 2]", tone: "accent" },
+            { text: "Console Direct — SodiumOS [Version 27004.Milestone 2]", tone: "accent" },
             { text: `Theme: ${settings.theme === "light" ? "Light" : "Dark"}`, tone: "muted" },
             {
               text: `Viewport: ${typeof window !== "undefined" ? `${window.innerWidth}×${window.innerHeight}` : "unknown"}`,

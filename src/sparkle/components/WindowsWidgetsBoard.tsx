@@ -788,6 +788,7 @@ export const ClockWidgetFace: React.FC<{
             fontSize={displayTime.length >= 5 ? "78" : "84"}
             fontWeight="700"
             letterSpacing="-1.5"
+            data-digital-clock-font="true"
             style={{
               fontFamily:
                 "'Barlow Condensed', 'DIN Condensed', 'Arial Narrow', system-ui, sans-serif",
@@ -2536,7 +2537,7 @@ const renderWidgetCardSurface = ({
             &ldquo;Simplicity is about subtracting the obvious and adding the meaningful.&rdquo;
           </p>
           <span className="text-[12px] mt-1.5" style={mutedTextStyle}>
-            Build 27001 · Sodium Design Note
+            Build 27004 · Sodium Design Note
           </span>
         </div>
       );

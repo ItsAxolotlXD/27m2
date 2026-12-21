@@ -2481,7 +2481,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         title: "About Sodium",
         subtitle: "Run command · sodver",
         startAppId: "app-sodver",
-        keywords: "sodver winver about sodium version os build 27001 system info",
+        keywords: "sodver winver about sodium version os build 27004 system info",
         type: "tool",
         onSelect: () => onLaunchRoute("/sodver"),
       },

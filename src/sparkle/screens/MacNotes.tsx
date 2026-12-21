@@ -1867,7 +1867,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setSearchQuery("");
                   }}
-                  placeholder="Search here"
+                  placeholder="Search notes"
                   aria-label="Search notes"
                   className={`w-full min-w-0 bg-transparent border-0 outline-none text-[12px] ${
                     isLightMode

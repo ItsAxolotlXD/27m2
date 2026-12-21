@@ -124,7 +124,7 @@ const DEFAULT_WORKSPACE_FILES: Array<{
   },
   {
     id: "sys-desk-welcome",
-    name: "Welcome to Build 27001.txt",
+    name: "Welcome to Build 27004.txt",
     location: "Desktop",
     targetDirId: "dir-desktop",
     ext: "TXT",

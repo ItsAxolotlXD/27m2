@@ -3209,7 +3209,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
       style={{
         ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(effectiveTheme)),
         fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
+          "'Google Sans Flex', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
       }}
       className={`${isDark ? "dark" : ""} relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-[#f5f5f7]`}
     >

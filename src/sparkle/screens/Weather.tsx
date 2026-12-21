@@ -963,7 +963,7 @@ export const Weather: React.FC<WeatherProps> = ({ navigate }) => {
                 setSearchResults([]);
               }
             }}
-            placeholder="Search here"
+            placeholder="Search places"
             aria-label="Search locations"
             className="w-full bg-transparent border-0 outline-none text-[12px] text-white placeholder:text-white/65"
           />

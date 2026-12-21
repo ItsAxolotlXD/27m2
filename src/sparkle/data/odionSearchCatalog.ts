@@ -427,11 +427,11 @@ export const ODION_SEARCH_OPTIONS: OdionSearchOption[] = [
   },
   {
     id: "about-sodium-specs",
-    title: "Sodium specifications (Build 27001)",
+    title: "Sodium specifications (Build 27004)",
     subtitle: "Sodium 27 (Milestone 2), Version 27M2, and WinUI 3 experience pack",
     section: "about-sodium",
     sectionLabel: "About Sodium",
-    keywords: "sodium specifications edition version 27m2 os build 27001 2701c milestone 2",
+    keywords: "sodium specifications edition version 27m2 os build 27004 2701c milestone 2",
     focusKey: "about-sodium-specs",
   },
 ];

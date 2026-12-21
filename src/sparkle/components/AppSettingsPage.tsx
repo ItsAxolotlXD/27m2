@@ -98,7 +98,7 @@ const slideItemVariant = {
 
 export const AppSettingsPage: React.FC<AppSettingsPageProps> = ({
   appName,
-  versionLabel = "Version: 27.27001.0",
+  versionLabel = "Version: 27.27004.0",
   primaryCards,
   moreAccordionTitle = "Display & behavior options",
   moreAccordionDescription = "Manage layout visibility, metadata, and visual preferences",

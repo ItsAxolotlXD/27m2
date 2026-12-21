@@ -2222,7 +2222,7 @@ export const HtmlWriter: React.FC<HtmlWriterProps> = ({ navigate, routeState }) 
             <div className="w-full max-w-[920px] mx-auto px-5 sm:px-10 py-6 sm:py-8">
               <FeedbackStyleSettings
                 appName="HTML Playground"
-                versionLabel="Version: 27.27001.0"
+                versionLabel="Version: 27.27004.0"
                 motionKey="html-writer-settings"
                 sections={[
                   {

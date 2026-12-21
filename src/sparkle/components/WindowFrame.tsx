@@ -105,6 +105,7 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
 export const WindowTitleBarPortalContext = createContext<{
   titleBarSlotEl: HTMLDivElement | null;
   isInsideWindowFrame: boolean;
+  isMaximized?: boolean;
   isCompactWindow?: boolean;
   isWindowSidebarCollapsed?: boolean;
   isWindowSidebarDrawerOpen?: boolean;
@@ -1757,6 +1758,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   value={{
                     titleBarSlotEl,
                     isInsideWindowFrame: true,
+                    isMaximized: effectiveIsMaximized,
                     isCompactWindow,
                     isWindowSidebarCollapsed: isWinSidebarCollapsed,
                     isWindowSidebarDrawerOpen: isWinSidebarDrawerOpen,

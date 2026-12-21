@@ -149,7 +149,7 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
       style={{
         ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(settings.theme)),
         fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
+          "'Google Sans Flex', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
       }}
       className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-[#f5f5f7]"
     >

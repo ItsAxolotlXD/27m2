@@ -960,7 +960,7 @@ export const Gallery: React.FC<GalleryProps> = ({ navigate, searchQuery = "", ro
         <div className="w-full max-w-[920px] mx-auto px-5 sm:px-10 py-6 sm:py-8">
           <FeedbackStyleSettings
             appName="Photos (Legacy)"
-            versionLabel="Version: 27.27001.0"
+            versionLabel="Version: 27.27004.0"
             sections={[
               {
                 kind: "radio",

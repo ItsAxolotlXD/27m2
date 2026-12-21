@@ -39,7 +39,7 @@ export const About: React.FC<{
     return (
       <AppSettingsPage
         appName="Sodium"
-        versionLabel="Version: 27.27001.0 · About & Information"
+        versionLabel="Version: 27.27004.0 · About & Information"
         className="py-1 max-w-[760px] mx-auto"
         primaryCards={[
           {

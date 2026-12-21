@@ -890,7 +890,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     const text =
       kind === "device"
         ? `Device name: ${odionState.deviceName}\nModel: ${odionState.deviceModel}\nProcessor: Virtual x64 CPU\nInstalled RAM: 16.0 GB`
-        : `OS: Sodium 27 (Milestone 2)\nBuild: 27001.1000\nExperience: Liquid Glass Feature Pack`;
+        : `OS: Sodium 27 (Milestone 2)\nBuild: 27004.1000\nExperience: Liquid Glass Feature Pack`;
     void navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedKey(kind);
     window.setTimeout(() => setCopiedKey(null), 1600);
@@ -2772,7 +2772,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         </SettingsRow>
         <SettingsRow title="Build">
           <span className="text-[12.5px] tabular-nums text-black/65 dark:text-white/65">
-            27001.1000
+            27004.1000
           </span>
         </SettingsRow>
         <SettingsRow title="Memory">
@@ -2880,7 +2880,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search here"
+                  placeholder="Search settings"
                   aria-label="Search settings"
                   className={`w-full bg-transparent border-0 outline-none text-[12px] ${
                     isLightMode

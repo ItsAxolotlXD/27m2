@@ -192,7 +192,7 @@ const DEFAULT_WORKSPACE_FILES: Array<{ id: string; name: string; location: strin
       location: "Sodium Cloud",
       ext: "PDF",
     },
-    { id: "sys-desk-welcome", name: "Welcome to Build 27001.txt", location: "Desktop", ext: "TXT" },
+    { id: "sys-desk-welcome", name: "Welcome to Build 27004.txt", location: "Desktop", ext: "TXT" },
   ];
 
 function shuffleArray<T>(items: T[]): T[] {

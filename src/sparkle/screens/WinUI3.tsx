@@ -774,7 +774,7 @@ export const FullscreenDialog: React.FC<DialogProps> = ({
     return (
       <AppSettingsPage
         appName="WinUI 3 Gallery"
-        versionLabel="Version: 27.27001.0 · Fluent Design SDK 2.9"
+        versionLabel="Version: 27.27004.0 · Fluent Design SDK 2.9"
         className="py-1 max-w-[760px] mx-auto"
         primaryCards={[
           {

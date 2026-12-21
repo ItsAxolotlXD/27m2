@@ -79,7 +79,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[#666666] dark:text-[#AAAAAA]">Release Build</span>
-                  <span className="font-semibold text-[#111827] dark:text-[#FFFFFF]">27001</span>
+                  <span className="font-semibold text-[#111827] dark:text-[#FFFFFF]">27004</span>
                 </div>
                 <div className="pt-2 mt-1 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                   <span className="text-[#666666] dark:text-[#AAAAAA]">Design System</span>

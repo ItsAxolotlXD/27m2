@@ -654,14 +654,14 @@ const SEEDED_FLOWER_ENTRIES: FlowerEntry[] = [
   {
     id: "flw-desk-welcome",
     parentId: "dir-desktop",
-    name: "Welcome to Build 27001.txt",
+    name: "Welcome to Build 27004.txt",
     kind: "text",
     sizeBytes: 4200,
     modifiedAt: BASE_TIME - 1000 * 60 * 45,
     locationLabel: "Desktop",
-    pathLabel: "Desktop/Welcome to Build 27001.txt",
+    pathLabel: "Desktop/Welcome to Build 27004.txt",
     textContent:
-      "Sodium OS — Insider Preview Build 27001\n\nIncludes:\n- Searcher Liquid Glass File Browser\n- System Preferences & Quick Controls",
+      "Sodium OS — Insider Preview Build 27004\n\nIncludes:\n- Searcher Liquid Glass File Browser\n- System Preferences & Quick Controls",
     linkedSource: "flower",
   },
   {
@@ -2575,7 +2575,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
       style={{
         ...(isInsideWindowFrame ? {} : getWindowFrameSurfaceStyle(settings.theme)),
         fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
+          "'Google Sans Flex', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
       }}
       className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#111827] dark:text-white"
     >

@@ -99,7 +99,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           }}
         >
           <div style={{ color: "#ffffff" }}>Sodium 27M2 Insider Preview</div>
-          <div style={{ color: "#ffffff" }}>Evaluation copy. Build 27001.Milestone 2 (2027)</div>
+          <div style={{ color: "#ffffff" }}>Evaluation copy. Build 27004.Milestone 2 (2027)</div>
         </div>
       )}
     </div>

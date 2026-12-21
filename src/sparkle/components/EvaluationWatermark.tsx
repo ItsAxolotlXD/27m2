@@ -82,7 +82,7 @@ export const EvaluationWatermark: React.FC<EvaluationWatermarkProps> = ({
     >
       <div style={{ color: "#ffffff", textShadow: "none" }}>Sodium 27 Insider Preview</div>
       <div style={{ color: "#ffffff", textShadow: "none" }}>
-        Evaluation copy. Build 27001_sod27M2.rs_prerelease.2701c
+        Evaluation copy. Build 27004_sod27M2.rs_prerelease.2701c
       </div>
     </div>
   );

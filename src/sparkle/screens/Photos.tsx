@@ -1240,7 +1240,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
       data-photos-theme={isDark ? "dark" : "light"}
       style={{
         fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Be Vietnam Pro', system-ui, sans-serif",
+          "'Google Sans Flex', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
       }}
       className={`${isDark ? "dark" : ""} w-full h-full relative flex overflow-hidden bg-transparent text-[#1d1d1f] dark:text-white select-none`}
       onDragOver={(e) => {
@@ -1738,7 +1738,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                                 style={{ color: palette.textMuted }}
                                 className="text-[11.5px] tabular-nums"
                               >
-                                Version: 27.27001.0
+                                Version: 27.27004.0
                               </div>
                             </div>
                           </div>

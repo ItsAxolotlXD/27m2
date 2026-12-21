@@ -1918,7 +1918,7 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
                           style={{ color: palette.textMuted }}
                           className="text-[11.5px] tabular-nums"
                         >
-                          Version: 27.27001.0
+                          Version: 27.27004.0
                         </div>
                       </div>
                     </div>

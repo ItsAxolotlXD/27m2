@@ -823,7 +823,27 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
     setDisplay(currentInt.toString(nextBase).toUpperCase());
   };
 
+  const { isInsideWindowFrame, isMaximized } = useContext(WindowTitleBarPortalContext);
+  const isWindowMaximized = Boolean(isInsideWindowFrame && isMaximized);
+
+  // When maximized, always switch to Scientific and lock out Basic until restored.
+  useEffect(() => {
+    if (isWindowMaximized && mode === "standard") {
+      setMode("scientific");
+      setIsSettingsView(false);
+      setIsModeMenuOpen(false);
+      setPendingOp(null);
+      setAccumulator(null);
+      setParenStack([]);
+      setWaitingForOperand(false);
+      setErrorMsg(null);
+    }
+  }, [isWindowMaximized, mode]);
+
   const switchMode = (nextMode: CalcMode) => {
+    if (isWindowMaximized && nextMode === "standard") {
+      return;
+    }
     if (nextMode === "programmer" && mode !== "programmer") {
       const intVal = Math.trunc(numericValue);
       setProgBase(10);
@@ -950,7 +970,6 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
   const digitKeyClass = `${baseKeyClass} text-[19px] sm:text-[22px] font-normal`;
   const opKeyClass = `${baseKeyClass} text-[22px] sm:text-[24px] font-medium`;
 
-  const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
   const { settings } = useSettings();
   const isLightMode = settings.theme === "light";
 
@@ -966,7 +985,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
           ? getWindowMainContentSurfaceStyle(settings.theme)
           : getWindowFrameSurfaceStyle(settings.theme)),
         fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
+          "'Google Sans Flex', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
       }}
       className={`relative w-full h-full min-h-[380px] flex flex-col ${
         isInsideWindowFrame ? "bg-transparent" : ""
@@ -1026,8 +1045,17 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                 <button
                   type="button"
                   data-calc-menu-item="true"
+                  disabled={isWindowMaximized}
+                  aria-disabled={isWindowMaximized}
+                  title={
+                    isWindowMaximized
+                      ? "Restore window to switch back to Basic"
+                      : "Basic calculator"
+                  }
                   onClick={() => switchMode("standard")}
-                  className="w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left cursor-pointer border-0"
+                  className={`w-full h-[32px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium text-left border-0 ${
+                    isWindowMaximized ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
+                  }`}
                 >
                   <span className="w-3.5 flex items-center justify-center shrink-0">
                     {!isSettingsView && mode === "standard" && <Check className="w-3.5 h-3.5" />}
@@ -1176,7 +1204,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
                         <div className="min-w-0">
                           <div className="text-[13px] font-medium">Calculator</div>
                           <div className="text-[11px] tabular-nums text-black/60 dark:text-white/60">
-                            Version: 27.27001.0
+                            Version: 27.27004.0
                           </div>
                         </div>
                       </div>

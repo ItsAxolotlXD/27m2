@@ -70,7 +70,7 @@ const SLIDE_UP_EASE = [0.16, 1, 0.3, 1] as const;
 
 export const FeedbackStyleSettings: React.FC<FeedbackStyleSettingsProps> = ({
   appName,
-  versionLabel = "Version: 27.27001.0",
+  versionLabel = "Version: 27.27004.0",
   sections,
   aboutActions = [],
   className = "max-w-[660px]",

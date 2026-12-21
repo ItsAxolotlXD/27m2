@@ -19,7 +19,7 @@ export const WatchSettingsView: React.FC<WatchSettingsViewProps> = ({ navigate }
   return (
     <FeedbackStyleSettings
       appName="Watch"
-      versionLabel="Version: 27.27001.0"
+      versionLabel="Version: 27.27004.0"
       className="py-2 sm:py-3 max-w-[660px] mx-auto"
       sections={[
         {
