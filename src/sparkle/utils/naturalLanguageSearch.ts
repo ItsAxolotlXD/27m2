@@ -180,8 +180,8 @@ const INTENT_RULES: readonly IntentRule[] = [
     aspectId: "page-notes",
     title: "Notes",
     subtitle: "Open",
-    route: "/notes",
-    startAppId: "app-notes",
+    route: "/notepad",
+    startAppId: "app-notepad",
     phrases: [
       "write a note",
       "take a note",

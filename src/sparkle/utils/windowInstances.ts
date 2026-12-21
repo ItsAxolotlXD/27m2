@@ -9,16 +9,19 @@ export function getAppGroup(route: string): string {
   if (b === "/" || b === "/home" || b === "/home-preview") return "home";
   if (b === "/live-tv" || b === "/watch-preview" || b.startsWith("/watch")) return "watch";
   if (
+    b === "/notepad" ||
+    b.startsWith("/notepad/") ||
+    b === "/slateboard" ||
+    b.startsWith("/slateboard/") ||
     b === "/notes" ||
     b.startsWith("/notes/") ||
     b === "/write" ||
     b === "/present" ||
     b === "/table"
   )
-    return "notes";
+    return "notepad";
   if (b === "/vlc" || b === "/screenbox" || b === "/screenbug") return "screenbox";
   if (b === "/draws" || b.startsWith("/draws/")) return "draws";
-  if (b === "/notepad" || b.startsWith("/notepad/")) return "notepad";
   if (b === "/html-writer" || b.startsWith("/html-writer/")) return "html-writer";
   if (
     b === "/system-settings" ||
@@ -62,7 +65,7 @@ export function getAppGroup(route: string): string {
 const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   home: "/",
   watch: "/live-tv",
-  notes: "/notes",
+  notes: "/notepad",
   screenbox: "/screenbox",
   draws: "/draws",
   notepad: "/notepad",

@@ -625,14 +625,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         onSelect: () => navigate("/draws"),
       },
       {
-        id: "page-notes",
-        title: "Notes",
-        subtitle: "Switch page",
-        keywords: "ghi chú soạn thảo notes office",
-        type: "page",
-        onSelect: () => navigate("/notes"),
-      },
-      {
         id: "page-camera",
         title: "Camera",
         subtitle: "Switch page",
@@ -763,7 +755,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           checked: isStickyVisible,
           onToggle: () => toggleSticky(),
         },
-        onSelect: () => navigate("/notes"),
+        onSelect: () => navigate("/notepad"),
       },
       {
         id: "action-create-new-note",
@@ -775,13 +767,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           label: "+ Tạo note",
           onAction: () => {
             createNote("Ghi chú mới", "<p></p>");
-            navigate("/notes");
+            navigate("/notepad");
             setIsSearchFlyoutOpen(false);
           },
         },
         onSelect: () => {
           createNote("Ghi chú mới", "<p></p>");
-          navigate("/notes");
+          navigate("/notepad");
           setIsSearchFlyoutOpen(false);
         },
       },
@@ -1121,7 +1113,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         subtitle: "Switch page",
         keywords: "tools sticky note ghi chú dán",
         type: "tool",
-        onSelect: () => navigate("/notes"),
+        onSelect: () => navigate("/notepad"),
       },
       {
         id: "tool-findwords",
@@ -1179,14 +1171,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           onAction: () => {
             setActiveNoteId(note.id);
             saveToHistory(note.title, { subtitle: "Note", type: "note" });
-            navigate("/notes");
+            navigate("/notepad");
             setIsSearchFlyoutOpen(false);
           },
         },
         onSelect: () => {
           setActiveNoteId(note.id);
           saveToHistory(note.title, { subtitle: "Note", type: "note" });
-          navigate("/notes");
+          navigate("/notepad");
         },
       });
     });
@@ -1432,7 +1424,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           timestamp: note.updatedAt,
           onSelect: () => {
             setActiveNoteId(note.id);
-            navigate("/notes");
+            navigate("/notepad");
             setIsSearchFlyoutOpen(false);
             setShowAllResults(false);
           },
@@ -2228,7 +2220,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           return "Search for photos or files";
                         if (currentRoute.startsWith("/draws")) return "Search for canvases";
                         if (
-                          currentRoute.startsWith("/notes") ||
+                          currentRoute.startsWith("/notepad") ||
                           currentRoute.startsWith("/write") ||
                           currentRoute.startsWith("/present") ||
                           currentRoute.startsWith("/table")
@@ -2447,7 +2439,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               "page-photopea": { route: "/photopea", appId: "app-photopea" },
                               "page-photos": { route: "/photos", appId: "app-photos" },
                               "page-draws": { route: "/draws", appId: "app-draws" },
-                              "page-notes": { route: "/notes", appId: "app-notes" },
+                              "page-notes": { route: "/notepad", appId: "app-notepad" },
                               "page-screenbox": { route: "/screenbox", appId: "app-screenbox" },
                               "page-camera": { route: "/camera", appId: "app-camera" },
                               "page-calculator": { route: "/calculator", appId: "app-calculator" },
@@ -2476,12 +2468,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                               },
                               "trending-craftmine": { route: "/craftmine", appId: "app-craftmine" },
                               "trending-memories": { route: "/photos", appId: "app-photos" },
-                              "action-create-new-note": { route: "/notes", appId: "app-notes" },
+                              "action-create-new-note": { route: "/notepad", appId: "app-notepad" },
                               "action-toggle-sticky-widget": {
-                                route: "/notes",
-                                appId: "app-notes",
+                                route: "/notepad",
+                                appId: "app-notepad",
                               },
-                              "tool-sticky": { route: "/notes", appId: "app-notes" },
+                              "tool-sticky": { route: "/notepad", appId: "app-notepad" },
                             };
                             const mapped = routeMap[item.id];
                             if (mapped) {

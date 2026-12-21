@@ -270,7 +270,13 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
   const [historyIndex, setHistoryIndex] = useState(0);
   const section = history[historyIndex] ?? "processes";
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -548,6 +554,11 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+      e.preventDefault();
+      setSidebarOpen((prev) => !prev);
+      return;
+    }
     if (searchOpen || runModalOpen) return;
     if (e.key === "Escape") {
       setViewMenuOpen(false);
@@ -912,18 +923,29 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="activity-monitor-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
           >
-            {isInsideWindowFrame && (
-              <div
-                data-window-drag-region="true"
-                className="h-[46px] shrink-0 w-full cursor-default"
-              />
-            )}
+            {/* Sidebar top header aligned with toolbar */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-activity-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar (Ctrl+\\)"
+                className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer activity-toolbar-pill border-0 shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            </div>
 
             <div
               ref={sidebarScrollRef}
-              className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 ${
-                isInsideWindowFrame ? "pt-1 pb-3" : "py-3"
-              }`}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pt-1 pb-3"
             >
               <div ref={sidebarBounceRef} className="space-y-4">
                 {renderSidebarGroup("monitor", "Monitor")}
@@ -979,10 +1001,11 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
             <button
               type="button"
               data-activity-shiny-btn="true"
+              data-window-no-drag="true"
               onClick={() => setSidebarOpen(true)}
               aria-label="Show sidebar"
-              title="Show sidebar"
-              className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer activity-toolbar-pill border-0"
+              title="Show sidebar (Ctrl+\\)"
+              className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer activity-toolbar-pill border-0 shrink-0"
             >
               <PanelLeft className="w-4 h-4" />
             </button>

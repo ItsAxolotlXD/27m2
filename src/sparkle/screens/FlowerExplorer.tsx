@@ -1774,7 +1774,13 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   const [viewMode, setViewMode] = useState<FlowerViewMode>(loadInitialViewMode);
   const [sortField, setSortField] = useState<FlowerSortField>("name");
   const [sortOrder, setSortOrder] = useState<FlowerSortOrder>("asc");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
 
   const [customEntries, setCustomEntries] = useState<FlowerEntry[]>(loadCustomFsEntries);
   const [desktopIcons, setDesktopIcons] = useState<DesktopIconItem[]>(() =>
@@ -2482,6 +2488,11 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
   }, [selectedEntry, currentDirMeta.name]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+      e.preventDefault();
+      setSidebarOpen((prev) => !prev);
+      return;
+    }
     if (renamingId || searchOpen) return;
     if (e.key === "Escape") {
       setQuickLookEntry(null);
@@ -2579,18 +2590,29 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="shrink-0 h-full overflow-hidden z-10 flex flex-col flower-sidebar-surface"
           >
-            {/* Top drag spacer for titlebarless window traffic lights */}
-            {isInsideWindowFrame && (
-              <div
-                data-window-drag-region="true"
-                className="h-[46px] shrink-0 w-full cursor-default"
-              />
-            )}
+            {/* Sidebar top header aligned with toolbar */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-flower-pill-btn="true"
+                data-flower-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar (Ctrl+\\)"
+                className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer flower-toolbar-pill shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            </div>
             <div
               ref={sidebarScrollRef}
-              className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 ${
-                isInsideWindowFrame ? "pt-1 pb-3" : "py-3"
-              }`}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pt-1 pb-3"
             >
               <div ref={sidebarBounceRef} className="space-y-4">
                 {/* Top group */}
@@ -2702,10 +2724,11 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
               type="button"
               data-flower-pill-btn="true"
               data-flower-shiny-btn="true"
+              data-window-no-drag="true"
               onClick={() => setSidebarOpen(true)}
               aria-label="Show sidebar"
-              title="Show sidebar"
-              className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer flower-toolbar-pill"
+              title="Show sidebar (Ctrl+\\)"
+              className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer flower-toolbar-pill shrink-0"
             >
               <PanelLeft className="w-4 h-4" />
             </button>

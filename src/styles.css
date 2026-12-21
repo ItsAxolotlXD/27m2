@@ -1637,11 +1637,17 @@ html.light-mode
     #spotlight-search-box input
   ):not(#screensight-find-box input):not(#find-words-bar input):not(.fluent-search-box input):not(
     .fluent-input-box input
-  ):not(.app-search-box input):not(.search-box input):not([type="checkbox"]):not(
-    [type="radio"]
-  ):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]):not(
-    [type="file"]
-  ),
+  ):not(.app-search-box input):not(.search-box input):not(.menubar-search-capsule input):not(
+    .macos-settings-search input
+  ):not(.search-box-capsule input):not(.spotlight-input-container input):not(
+    .spotlight-bubble-box input
+  ):not(#sidebar-search-box input):not(#fe-search-box input):not(
+    #odion-settings-search-box input
+  ):not(#windows-taskbar-search-box input):not(#windows-start-search-box input):not(
+    #windows-flyout-search-box input
+  ):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not(
+    [type="submit"]
+  ):not([type="color"]):not([type="file"]),
 html.light-mode textarea {
   background-color: #fbfbfb !important;
   background: #fbfbfb !important;
@@ -1655,11 +1661,17 @@ html.light-mode
     #spotlight-search-box input
   ):not(#screensight-find-box input):not(#find-words-bar input):not(.fluent-search-box input):not(
     .fluent-input-box input
-  ):not(.app-search-box input):not(.search-box input):not([type="checkbox"]):not(
-    [type="radio"]
-  ):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]):not(
-    [type="file"]
-  ):focus,
+  ):not(.app-search-box input):not(.search-box input):not(.menubar-search-capsule input):not(
+    .macos-settings-search input
+  ):not(.search-box-capsule input):not(.spotlight-input-container input):not(
+    .spotlight-bubble-box input
+  ):not(#sidebar-search-box input):not(#fe-search-box input):not(
+    #odion-settings-search-box input
+  ):not(#windows-taskbar-search-box input):not(#windows-start-search-box input):not(
+    #windows-flyout-search-box input
+  ):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not(
+    [type="submit"]
+  ):not([type="color"]):not([type="file"]):focus,
 html.light-mode textarea:focus {
   background-color: #ffffff !important;
   background: #ffffff !important;
@@ -11121,7 +11133,7 @@ html.no-shiny-outline
   color: #ffffff !important;
   border: 1px solid rgba(0, 0, 0, 0.14) !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.28) !important;
-  border-radius: 5px !important;
+  border-radius: 9999px !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -15536,7 +15548,8 @@ html.liquid-glass
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.15) !important;
@@ -15697,7 +15710,8 @@ html.liquid-glass
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.24) !important;
@@ -15853,7 +15867,8 @@ html.liquid-glass
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.3) !important;
@@ -16009,7 +16024,8 @@ html.liquid-glass.light-mode
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.6) !important;
@@ -16169,7 +16185,8 @@ html.liquid-glass.light-mode
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.76) !important;
@@ -16325,7 +16342,8 @@ html.liquid-glass.light-mode
       #windows-calculator-app,
       #flower-explorer-app,
       #activity-monitor-app,
-      #mac-notes-app
+      #mac-notes-app,
+      #mac-watch-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.86) !important;
@@ -16371,7 +16389,15 @@ html.light-mode .windows-mica-frame[data-mac-notes-window="true"],
 .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"],
 .windows-mica-frame[data-mac-notes-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"],
+.windows-mica-frame[data-mac-watch-window="true"],
+html.dark .windows-mica-frame[data-mac-watch-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-mac-watch-window="true"],
+html.light-mode .windows-mica-frame[data-mac-watch-window="true"],
+.windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"],
+.windows-mica-frame[data-mac-watch-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-mac-watch-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16397,6 +16423,7 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
 #system-settings-app .macos-settings-sidebar,
 #activity-monitor-app .activity-monitor-sidebar,
 #mac-notes-app .mac-notes-sidebar,
+#mac-watch-app .mac-watch-sidebar,
 .window-app-sidebar,
 [data-unified-sidebar="true"],
 html:not(.light-mode) #waves-desktop-sidebar,
@@ -16417,6 +16444,7 @@ html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
 #system-settings-app[data-settings-theme="light"] .macos-settings-sidebar,
 #activity-monitor-app[data-activity-theme="light"] .activity-monitor-sidebar,
 #mac-notes-app[data-notes-theme="light"] .mac-notes-sidebar,
+#mac-watch-app[data-watch-theme="light"] .mac-watch-sidebar,
 html.light-mode .window-app-sidebar,
 html.light-mode [data-unified-sidebar="true"],
 html.light-mode #waves-desktop-sidebar,
@@ -16539,7 +16567,9 @@ html:not(.light-mode) .window-app-sidebar ~ div {
 }
 
 html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark),
-#system-settings-app[data-settings-theme="light"] .macos-settings-search {
+#system-settings-app[data-settings-theme="light"] .macos-settings-search,
+#mac-notes-app[data-notes-theme="light"] .menubar-search-capsule,
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule {
   background-color: rgba(255, 255, 255, 0.6) !important;
   color: #111827;
 }
@@ -16547,8 +16577,25 @@ html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark),
 html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark):hover,
 html.light-mode .menubar-search-capsule:not(.menubar-search-capsule-on-dark):focus-within,
 #system-settings-app[data-settings-theme="light"] .macos-settings-search:hover,
-#system-settings-app[data-settings-theme="light"] .macos-settings-search:focus-within {
+#system-settings-app[data-settings-theme="light"] .macos-settings-search:focus-within,
+#mac-notes-app[data-notes-theme="light"] .menubar-search-capsule:hover,
+#mac-notes-app[data-notes-theme="light"] .menubar-search-capsule:focus-within,
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule:hover,
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule:focus-within {
   background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+#mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule,
+#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+#mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule:hover,
+#mac-notes-app[data-notes-theme="dark"] .menubar-search-capsule:focus-within,
+#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule:hover,
+#mac-watch-app[data-watch-theme="dark"] .menubar-search-capsule:focus-within {
+  background-color: rgba(255, 255, 255, 0.2) !important;
 }
 
 .menubar-search-capsule-on-dark,
@@ -16565,9 +16612,28 @@ html.light-mode .menubar-search-capsule-on-dark:focus-within {
 }
 
 .menubar-search-capsule input,
+.menubar-search-capsule input:hover,
 .menubar-search-capsule input:focus,
+.menubar-search-capsule input:focus-visible,
+html.light-mode .menubar-search-capsule input,
+html.light-mode .menubar-search-capsule input:hover,
+html.light-mode .menubar-search-capsule input:focus,
+html.light-mode .menubar-search-capsule input:focus-visible,
 #system-settings-app .macos-settings-search input,
-#system-settings-app .macos-settings-search input:focus {
+#system-settings-app .macos-settings-search input:hover,
+#system-settings-app .macos-settings-search input:focus,
+html.light-mode #system-settings-app .macos-settings-search input,
+html.light-mode #system-settings-app .macos-settings-search input:focus,
+html.light-mode #flower-explorer-app .menubar-search-capsule input,
+html.light-mode #flower-explorer-app .menubar-search-capsule input:focus,
+html.light-mode #mac-notes-app .menubar-search-capsule input,
+html.light-mode #mac-notes-app .menubar-search-capsule input:focus,
+html.light-mode #mac-watch-app .menubar-search-capsule input,
+html.light-mode #mac-watch-app .menubar-search-capsule input:focus,
+html.light-mode #activity-monitor-app .menubar-search-capsule input,
+html.light-mode #activity-monitor-app .menubar-search-capsule input:focus,
+html.light-mode .mac-notes-toolbar-pill input,
+html.light-mode .mac-notes-toolbar-pill input:focus {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -16946,17 +17012,17 @@ html.liquid-glass #activity-monitor-app[data-activity-theme="light"] .activity-l
   backdrop-filter: none;
 }
 
-/* ── Notes (macOS Liquid Glass matching Searcher, System Preferences & Activity Monitor) ── */
+/* ── Notes (macOS Liquid Glass matching reference layout) ── */
 #mac-notes-app .mac-notes-canvas,
 html.liquid-glass #mac-notes-app .mac-notes-canvas {
-  background-color: #1e1f24;
+  background-color: #1c1c1e;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas,
 html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas {
-  background-color: #f6f6f7;
+  background-color: #ffffff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -16974,20 +17040,44 @@ html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas {
 
 #mac-notes-app .mac-notes-toolbar-pill {
   position: relative;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.11);
   color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   backdrop-filter: blur(20px) saturate(165%);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
 }
 
 #mac-notes-app[data-notes-theme="light"] .mac-notes-toolbar-pill {
   position: relative;
-  background-color: rgba(255, 255, 255, 0.68);
+  background-color: rgba(255, 255, 255, 0.82);
   color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
   -webkit-backdrop-filter: blur(20px) saturate(175%);
   backdrop-filter: blur(20px) saturate(175%);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+#mac-notes-app .mac-notes-markup-dock {
+  background-color: rgba(38, 38, 42, 0.88);
+  color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.36),
+    0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+#mac-notes-app[data-notes-theme="light"] .mac-notes-markup-dock {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 #mac-notes-app .mac-notes-toolbar-pill::after,
@@ -17176,6 +17266,136 @@ html:not(.light-mode) #mac-notes-app button[role="switch"].mac-oval-toggle[aria-
   content: none !important;
   display: none !important;
   opacity: 0 !important;
+}
+
+/* Enforce macOS squircle corners on Notes sidebar items over global Liquid Glass pill rules */
+#mac-notes-app button[data-notes-sidebar-item="true"],
+html.liquid-glass #mac-notes-app button[data-notes-sidebar-item="true"] {
+  border-radius: 12px !important;
+}
+
+#mac-notes-app button[data-notes-sidebar-item="true"][data-notes-sidebar-compact="true"],
+html.liquid-glass #mac-notes-app button[data-notes-sidebar-item="true"][data-notes-sidebar-compact="true"] {
+  border-radius: 9px !important;
+}
+
+/* ── TV / Watch (macOS Liquid Glass matching Searcher, Notes & System Preferences) ── */
+#mac-watch-app .mac-watch-canvas,
+html.liquid-glass #mac-watch-app .mac-watch-canvas {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-watch-app[data-watch-theme="light"] .mac-watch-canvas,
+html.liquid-glass #mac-watch-app[data-watch-theme="light"] .mac-watch-canvas {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-watch-app .mac-watch-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+#mac-watch-app[data-watch-theme="light"] .mac-watch-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.78);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+#mac-watch-app .mac-watch-toolbar-pill::after,
+#mac-watch-app [data-watch-shiny-btn="true"]::after,
+#mac-watch-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.68;
+  transition: opacity 0.2s ease;
+}
+
+#mac-watch-app[data-watch-theme="light"] .mac-watch-toolbar-pill::after,
+#mac-watch-app[data-watch-theme="light"] [data-watch-shiny-btn="true"]::after,
+#mac-watch-app[data-watch-theme="light"] .menubar-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#mac-watch-app .mac-watch-toolbar-pill:hover::after,
+#mac-watch-app [data-watch-shiny-btn="true"]:hover::after,
+#mac-watch-app .menubar-search-capsule:hover::after,
+#mac-watch-app .menubar-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#mac-watch-app .mac-watch-titlebar-surface,
+#mac-watch-app[data-watch-theme="light"] .mac-watch-titlebar-surface {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-watch-app [data-watch-sidebar-item="true"]::after,
+#mac-watch-app [data-watch-plain-btn="true"]::after,
+#mac-watch-app .menubar-search-capsule button::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+#mac-watch-app button[data-watch-sidebar-item="true"],
+html.liquid-glass #mac-watch-app button[data-watch-sidebar-item="true"] {
+  border-radius: 9px !important;
+}
+
+#mac-watch-app #btn-livetv-add-custom-channel,
+html.light-mode #mac-watch-app #btn-livetv-add-custom-channel,
+html:not(.light-mode) #mac-watch-app #btn-livetv-add-custom-channel,
+html.dark #mac-watch-app #btn-livetv-add-custom-channel {
+  border-radius: 9999px !important;
+  padding-inline: 14px !important;
 }
 
 

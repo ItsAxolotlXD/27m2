@@ -2274,15 +2274,6 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         onSelect: () => onLaunchRoute("/draws"),
       },
       {
-        id: "page-notes",
-        title: "Notes",
-        subtitle: "Open",
-        startAppId: "app-notes",
-        keywords: "ghi chú soạn thảo notes office",
-        type: "page",
-        onSelect: () => onLaunchRoute("/notes"),
-      },
-      {
         id: "page-camera",
         title: "Camera",
         subtitle: "Open",
@@ -2521,7 +2512,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           checked: isStickyVisible,
           onToggle: () => toggleSticky(),
         },
-        onSelect: () => onLaunchRoute("/notes"),
+        onSelect: () => onLaunchRoute("/notepad"),
       },
       {
         id: "action-create-new-note",
@@ -2533,13 +2524,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           label: "+ Tạo note",
           onAction: () => {
             createNote("Ghi chú mới", "<p></p>");
-            onLaunchRoute("/notes");
+            onLaunchRoute("/notepad");
             setIsSearchOpen(false);
           },
         },
         onSelect: () => {
           createNote("Ghi chú mới", "<p></p>");
-          onLaunchRoute("/notes");
+          onLaunchRoute("/notepad");
         },
       },
       {
@@ -2609,14 +2600,14 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           onAction: () => {
             setActiveNoteId(note.id);
             saveToHistory(note.title, { subtitle: "Note", type: "note" });
-            onLaunchRoute("/notes");
+            onLaunchRoute("/notepad");
             setIsSearchOpen(false);
           },
         },
         onSelect: () => {
           setActiveNoteId(note.id);
           saveToHistory(note.title, { subtitle: "Note", type: "note" });
-          onLaunchRoute("/notes");
+          onLaunchRoute("/notepad");
         },
       });
     });
@@ -3901,7 +3892,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         icon = <StickyNote className={`${iconSizeClass} shrink-0`} />;
         onTrigger = () => {
           if (source === "control-center") setIsQuickSettingsOpen(false);
-          onLaunchRoute("/notes");
+          onLaunchRoute("/notepad");
         };
         break;
       case "camera":
@@ -5263,7 +5254,10 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                               appId: "app-photos",
                                             },
                                             "page-draws": { route: "/draws", appId: "app-draws" },
-                                            "page-notes": { route: "/notes", appId: "app-notes" },
+                                            "page-notes": {
+                                              route: "/notepad",
+                                              appId: "app-notepad",
+                                            },
                                             "page-screenbox": {
                                               route: "/screenbox",
                                               appId: "app-screenbox",
@@ -5318,12 +5312,12 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                               appId: "app-photos",
                                             },
                                             "action-create-new-note": {
-                                              route: "/notes",
-                                              appId: "app-notes",
+                                              route: "/notepad",
+                                              appId: "app-notepad",
                                             },
                                             "action-toggle-sticky-widget": {
-                                              route: "/notes",
-                                              appId: "app-notes",
+                                              route: "/notepad",
+                                              appId: "app-notepad",
                                             },
                                             "tool-sodver": {
                                               route: "/sodver",

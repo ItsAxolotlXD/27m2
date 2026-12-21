@@ -851,36 +851,6 @@ export const DISCOVER_APPS_AZ: readonly DiscoverAppGuideItem[] = [
     shortcuts: [{ keys: ["Ctrl", "S"], action: "Save current Slateboard document" }],
   },
   {
-    id: "app-guide-notes",
-    startAppId: "app-notes",
-    name: "Notes",
-    category: "Productivity",
-    route: "/notes",
-    tagline: "Rich notes, documents, presentations, and tables workspace",
-    overview:
-      "Notes is Sodium's full productivity suite for writing structured documents, managing rich notes, drafting slide decks, and organizing tabular data.",
-    capabilities: [
-      {
-        title: "Multi-Format Office Workspace",
-        description:
-          "Create rich text documents, quick notes, presentation slides, and structured tables inside one unified app.",
-      },
-      {
-        title: "Auto-Saved Local Notebooks",
-        description:
-          "Changes persist safely in browser storage with unsaved-change protection when closing tabs.",
-      },
-    ],
-    howToUse: [
-      "Open Notes from Begin or Desktop to browse recent items or start a new document.",
-      "Use the formatting toolbar for headings, lists, highlights, and structured blocks.",
-      "Export or print documents cleanly when ready to share.",
-    ],
-    tips: [
-      "Use Slateboard for quick unformatted text and Notes when you need rich formatting, slides, or tables.",
-    ],
-  },
-  {
     id: "app-guide-project-odion",
     startAppId: "app-project-odion",
     name: "Preferences",

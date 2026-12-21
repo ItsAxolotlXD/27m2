@@ -340,7 +340,7 @@ export function buildAllExplorerFileAndFolderItems({
       title: `${title}.note`,
       subtitle: "File · Notes",
       fileExt: "NOTE",
-      targetRoute: "/notes",
+      targetRoute: "/notepad",
       dragPayload: {
         kind: "note",
         noteId: note.id,
@@ -349,7 +349,7 @@ export function buildAllExplorerFileAndFolderItems({
       },
       onSelect: () => {
         onSelectNote(note.id);
-        onLaunchRoute("/notes");
+        onLaunchRoute("/notepad");
       },
     });
   }
@@ -695,7 +695,7 @@ export function buildStartSearchSuggestions({
       title: `${title}.note`,
       subtitle: "File · Notes",
       fileExt: "NOTE",
-      targetRoute: "/notes",
+      targetRoute: "/notepad",
       dragPayload: {
         kind: "note",
         noteId: note.id,
@@ -704,7 +704,7 @@ export function buildStartSearchSuggestions({
       },
       onSelect: () => {
         onSelectNote(note.id);
-        onLaunchRoute("/notes");
+        onLaunchRoute("/notepad");
       },
     });
   }

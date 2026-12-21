@@ -165,8 +165,8 @@ function renderForYouMiniIcon(item: StartForYouItem): React.ReactNode {
     case "channel":
       return <Tv className="w-3.5 h-3.5 shrink-0 opacity-80" />;
     case "note":
-      return START_APP_ICONS["app-notes"] ? (
-        START_APP_ICONS["app-notes"]("w-3.5 h-3.5 shrink-0")
+      return START_APP_ICONS["app-notepad"] ? (
+        START_APP_ICONS["app-notepad"]("w-3.5 h-3.5 shrink-0")
       ) : (
         <StickyNote className="w-3.5 h-3.5 shrink-0 text-amber-500" />
       );

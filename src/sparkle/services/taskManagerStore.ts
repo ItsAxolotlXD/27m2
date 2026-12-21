@@ -975,7 +975,7 @@ class TaskManagerStore {
       activity: "/activity-monitor",
       sodver: "/sodver",
       winver: "/sodver",
-      notes: "/notes",
+      notes: "/notepad",
       photos: "/photos",
       weather: "/weather",
       clock: "/clock",

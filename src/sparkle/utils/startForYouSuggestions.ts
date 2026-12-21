@@ -299,7 +299,7 @@ export function buildStartForYouSuggestions({
         },
         onSelect: () => {
           onSelectNote(note.id);
-          onLaunchRoute("/notes");
+          onLaunchRoute("/notepad");
           onClose();
         },
       };

@@ -622,7 +622,13 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
   const activeSection = history[historyIndex] ?? "appearance";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
   const [odionState, setOdionState] = useState<OdionSettingsState>(() => loadOdionSettings());
   const [lockBgId, setLockBgId] = useState<string | null>(() => readLockBackgroundId());
   const [customWallpaper, setCustomWallpaper] = useState<CustomWallpaperRecord | null>(() =>
@@ -2822,8 +2828,15 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     <div
       id="system-settings-app"
       data-settings-theme={isLightMode ? "light" : "dark"}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+          e.preventDefault();
+          setSidebarOpen((prev) => !prev);
+        }
+      }}
       style={isInsideWindowFrame ? undefined : getWindowFrameSurfaceStyle(settings.theme)}
-      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none text-[#1d1d1f] dark:text-white"
+      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-white"
     >
       {/* Translucent macOS Left Sidebar (matching Flower: 60% opacity, 10px blur) */}
       <AnimatePresence initial={false}>
@@ -2836,15 +2849,27 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="macos-settings-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
           >
-            {isInsideWindowFrame && (
-              <div
-                data-window-drag-region="true"
-                className="h-[46px] shrink-0 w-full cursor-default"
-              />
-            )}
+            {/* Sidebar top header aligned with toolbar */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar (Ctrl+\\)"
+                className="macos-settings-nav-pill relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            </div>
 
             {/* Menubar-style Search capsule */}
-            <div className={`px-3 ${isInsideWindowFrame ? "pb-2.5" : "py-3"} shrink-0`}>
+            <div className="px-3 pb-2.5 shrink-0">
               <div className="macos-settings-search menubar-search-capsule h-[30px] pl-3 pr-2.5 rounded-full flex items-center gap-2">
                 <SearchSparkle
                   className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
@@ -2946,9 +2971,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           {!sidebarOpen && (
             <button
               type="button"
+              data-window-no-drag="true"
               aria-label="Show sidebar"
+              title="Show sidebar (Ctrl+\\)"
               onClick={() => setSidebarOpen(true)}
-              className="macos-settings-nav-pill w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+              className="macos-settings-nav-pill relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shrink-0"
             >
               <PanelLeft className="w-4 h-4" />
             </button>

@@ -55,13 +55,6 @@ export const START_APPS: readonly StartAppDef[] = [
     legacyHidden: true,
   },
   {
-    id: "app-notes",
-    label: "Notes",
-    route: "/notes",
-    keywords: "notes notepad write ghi chu",
-    category: "Utilities & Tools",
-  },
-  {
     id: "app-draws",
     label: "Ink Canvas",
     route: "/draws",

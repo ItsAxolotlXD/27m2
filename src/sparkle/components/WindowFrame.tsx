@@ -74,6 +74,19 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   if (base.startsWith("/sodver/")) return true;
   if (base === "/photos" || base.startsWith("/photos/")) return true;
   if (base === "/add-widgets" || base.startsWith("/add-widgets/")) return true;
+  if (
+    base === "/live-tv" ||
+    base.startsWith("/live-tv/") ||
+    base === "/watch" ||
+    base.startsWith("/watch/") ||
+    base === "/watch-preview" ||
+    base.startsWith("/watch-preview/") ||
+    base === "/channels" ||
+    base.startsWith("/channels/") ||
+    base === "/favorites" ||
+    base.startsWith("/favorites/")
+  )
+    return true;
   if (base === "/auth" || base === "/reset-password" || base === "/search") return true;
   return false;
 }
@@ -351,6 +364,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   const [isSplashMounted, setIsSplashMounted] = useState(true);
   const [isOpeningMotion, setIsOpeningMotion] = useState(animateWindows);
   const [isWinSidebarCollapsed, setIsWinSidebarCollapsed] = useState<boolean>(() => {
+    if (isMobileMode) return true;
     try {
       return localStorage.getItem("waves_sidebar_collapsed") === "true";
     } catch {
@@ -359,15 +373,23 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   });
   const [isWinSidebarDrawerOpen, setIsWinSidebarDrawerOpen] = useState(false);
 
+  useEffect(() => {
+    if (isMobileMode) {
+      setIsWinSidebarCollapsed(true);
+    }
+  }, [isMobileMode]);
+
   const toggleWinSidebarCollapse = useCallback(() => {
     setIsWinSidebarCollapsed((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem("waves_sidebar_collapsed", String(next));
-      } catch {}
+      if (!isMobileMode) {
+        try {
+          localStorage.setItem("waves_sidebar_collapsed", String(next));
+        } catch {}
+      }
       return next;
     });
-  }, []);
+  }, [isMobileMode]);
 
   useEffect(() => {
     setIsWinSidebarDrawerOpen(false);
@@ -1054,13 +1076,35 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route === "/notepad" ||
     tab.route.startsWith("/notepad/") ||
     tab.route === "/slateboard" ||
-    tab.route.startsWith("/slateboard/");
+    tab.route.startsWith("/slateboard/") ||
+    tab.route === "/notes" ||
+    tab.route.startsWith("/notes/") ||
+    tab.route === "/write" ||
+    tab.route === "/present" ||
+    tab.route === "/table";
+  const isMacWatchRoute =
+    tab.route === "/live-tv" ||
+    tab.route.startsWith("/live-tv/") ||
+    tab.route.startsWith("/live-tv?") ||
+    tab.route === "/watch" ||
+    tab.route.startsWith("/watch/") ||
+    tab.route.startsWith("/watch?") ||
+    tab.route === "/watch-preview" ||
+    tab.route.startsWith("/watch-preview/") ||
+    tab.route.startsWith("/watch-preview?") ||
+    tab.route === "/channels" ||
+    tab.route.startsWith("/channels/") ||
+    tab.route.startsWith("/channels?") ||
+    tab.route === "/favorites" ||
+    tab.route.startsWith("/favorites/") ||
+    tab.route.startsWith("/favorites?");
   const isMacTitlebarlessRoute =
     isFlowerRoute ||
     isSystemSettingsRoute ||
     isWeatherRoute ||
     isActivityMonitorRoute ||
-    isMacNotesRoute;
+    isMacNotesRoute ||
+    isMacWatchRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1071,6 +1115,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route === "/html-writer" ||
     tab.route.startsWith("/html-writer/") ||
     isMacNotesRoute ||
+    isMacWatchRoute ||
     tab.route === "/file-explorer" ||
     tab.route.startsWith("/file-explorer/") ||
     tab.route === "/flower" ||
@@ -1296,6 +1341,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-weather-window={isWeatherRoute ? "true" : undefined}
         data-activity-monitor-window={isActivityMonitorRoute ? "true" : undefined}
         data-mac-notes-window={isMacNotesRoute ? "true" : undefined}
+        data-mac-watch-window={isMacWatchRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1606,7 +1652,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 tab.route.startsWith("/task-manager/") ||
                 isAddWidgetsRoute ||
                 isFlowerRoute ||
-                isMacNotesRoute
+                isMacNotesRoute ||
+                isMacWatchRoute
                   ? "overflow-hidden flex flex-col"
                   : "overflow-y-auto overflow-x-hidden"
               } relative ${
@@ -1633,7 +1680,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isAddWidgetsRoute ||
-                  isMacNotesRoute
+                  isMacNotesRoute ||
+                  isMacWatchRoute
                     ? "h-full overflow-hidden"
                     : "min-h-full"
                 } ${
@@ -1662,6 +1710,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route === "/html-writer" ||
                   tab.route.startsWith("/html-writer/") ||
                   isMacNotesRoute ||
+                  isMacWatchRoute ||
                   tab.route === "/file-explorer" ||
                   tab.route.startsWith("/file-explorer/") ||
                   tab.route === "/flower" ||

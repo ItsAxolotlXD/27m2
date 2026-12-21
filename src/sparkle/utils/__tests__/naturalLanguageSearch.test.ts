@@ -42,7 +42,7 @@ describe("matchNaturalLanguageIntents", () => {
     expect(matchNaturalLanguageIntents("set an alarm")[0]?.route).toBe("/clock");
     expect(matchNaturalLanguageIntents("what's the weather like")[0]?.route).toBe("/weather");
     expect(matchNaturalLanguageIntents("i want to watch tv")[0]?.route).toBe("/live-tv");
-    expect(matchNaturalLanguageIntents("write a note")[0]?.route).toBe("/notes");
+    expect(matchNaturalLanguageIntents("write a note")[0]?.route).toBe("/notepad");
     expect(matchNaturalLanguageIntents("play games")[0]?.route).toBe("/craftmine");
     expect(matchNaturalLanguageIntents("organize files")[0]?.route).toBe("/file-explorer");
     expect(matchNaturalLanguageIntents("give feedback")[0]?.route).toBe("/feedback");

@@ -1086,27 +1086,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </button>
 
-        {/* Notes */}
-        <button
-          type="button"
-          id="tool-notes"
-          draggable
-          onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "notes" })}
-          onClick={() => {
-            setIsToolsFlyoutOpen(false);
-            handleNavClick("/notes");
-          }}
-          className="w-full h-[36px] px-3 rounded-[4px] flex items-center justify-between text-[13px] text-[#111827] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 active:bg-black/10 dark:active:bg-white/15 transition-colors cursor-pointer text-left"
-        >
-          <div className="flex items-center gap-2.5">
-            <FluentNotesIcon className="w-4 h-4 text-[#111827] dark:text-white shrink-0" />
-            <span>Notes</span>
-          </div>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 font-medium">
-            Ghi chú
-          </span>
-        </button>
-
         {/* VLC */}
         <button
           type="button"
@@ -1683,43 +1662,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <FluentInkCanvasIcon className="w-5 h-5 shrink-0 text-black dark:text-white" />
                 )}
                 <span className="truncate text-[13.5px]">Ink Canvas</span>
-              </div>
-            </button>
-          </div>
-
-          {/* 7. Notes */}
-          <div className="w-full">
-            <button
-              type="button"
-              id={isMobile ? "mobile-nav-notes" : "sidebar-nav-notes"}
-              draggable
-              onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "notes" })}
-              data-nav-active={
-                currentRoute === "/notes" ||
-                currentRoute === "/write" ||
-                currentRoute === "/present" ||
-                currentRoute === "/table"
-                  ? "true"
-                  : undefined
-              }
-              onClick={() => handleNavClick("/notes")}
-              aria-label="Notes"
-              className={`sidebar-nav-item w-full h-[34px] flex items-center justify-between px-3 cursor-pointer relative text-left rounded-[6px] transition-colors ${
-                currentRoute === "/notes" ||
-                currentRoute === "/write" ||
-                currentRoute === "/present" ||
-                currentRoute === "/table"
-                  ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-xs"
-                  : "text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-              }`}
-            >
-              <div className="flex items-center gap-3.5 truncate">
-                {useFluent3DForContent ? (
-                  <Fluent3DNotesIcon className="w-5 h-5 shrink-0" />
-                ) : (
-                  <FluentNotesIcon className="w-5 h-5 shrink-0 text-black dark:text-white" />
-                )}
-                <span className="truncate text-[13.5px]">Notes</span>
               </div>
             </button>
           </div>
@@ -2389,40 +2331,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <FluentInkCanvasIcon className="fluent-3d-icon w-5 h-5 shrink-0" />
                   ) : (
                     <FluentInkCanvasIcon className="w-5 h-5 text-black dark:text-white" />
-                  )}
-                </button>
-
-                {/* 6. Notes Icon */}
-                <button
-                  type="button"
-                  id="sidebar-collapsed-notes"
-                  draggable
-                  onDragStart={(e) => setSodiumDragData(e, { kind: "app", appId: "notes" })}
-                  data-nav-active={
-                    currentRoute === "/notes" ||
-                    currentRoute === "/write" ||
-                    currentRoute === "/present" ||
-                    currentRoute === "/table"
-                      ? "true"
-                      : undefined
-                  }
-                  onClick={() => handleNavClick("/notes")}
-                  onMouseEnter={(e) => showTooltip("Notes", e)}
-                  onMouseLeave={hideTooltip}
-                  aria-label="Notes"
-                  className={`sidebar-nav-item w-10 h-[34px] rounded-[6px] shrink-0 flex items-center justify-center relative transition-colors cursor-pointer ${
-                    currentRoute === "/notes" ||
-                    currentRoute === "/write" ||
-                    currentRoute === "/present" ||
-                    currentRoute === "/table"
-                      ? "bg-black/5 dark:bg-white/[0.08] text-black dark:text-white shadow-xs"
-                      : "text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/[0.05] hover:text-black dark:hover:text-white"
-                  }`}
-                >
-                  {useFluent3DForContent ? (
-                    <Fluent3DNotesIcon className="w-5 h-5 shrink-0" />
-                  ) : (
-                    <FluentNotesIcon className="w-5 h-5 text-black dark:text-white" />
                   )}
                 </button>
 

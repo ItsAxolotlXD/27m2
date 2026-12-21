@@ -15,8 +15,8 @@ describe("window instances", () => {
     expect(getAppLaunchRoute("/live-tv?channel=vtv1-hd")).toBe("/live-tv");
   });
 
-  it("starts a new Notes window on the notes list", () => {
-    expect(getAppLaunchRoute("/notes/abc")).toBe("/notes");
+  it("starts a new Notes window on the unified Notes route", () => {
+    expect(getAppLaunchRoute("/notes/abc")).toBe("/notepad");
   });
 
   it("keeps Preferences to a single window", () => {

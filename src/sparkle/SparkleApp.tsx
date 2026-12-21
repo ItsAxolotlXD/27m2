@@ -29,7 +29,13 @@ import { AppScrollbar } from "./components/AppScrollbar";
 import { GlobalToast } from "./components/GlobalToast";
 import { EvaluationWatermark } from "./components/EvaluationWatermark";
 import { showAppToast } from "./utils/toast";
-import type { UnsavedNoteHandler } from "./screens/NotesApp";
+
+interface UnsavedNoteHandler {
+  isDirty: boolean;
+  noteTitle: string;
+  save: () => void;
+  discard: () => void;
+}
 
 import { ScreenErrorBoundary, lazyWithRetry } from "./utils/lazyWithRetry";
 
@@ -46,9 +52,6 @@ const Favorites = lazyWithRetry(() =>
 );
 const ImmersiveSearch = lazyWithRetry(() =>
   import("./screens/ImmersiveSearch").then((m) => ({ default: m.ImmersiveSearch })),
-);
-const NotesApp = lazyWithRetry(() =>
-  import("./screens/NotesApp").then((m) => ({ default: m.NotesApp })),
 );
 const Craftmine = lazyWithRetry(() =>
   import("./screens/Craftmine").then((m) => ({ default: m.Craftmine })),
@@ -1066,7 +1069,7 @@ export default function App() {
   const [isUpdating, setIsUpdating] = useState(false);
   const handleOpenOfficeTool = (tool: string) => {
     if (tool === "notes" || tool === "write" || tool === "present" || tool === "table") {
-      navigate("/notes");
+      navigate("/notepad");
     } else {
       navigate(`/${tool}`);
     }
@@ -2498,13 +2501,7 @@ export default function App() {
 
     if (activeRoute.startsWith("/draws/")) return <Draws navigate={activeNav} />;
     if (activeRoute.startsWith("/notes/")) {
-      return (
-        <NotesApp
-          navigate={activeNav}
-          onEnterEditor={() => setIsSidebarCollapsed(true)}
-          onRegisterUnsavedNote={setUnsavedNoteState}
-        />
-      );
+      return <MacNotes navigate={activeNav} routeState={activeState} />;
     }
     if (
       activeRoute === "/system-settings" ||
@@ -2621,13 +2618,7 @@ export default function App() {
       case "/write":
       case "/present":
       case "/table":
-        return (
-          <NotesApp
-            navigate={activeNav}
-            onEnterEditor={() => setIsSidebarCollapsed(true)}
-            onRegisterUnsavedNote={setUnsavedNoteState}
-          />
-        );
+        return <MacNotes navigate={activeNav} routeState={activeState} />;
 
       case "/photos":
         return (
@@ -3487,12 +3478,6 @@ export default function App() {
                             onSelect: () => openNewAppWindow("/flower"),
                           },
                           {
-                            id: "desk-new-note",
-                            label: "Text Document (Notes)",
-                            icon: <FileText className="w-4 h-4" />,
-                            onSelect: () => openNewAppWindow("/notes"),
-                          },
-                          {
                             id: "desk-new-canvas",
                             label: "Ink Canvas",
                             icon: <Brush className="w-4 h-4" />,
@@ -3500,7 +3485,7 @@ export default function App() {
                           },
                           {
                             id: "desk-new-notepad",
-                            label: "Text Document (Slateboard)",
+                            label: "New Note",
                             icon: <FileText className="w-4 h-4" />,
                             onSelect: () => openNewAppWindow("/notepad"),
                           },
@@ -3660,7 +3645,9 @@ export default function App() {
           />
 
           {/* Floating Movable Sticky Note Widget */}
-          {!isGalleryViewerOpen && <StickyNoteWidget onNavigateNotes={() => navigate("/notes")} />}
+          {!isGalleryViewerOpen && (
+            <StickyNoteWidget onNavigateNotes={() => navigate("/notepad")} />
+          )}
 
           {/* Windows 11 Fluent In-App Custom Scroller Bar (only needed outside Windows Mode) */}
           {!isWindowsMode && (

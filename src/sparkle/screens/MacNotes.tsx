@@ -5,25 +5,29 @@ import {
   Check,
   CheckSquare,
   ChevronLeft,
-  ChevronRight,
   Code,
   Columns2,
   Copy,
   Download,
+  Eraser,
   Eye,
-  FilePlus,
   FileText,
+  Folder,
   FolderOpen,
   Heading1,
   Heading2,
+  Highlighter,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
   Minus,
   MoreHorizontal,
+  MousePointer2,
   PanelLeft,
+  Paperclip,
   PenLine,
+  PenTool,
   Plus,
   Quote,
   Redo2,
@@ -32,9 +36,13 @@ import {
   Save,
   SearchSparkle,
   Settings,
+  Share2,
+  Square,
+  SquarePen,
   Strikethrough,
   Table2,
   Trash2,
+  Type,
   Undo2,
   WrapText,
   X,
@@ -55,10 +63,18 @@ type LineEnding = "CRLF" | "LF";
 type DocFormat = "plain" | "markdown";
 type ViewDisplayMode = "formatted" | "source" | "split" | "preview";
 type NotepadFontFamily = "Consolas" | "Cascadia Mono" | "JetBrains Mono" | "Segoe UI";
+type MarkupTool = "select" | "pen" | "highlighter" | "eraser" | "rect";
 
 interface HistorySnapshot {
   content: string;
   htmlContent: string;
+}
+
+interface NoteAttachment {
+  id: string;
+  name: string;
+  dataUrl: string;
+  mimeType: string;
 }
 
 interface NotepadTab {
@@ -72,6 +88,10 @@ interface NotepadTab {
   format: DocFormat;
   encoding: string;
   zoom: number;
+  updatedAt: number;
+  folderName?: string | undefined;
+  sketchDataUrl?: string | undefined;
+  attachments?: NoteAttachment[] | undefined;
   explorerEntryId?: string | undefined;
   explorerParentId?: string | undefined;
   undoStack: HistorySnapshot[];
@@ -117,8 +137,8 @@ const EXPLORER_FS_STORAGE_KEY = "sparkle_file_explorer_v1";
 const EXPLORER_OPEN_PAYLOAD_KEY = "sparkle_notepad_open_entry_v1";
 
 const DEFAULT_PREFS: NotepadPrefs = {
-  showFormattingBar: true,
-  showStatusBar: true,
+  showFormattingBar: false,
+  showStatusBar: false,
   wordWrap: true,
   defaultFormat: "markdown",
   fontFamily: "Segoe UI",
@@ -131,6 +151,17 @@ const FONT_FAMILIES: NotepadFontFamily[] = [
   "Consolas",
   "Cascadia Mono",
   "JetBrains Mono",
+];
+
+const MARKUP_COLORS = [
+  "#111827",
+  "#2563eb",
+  "#facc15",
+  "#ef4444",
+  "#10b981",
+  "#8b5cf6",
+  "#f97316",
+  "#ffffff",
 ];
 
 function getFontStack(family: NotepadFontFamily): string {
@@ -175,6 +206,8 @@ function createInitialTab(defaultFormat: DocFormat = "markdown"): NotepadTab {
     format: defaultFormat,
     encoding: "UTF-8",
     zoom: 100,
+    updatedAt: Date.now(),
+    folderName: "Notes",
     undoStack: [],
     redoStack: [],
   };
@@ -192,6 +225,8 @@ function createBlankTab(index: number, defaultFormat: DocFormat): NotepadTab {
     format: defaultFormat,
     encoding: "UTF-8",
     zoom: 100,
+    updatedAt: Date.now(),
+    folderName: "Notes",
     undoStack: [],
     redoStack: [],
   };
@@ -229,16 +264,23 @@ function loadInitialTabs(): NotepadTab[] {
   try {
     const raw = localStorage.getItem(TABS_STORAGE_KEY);
     if (!raw) return [createInitialTab("markdown")];
-    const parsed = JSON.parse(raw) as NotepadTab[];
+    const parsed = JSON.parse(raw) as Partial<NotepadTab>[];
     if (!Array.isArray(parsed) || parsed.length === 0) return [createInitialTab("markdown")];
-    return parsed.map((t) => {
+    return parsed.map((t, idx) => {
       const content = typeof t.content === "string" ? t.content : "";
+      const fallbackNow = Date.now() - idx * 60_000;
       return {
         ...createBlankTab(1, "markdown"),
         ...t,
+        id: typeof t.id === "string" && t.id ? t.id : `notepad-tab-${fallbackNow}-${idx}`,
+        title: typeof t.title === "string" ? t.title : "Untitled",
         content,
         htmlContent: typeof t.htmlContent === "string" ? t.htmlContent : escapeHtmlBasic(content),
         savedContent: typeof t.savedContent === "string" ? t.savedContent : content,
+        updatedAt: typeof t.updatedAt === "number" && t.updatedAt > 0 ? t.updatedAt : fallbackNow,
+        folderName: typeof t.folderName === "string" && t.folderName ? t.folderName : "Notes",
+        sketchDataUrl: typeof t.sketchDataUrl === "string" ? t.sketchDataUrl : undefined,
+        attachments: Array.isArray(t.attachments) ? t.attachments : undefined,
         undoStack: normalizeSnapshotArray(t.undoStack),
         redoStack: normalizeSnapshotArray(t.redoStack),
       };
@@ -255,11 +297,11 @@ function deriveTabTitle(content: string, fallbackTitle: string, isCustomFilename
     .map((line) => line.replace(/^#+\s*/, "").trim())
     .find((line) => line.length > 0);
   if (!firstNonEmpty) return fallbackTitle.startsWith("Untitled") ? fallbackTitle : "Untitled";
-  return firstNonEmpty.length > 36 ? `${firstNonEmpty.slice(0, 36)}…` : firstNonEmpty;
+  return firstNonEmpty.length > 42 ? `${firstNonEmpty.slice(0, 42)}…` : firstNonEmpty;
 }
 
-function getPreviewSnippet(content: string): string {
-  const lines = content
+function getPreviewSnippet(tab: NotepadTab): string {
+  const lines = tab.content
     .split(/\r?\n/)
     .map((line) =>
       line
@@ -274,9 +316,46 @@ function getPreviewSnippet(content: string): string {
         .trim(),
     )
     .filter((line) => line.length > 0);
-  if (lines.length === 0) return "No additional text";
+  if (lines.length === 0) {
+    if (tab.sketchDataUrl) return "Handwritten note";
+    if (tab.attachments && tab.attachments.length > 0) {
+      return `${tab.attachments.length} ${tab.attachments.length === 1 ? "photo" : "photos"}`;
+    }
+    return "No additional text";
+  }
   const candidate = lines.length > 1 ? lines[1] : lines[0];
-  return candidate.length > 64 ? `${candidate.slice(0, 64)}…` : candidate;
+  if (!candidate) return "No additional text";
+  return candidate.length > 52 ? `${candidate.slice(0, 52)}…` : candidate;
+}
+
+function formatShortDate(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`;
+}
+
+function formatNoteFullTimestamp(ts: number): string {
+  const d = new Date(ts);
+  const datePart = d.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timePart = d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${datePart} at ${timePart}`;
+}
+
+function getDateGroupLabel(ts: number): string {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diffDays = (todayStart - ts) / 86_400_000;
+  if (ts >= todayStart) return "Today";
+  if (diffDays < 7) return "Previous 7 Days";
+  if (diffDays < 30) return "Previous 30 Days";
+  return "Earlier";
 }
 
 function computeLineAndColumn(content: string, caretOffset: number): { line: number; col: number } {
@@ -412,11 +491,11 @@ const MarkdownPreviewPane: React.FC<{
         const level = headingMatch[1]?.length ?? 1;
         const text = headingMatch[2] ?? "";
         const headingClasses: Record<number, string> = {
-          1: "text-[1.8em] font-semibold tracking-tight mt-4 mb-2.5 pb-1.5 border-b border-black/[0.08] dark:border-white/[0.09]",
-          2: "text-[1.45em] font-semibold tracking-tight mt-4 mb-2",
-          3: "text-[1.22em] font-semibold mt-3.5 mb-1.5",
-          4: "text-[1.08em] font-semibold mt-3 mb-1",
-          5: "text-[0.98em] font-semibold mt-2.5 mb-0.5",
+          1: "text-[1.7em] font-semibold tracking-tight mt-3 mb-2 pb-1 border-b border-black/[0.08] dark:border-white/[0.09]",
+          2: "text-[1.4em] font-semibold tracking-tight mt-3.5 mb-1.5",
+          3: "text-[1.2em] font-semibold mt-3 mb-1.5",
+          4: "text-[1.08em] font-semibold mt-2.5 mb-1",
+          5: "text-[0.98em] font-semibold mt-2 mb-0.5",
           6: "text-[0.9em] font-semibold opacity-75 mt-2 mb-0.5",
         };
         elements.push(
@@ -437,7 +516,7 @@ const MarkdownPreviewPane: React.FC<{
         elements.push(
           <blockquote
             key={`bq-${i}`}
-            className="my-2.5 pl-3.5 py-0.5 border-l-[3px] border-[#007aff] dark:border-[#0a84ff] opacity-85 space-y-1"
+            className="my-2.5 pl-3.5 py-0.5 border-l-[3px] border-[#f59e0b] opacity-85 space-y-1"
           >
             {quoteLines.map((ql, idx) => (
               <p key={idx}>{renderInlineMarkdown(ql)}</p>
@@ -534,10 +613,10 @@ const MarkdownPreviewPane: React.FC<{
                   data-notes-plain-btn="true"
                   onClick={() => onToggleTaskLine?.(task.lineIndex)}
                   aria-label={task.checked ? "Uncheck task" : "Check task"}
-                  className={`mt-[3px] w-[16px] h-[16px] rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                  className={`mt-[3px] w-[16px] h-[16px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     task.checked
-                      ? "bg-[#007aff] text-white border border-[#007aff]"
-                      : "bg-transparent border border-black/25 dark:border-white/30 hover:border-[#007aff]"
+                      ? "bg-[#f59e0b] text-white border border-[#f59e0b]"
+                      : "bg-transparent border border-black/25 dark:border-white/30 hover:border-[#f59e0b]"
                   }`}
                 >
                   {task.checked && <Check className="w-3 h-3" />}
@@ -585,7 +664,7 @@ const MarkdownPreviewPane: React.FC<{
       }
 
       if (line.trim() === "") {
-        elements.push(<div key={`sp-${i}`} className="h-3" />);
+        elements.push(<div key={`sp-${i}`} className="h-2.5" />);
         i += 1;
         continue;
       }
@@ -603,10 +682,10 @@ const MarkdownPreviewPane: React.FC<{
 
   if (!content.trim()) {
     return (
-      <div className="h-full flex flex-col items-center justify-center opacity-45 py-16 text-center select-none">
-        <FileText className="w-10 h-10 mb-3 opacity-60" />
-        <p className="text-[14px] font-medium">Empty note</p>
-        <p className="text-[12px] mt-1">Switch to Write or Split view to start typing.</p>
+      <div className="flex flex-col items-center justify-center opacity-40 py-14 text-center select-none">
+        <FileText className="w-9 h-9 mb-2.5 opacity-60" />
+        <p className="text-[13.5px] font-medium">Empty note</p>
+        <p className="text-[12px] mt-0.5">Click Write or Split to start typing.</p>
       </div>
     );
   }
@@ -614,9 +693,263 @@ const MarkdownPreviewPane: React.FC<{
   return (
     <div
       style={{ fontSize: `${fontSize}px`, fontFamily: getFontStack(fontFamily) }}
-      className="max-w-[780px] mx-auto w-full py-2 text-[#1d1d1f] dark:text-[#f5f5f7] select-text"
+      className="w-full py-1 text-[#1d1d1f] dark:text-[#f5f5f7] select-text"
     >
       {blocks}
+    </div>
+  );
+};
+
+interface SketchPadProps {
+  dataUrl?: string | undefined;
+  tool: MarkupTool;
+  color: string;
+  interactive: boolean;
+  isLightMode: boolean;
+  onSaveSketch: (dataUrl: string | undefined) => void;
+  undoSignal: number;
+  clearSignal: number;
+}
+
+const SketchPad: React.FC<SketchPadProps> = ({
+  dataUrl,
+  tool,
+  color,
+  interactive,
+  isLightMode,
+  onSaveSketch,
+  undoSignal,
+  clearSignal,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const rectStartRef = useRef<{ x: number; y: number } | null>(null);
+  const baseImageRef = useRef<ImageData | null>(null);
+  const historyRef = useRef<string[]>([]);
+  const lastUndoRef = useRef(undoSignal);
+  const lastClearRef = useRef(clearSignal);
+  const loadedUrlRef = useRef<string | undefined>(undefined);
+
+  // Resize canvas to match container with crisp DPR
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const width = 760;
+    const height = 340;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.scale(dpr, dpr);
+    }
+  }, []);
+
+  // Load saved dataUrl when switching notes
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (loadedUrlRef.current === dataUrl) return;
+    loadedUrlRef.current = dataUrl;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    historyRef.current = [];
+
+    if (!dataUrl) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = canvasRef.current;
+      if (!c) return;
+      const cctx = c.getContext("2d");
+      if (!cctx) return;
+      cctx.save();
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cctx.clearRect(0, 0, 760, 340);
+      cctx.drawImage(img, 0, 0, 760, 340);
+      cctx.restore();
+    };
+    img.src = dataUrl;
+  }, [dataUrl]);
+
+  // Handle undo trigger from floating dock
+  useEffect(() => {
+    if (undoSignal === lastUndoRef.current) return;
+    lastUndoRef.current = undoSignal;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const prev = historyRef.current.pop();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    if (!prev) {
+      loadedUrlRef.current = undefined;
+      onSaveSketch(undefined);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(img, 0, 0, 760, 340);
+      ctx.restore();
+      loadedUrlRef.current = prev;
+      onSaveSketch(prev);
+    };
+    img.src = prev;
+  }, [undoSignal, onSaveSketch]);
+
+  // Handle clear trigger from floating dock
+  useEffect(() => {
+    if (clearSignal === lastClearRef.current) return;
+    lastClearRef.current = clearSignal;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    historyRef.current.push(canvas.toDataURL("image/png"));
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    loadedUrlRef.current = undefined;
+    onSaveSketch(undefined);
+  }, [clearSignal, onSaveSketch]);
+
+  const getPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * 760,
+      y: ((e.clientY - rect.top) / rect.height) * 340,
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!interactive || tool === "select") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    historyRef.current = [...historyRef.current.slice(-19), canvas.toDataURL("image/png")];
+    const pt = getPoint(e);
+    drawingRef.current = true;
+    lastPointRef.current = pt;
+
+    if (tool === "rect") {
+      rectStartRef.current = pt;
+      baseImageRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    ctx.beginPath();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (tool === "eraser") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0,1)";
+      ctx.lineWidth = 18;
+    } else if (tool === "highlighter") {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.34;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 16;
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+    }
+    ctx.moveTo(pt.x, pt.y);
+    ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+    ctx.stroke();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current || !interactive) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const pt = getPoint(e);
+
+    if (tool === "rect" && rectStartRef.current && baseImageRef.current) {
+      ctx.putImageData(baseImageRef.current, 0, 0);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2;
+      const sx = rectStartRef.current.x;
+      const sy = rectStartRef.current.y;
+      ctx.strokeRect(sx, sy, pt.x - sx, pt.y - sy);
+      return;
+    }
+
+    const last = lastPointRef.current;
+    if (!last) return;
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+    lastPointRef.current = pt;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    lastPointRef.current = null;
+    rectStartRef.current = null;
+    baseImageRef.current = null;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore release errors
+    }
+    const nextUrl = canvas.toDataURL("image/png");
+    loadedUrlRef.current = nextUrl;
+    onSaveSketch(nextUrl);
+  };
+
+  return (
+    <div
+      className={`my-3 rounded-[14px] overflow-hidden border transition-colors ${
+        interactive
+          ? isLightMode
+            ? "border-[#007aff]/40 bg-white shadow-sm"
+            : "border-[#0a84ff]/45 bg-[#242428]"
+          : isLightMode
+            ? "border-black/[0.07] bg-white"
+            : "border-white/[0.08] bg-[#242428]"
+      }`}
+    >
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className={`block w-full h-[260px] md:h-[320px] touch-none ${
+          interactive && tool !== "select" ? "cursor-crosshair" : "cursor-default"
+        }`}
+      />
     </div>
   );
 };
@@ -656,18 +989,22 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     }
   });
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
   const [isSettingsView, setIsSettingsView] = useState(false);
   const [viewMode, setViewMode] = useState<ViewDisplayMode>("formatted");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [replaceQuery, setReplaceQuery] = useState("");
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
-  const [titleDraft, setTitleDraft] = useState("");
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [customTitledIds, setCustomTitledIds] = useState<Record<string, boolean>>({});
   const [caretOffset, setCaretOffset] = useState(0);
   const [contextMenu, setContextMenu] = useState<{
@@ -676,12 +1013,22 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     tab: NotepadTab;
   } | null>(null);
 
+  // Floating Markup / Handwriting Dock state
+  const [markupOpen, setMarkupOpen] = useState(false);
+  const [markupTool, setMarkupTool] = useState<MarkupTool>("pen");
+  const [markupColor, setMarkupColor] = useState("#2563eb");
+  const [colorPaletteOpen, setColorPaletteOpen] = useState(false);
+  const [sketchUndoSignal, setSketchUndoSignal] = useState(0);
+  const [sketchClearSignal, setSketchClearSignal] = useState(0);
+
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const attachInputRef = useRef<HTMLInputElement | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
-  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const viewMenuRef = useRef<HTMLDivElement | null>(null);
+  const paletteRef = useRef<HTMLDivElement | null>(null);
 
   const { scrollRef: sidebarScrollRef, innerRef: sidebarBounceRef } = useRubberBandBounce<
     HTMLDivElement,
@@ -729,15 +1076,6 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     }
   }, [activeTab?.id]);
 
-  // Focus morphing search input when expanded
-  useEffect(() => {
-    if (searchOpen) {
-      const id = window.setTimeout(() => searchInputRef.current?.focus(), 60);
-      return () => window.clearTimeout(id);
-    }
-    return undefined;
-  }, [searchOpen]);
-
   useEffect(() => {
     if (findOpen) {
       const id = window.setTimeout(() => findInputRef.current?.focus(), 40);
@@ -746,24 +1084,23 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     return undefined;
   }, [findOpen]);
 
+  // Close popovers on outside click
   useEffect(() => {
-    if (editingTitleId) {
-      titleInputRef.current?.focus();
-      titleInputRef.current?.select();
-    }
-  }, [editingTitleId]);
-
-  // Close More popover on outside click
-  useEffect(() => {
-    if (!moreMenuOpen) return undefined;
+    if (!moreMenuOpen && !viewMenuOpen && !colorPaletteOpen) return undefined;
     const onPointerDown = (e: PointerEvent) => {
-      if (!moreMenuRef.current?.contains(e.target as Node)) {
+      if (moreMenuOpen && !moreMenuRef.current?.contains(e.target as Node)) {
         setMoreMenuOpen(false);
+      }
+      if (viewMenuOpen && !viewMenuRef.current?.contains(e.target as Node)) {
+        setViewMenuOpen(false);
+      }
+      if (colorPaletteOpen && !paletteRef.current?.contains(e.target as Node)) {
+        setColorPaletteOpen(false);
       }
     };
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [moreMenuOpen]);
+  }, [moreMenuOpen, viewMenuOpen, colorPaletteOpen]);
 
   // Open pending entry sent from Searcher / File Explorer / Widgets
   const openExplorerPayloadInTab = useCallback((payload: PendingNotepadOpenPayload) => {
@@ -785,6 +1122,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                   content: normalized,
                   htmlContent: escapeHtmlBasic(normalized),
                   savedContent: normalized,
+                  updatedAt: Date.now(),
                   format: isMd ? "markdown" : "plain",
                 }
               : t,
@@ -804,6 +1142,8 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
         format: isMd ? "markdown" : "plain",
         encoding: "UTF-8",
         zoom: 100,
+        updatedAt: Date.now(),
+        folderName: "Notes",
         explorerEntryId: payload.id,
         explorerParentId: payload.parentId,
         undoStack: [],
@@ -811,7 +1151,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       };
       setCustomTitledIds((m) => ({ ...m, [newTab.id]: true }));
       setActiveTabId(newTab.id);
-      return [...prev, newTab];
+      return [newTab, ...prev];
     });
     setIsSettingsView(false);
   }, []);
@@ -849,16 +1189,27 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     return () => window.removeEventListener("sparkle:open-in-notepad", onOpenEvent);
   }, [openExplorerPayloadInTab]);
 
-  // Filtered notes for sidebar
-  const filteredTabs = useMemo(() => {
+  // Filter & group notes by date for macOS Notes sidebar
+  const groupedTabs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return tabs;
-    return tabs.filter(
-      (t) => t.title.toLowerCase().includes(q) || t.content.toLowerCase().includes(q),
-    );
+    const list = q
+      ? tabs.filter((t) => t.title.toLowerCase().includes(q) || t.content.toLowerCase().includes(q))
+      : tabs;
+
+    const sorted = [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const order = ["Today", "Previous 7 Days", "Previous 30 Days", "Earlier"];
+    const groups = new Map<string, NotepadTab[]>();
+    for (const tab of sorted) {
+      const label = getDateGroupLabel(tab.updatedAt || Date.now());
+      const bucket = groups.get(label) ?? [];
+      bucket.push(tab);
+      groups.set(label, bucket);
+    }
+    return order
+      .map((label) => ({ label, items: groups.get(label) ?? [] }))
+      .filter((g) => g.items.length > 0);
   }, [tabs, searchQuery]);
 
-  // Find match count
   const findMatches = useMemo(() => {
     if (!findQuery || !activeTab) return 0;
     const hay = findCaseSensitive ? activeTab.content : activeTab.content.toLowerCase();
@@ -891,6 +1242,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
           content: nextContent,
           htmlContent: escapeHtmlBasic(nextContent),
           dirty: nextContent !== prev.savedContent,
+          updatedAt: Date.now(),
           undoStack: nextUndo,
           redoStack: pushUndo ? [] : prev.redoStack,
         };
@@ -899,13 +1251,27 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     [activeTab, customTitledIds, updateTabById],
   );
 
+  const handleSaveSketch = useCallback(
+    (nextUrl: string | undefined) => {
+      if (!activeTab) return;
+      updateTabById(activeTab.id, (prev) => ({
+        ...prev,
+        sketchDataUrl: nextUrl,
+        updatedAt: Date.now(),
+        dirty: true,
+      }));
+    },
+    [activeTab, updateTabById],
+  );
+
   const handleNewNote = useCallback(() => {
     const newTab = createBlankTab(tabs.length + 1, prefs.defaultFormat);
     setTabs((prev) => [newTab, ...prev]);
     setActiveTabId(newTab.id);
     setIsSettingsView(false);
     setViewMode("formatted");
-    window.setTimeout(() => textareaRef.current?.focus(), 40);
+    setMarkupOpen(false);
+    window.setTimeout(() => titleInputRef.current?.focus(), 40);
   }, [tabs.length, prefs.defaultFormat]);
 
   const handleDuplicateNote = useCallback((tab: NotepadTab) => {
@@ -914,6 +1280,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       id: `notepad-tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title: `${tab.title} Copy`,
       dirty: true,
+      updatedAt: Date.now(),
       explorerEntryId: undefined,
       undoStack: [],
       redoStack: [],
@@ -936,7 +1303,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
           if (target) showAppToast(`Deleted "${target.title}"`, { appName: "Notes" });
           return [fresh];
         }
-        if (tabId === activeTabId) {
+        if (tabId === activeTabId && remaining[0]) {
           setActiveTabId(remaining[0].id);
         }
         if (target) showAppToast(`Deleted "${target.title}"`, { appName: "Notes" });
@@ -949,7 +1316,6 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
   const handleSaveNote = useCallback(
     (tab: NotepadTab | undefined = activeTab) => {
       if (!tab) return;
-      // Sync back to File Explorer if linked
       if (tab.explorerEntryId) {
         try {
           const raw = localStorage.getItem(EXPLORER_FS_STORAGE_KEY);
@@ -1028,6 +1394,8 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
         format: isMd ? "markdown" : "plain",
         encoding: "UTF-8",
         zoom: 100,
+        updatedAt: Date.now(),
+        folderName: "Notes",
         undoStack: [],
         redoStack: [],
       };
@@ -1036,16 +1404,79 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       setActiveTabId(tab.id);
     }
     setIsSettingsView(false);
+    const firstFile = files[0];
     showAppToast(
-      files.length === 1 ? `Imported "${files[0].name}"` : `Imported ${files.length} files`,
+      files.length === 1 && firstFile
+        ? `Imported "${firstFile.name}"`
+        : `Imported ${files.length} files`,
       { appName: "Notes" },
     );
     e.target.value = "";
   }, []);
 
+  const handleAttachMedia = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (!activeTab) return;
+      const files = Array.from(e.target.files ?? []);
+      if (files.length === 0) return;
+      const newAttachments: NoteAttachment[] = [];
+      for (const file of files) {
+        if (file.type.startsWith("image/")) {
+          const dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(file);
+          });
+          if (dataUrl) {
+            newAttachments.push({
+              id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: file.name,
+              dataUrl,
+              mimeType: file.type,
+            });
+          }
+        } else {
+          const text = await file.text();
+          updateContent(`${activeTab.content}\n\n${text}`);
+        }
+      }
+      if (newAttachments.length > 0) {
+        updateTabById(activeTab.id, (prev) => ({
+          ...prev,
+          attachments: [...(prev.attachments ?? []), ...newAttachments],
+          updatedAt: Date.now(),
+          dirty: true,
+        }));
+        showAppToast(
+          newAttachments.length === 1
+            ? `Attached "${newAttachments[0]?.name ?? "image"}"`
+            : `Attached ${newAttachments.length} images`,
+          { appName: "Notes" },
+        );
+      }
+      e.target.value = "";
+    },
+    [activeTab, updateContent, updateTabById],
+  );
+
+  const handleRemoveAttachment = useCallback(
+    (attachmentId: string) => {
+      if (!activeTab) return;
+      updateTabById(activeTab.id, (prev) => ({
+        ...prev,
+        attachments: (prev.attachments ?? []).filter((a) => a.id !== attachmentId),
+        updatedAt: Date.now(),
+        dirty: true,
+      }));
+    },
+    [activeTab, updateTabById],
+  );
+
   const handleUndo = useCallback(() => {
     if (!activeTab || activeTab.undoStack.length === 0) return;
     const prevSnap = activeTab.undoStack[activeTab.undoStack.length - 1];
+    if (!prevSnap) return;
     updateTabById(activeTab.id, (prev) => ({
       ...prev,
       content: prevSnap.content,
@@ -1062,6 +1493,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
   const handleRedo = useCallback(() => {
     if (!activeTab || activeTab.redoStack.length === 0) return;
     const nextSnap = activeTab.redoStack[activeTab.redoStack.length - 1];
+    if (!nextSnap) return;
     updateTabById(activeTab.id, (prev) => ({
       ...prev,
       content: nextSnap.content,
@@ -1154,7 +1586,8 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       if (typeof target !== "string") return;
       lines[lineIndex] = target.replace(
         /^(\s*[-*+]\s+\[)([ xX])(\]\s+.*)$/,
-        (_, p1, state, p3) => `${p1}${state.toLowerCase() === "x" ? " " : "x"}${p3}`,
+        (_, p1: string, state: string, p3: string) =>
+          `${p1}${state.toLowerCase() === "x" ? " " : "x"}${p3}`,
       );
       updateContent(lines.join("\n"));
     },
@@ -1192,16 +1625,6 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
     });
   }, [activeTab, findQuery, replaceQuery, findCaseSensitive, updateContent]);
 
-  const commitTitleEdit = useCallback(() => {
-    if (!editingTitleId) return;
-    const trimmed = titleDraft.trim();
-    if (trimmed) {
-      setCustomTitledIds((m) => ({ ...m, [editingTitleId]: true }));
-      updateTabById(editingTitleId, (prev) => ({ ...prev, title: trimmed }));
-    }
-    setEditingTitleId(null);
-  }, [editingTitleId, titleDraft, updateTabById]);
-
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -1218,6 +1641,11 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       if (mod && e.key.toLowerCase() === "n") {
         e.preventDefault();
         handleNewNote();
+        return;
+      }
+      if (mod && e.key === "\\") {
+        e.preventDefault();
+        setSidebarOpen((prev) => !prev);
         return;
       }
       if (mod && e.key.toLowerCase() === "b" && !isSettingsView) {
@@ -1292,7 +1720,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       disabled: !activeTab || activeTab.redoStack.length === 0,
       onClick: handleRedo,
     },
-    { id: "div-1", divider: true },
+    { id: "div-1", divider: true as const },
     {
       id: "bold",
       title: "Bold (Ctrl+B)",
@@ -1311,7 +1739,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       icon: Strikethrough,
       onClick: () => applyWrapFormat("~~", "~~", "text"),
     },
-    { id: "div-2", divider: true },
+    { id: "div-2", divider: true as const },
     { id: "h1", title: "Heading 1", icon: Heading1, onClick: () => applyLinePrefix("# ") },
     { id: "h2", title: "Heading 2", icon: Heading2, onClick: () => applyLinePrefix("## ") },
     { id: "ul", title: "Bullet list", icon: List, onClick: () => applyLinePrefix("- ") },
@@ -1323,7 +1751,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       onClick: () => applyLinePrefix("- [ ] "),
     },
     { id: "quote", title: "Blockquote", icon: Quote, onClick: () => applyLinePrefix("> ") },
-    { id: "div-3", divider: true },
+    { id: "div-3", divider: true as const },
     {
       id: "code",
       title: "Inline code",
@@ -1360,6 +1788,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
   const isSourceLike = viewMode === "source";
   const showEditor = viewMode === "formatted" || viewMode === "source" || viewMode === "split";
   const showPreview = viewMode === "preview" || viewMode === "split";
+  const showSketchPad = Boolean(markupOpen || activeTab?.sketchDataUrl);
 
   return (
     <div
@@ -1368,8 +1797,9 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       style={isInsideWindowFrame ? undefined : getWindowFrameSurfaceStyle(settings.theme)}
-      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#111827] dark:text-white"
+      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-[#f5f5f7]"
     >
+      {/* Hidden file inputs */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1378,141 +1808,206 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
         className="hidden"
         onChange={handleImportFile}
       />
+      <input
+        ref={attachInputRef}
+        type="file"
+        multiple
+        accept="image/*,.txt,.md"
+        className="hidden"
+        onChange={handleAttachMedia}
+      />
 
-      {/* Translucent macOS Left Sidebar (60% opacity, 10px blur, matching Searcher, System Preferences & Activity Monitor) */}
+      {/* Unified Left Translucent Sidebar */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
             key="mac-notes-sidebar"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 228, opacity: 1 }}
+            animate={{ width: 256, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={
               settings.reduceAllMotion
                 ? { duration: 0 }
-                : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
             }
             className="mac-notes-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
           >
-            {isInsideWindowFrame && (
-              <div
-                data-window-drag-region="true"
-                className="h-[46px] shrink-0 w-full cursor-default"
-              />
-            )}
-
-            {/* Sidebar Header */}
-            <div className="px-3.5 pb-1.5 flex items-center justify-between shrink-0">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.04em] opacity-50">
-                All Notes ({tabs.length})
-              </span>
-              <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  data-notes-plain-btn="true"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Import file"
-                  aria-label="Import file"
-                  className="w-6 h-6 rounded-[6px] flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border-0 bg-transparent cursor-pointer"
-                >
-                  <FolderOpen className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  data-notes-plain-btn="true"
-                  onClick={handleNewNote}
-                  title="New note (Ctrl+N)"
-                  aria-label="New note"
-                  className="w-6 h-6 rounded-[6px] flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border-0 bg-transparent cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
+            {/* Sidebar top header aligned with toolbar */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[56px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-notes-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar (Ctrl+\\)"
+                className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer mac-notes-toolbar-pill shrink-0"
+              >
+                <PanelLeft className="w-[15px] h-[15px]" />
+              </button>
             </div>
 
-            {/* Notes List with Rubber-Band Bounce */}
-            <div
-              ref={sidebarScrollRef}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2 pb-2"
-            >
-              <div ref={sidebarBounceRef} className="space-y-0.5">
-                {filteredTabs.length === 0 ? (
-                  <div className="px-3 py-8 text-center text-[12px] opacity-50">
-                    No matching notes
-                  </div>
-                ) : (
-                  filteredTabs.map((tab) => {
-                    const isActive = !isSettingsView && activeTab?.id === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        data-notes-sidebar-item="true"
-                        data-active={isActive ? "true" : "false"}
-                        onClick={() => {
-                          setActiveTabId(tab.id);
-                          setIsSettingsView(false);
-                        }}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          setActiveTabId(tab.id);
-                          setContextMenu({ x: e.clientX, y: e.clientY, tab });
-                        }}
-                        className={`w-full text-left px-2.5 py-2 rounded-[8px] transition-colors cursor-pointer border-0 flex flex-col gap-0.5 ${
-                          isActive
-                            ? "bg-[#007aff] text-white"
-                            : "bg-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {tab.dirty && (
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isActive ? "bg-white" : "bg-[#007aff] dark:bg-[#0a84ff]"
-                              }`}
-                            />
-                          )}
-                          <span className="text-[12.5px] font-semibold truncate flex-1">
-                            {tab.title || "Untitled"}
-                          </span>
-                          <span
-                            className={`text-[9.5px] font-semibold uppercase tracking-wide shrink-0 px-1 py-0.2 rounded-[4px] ${
-                              isActive
-                                ? "bg-white/20 text-white"
-                                : "bg-black/[0.06] dark:bg-white/[0.1] opacity-65"
-                            }`}
-                          >
-                            {tab.format === "markdown" ? "MD" : "TXT"}
-                          </span>
-                        </div>
-                        <span
-                          className={`text-[11px] truncate ${
-                            isActive ? "text-white/80" : "opacity-55"
-                          }`}
-                        >
-                          {getPreviewSnippet(tab.content)}
-                        </span>
-                      </button>
-                    );
-                  })
+            {/* Menubar-style Search capsule (matches System Preferences) */}
+            <div className="px-3 pb-2.5 shrink-0">
+              <div className="menubar-search-capsule h-[30px] pl-3 pr-2.5 rounded-full flex items-center gap-2">
+                <SearchSparkle
+                  className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
+                    isLightMode ? "text-[#111827]/75" : "text-white/85"
+                  }`}
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setSearchQuery("");
+                  }}
+                  placeholder="Search here"
+                  aria-label="Search notes"
+                  className={`w-full min-w-0 bg-transparent border-0 outline-none text-[12px] ${
+                    isLightMode
+                      ? "text-[#111827] placeholder:text-[#111827]/65"
+                      : "text-white placeholder:text-white/70"
+                  }`}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    data-notes-plain-btn="true"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery("")}
+                    className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center cursor-pointer border-0 shrink-0"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
                 )}
               </div>
             </div>
 
-            {/* Bottom Sidebar Preferences Entry */}
-            <div className="px-2 py-2 border-t border-black/[0.06] dark:border-white/[0.08] shrink-0">
+            {/* Date-grouped Notes List */}
+            <div
+              ref={sidebarScrollRef}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pb-3"
+            >
+              <div ref={sidebarBounceRef} className="space-y-2">
+                {groupedTabs.length === 0 ? (
+                  <div className="px-3 py-10 text-center text-[12px] opacity-45">
+                    No matching notes
+                  </div>
+                ) : (
+                  groupedTabs.map((group) => (
+                    <div key={group.label}>
+                      <div className="px-2.5 pt-2 pb-1.5 text-[13px] font-bold tracking-tight">
+                        {group.label}
+                      </div>
+                      <div className="space-y-0.5">
+                        {group.items.map((tab, idx) => {
+                          const isActive = !isSettingsView && activeTab?.id === tab.id;
+                          const nextTab = group.items[idx + 1];
+                          const nextIsActive =
+                            nextTab !== undefined &&
+                            !isSettingsView &&
+                            activeTab?.id === nextTab.id;
+                          const thumbnailUrl = tab.sketchDataUrl ?? tab.attachments?.[0]?.dataUrl;
+
+                          return (
+                            <div key={tab.id} className="relative">
+                              <button
+                                type="button"
+                                data-notes-sidebar-item="true"
+                                data-active={isActive ? "true" : "false"}
+                                onClick={() => {
+                                  setActiveTabId(tab.id);
+                                  setIsSettingsView(false);
+                                }}
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  setActiveTabId(tab.id);
+                                  setContextMenu({ x: e.clientX, y: e.clientY, tab });
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-[12px] transition-colors cursor-pointer border-0 flex items-center gap-2.5 ${
+                                  isActive
+                                    ? isLightMode
+                                      ? "bg-black/[0.08] text-[#1d1d1f]"
+                                      : "bg-white/[0.15] text-white"
+                                    : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                }`}
+                              >
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {tab.dirty && (
+                                      <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#f59e0b]" />
+                                    )}
+                                    <span className="text-[13px] font-bold truncate leading-snug">
+                                      {tab.title || "Untitled"}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 text-[11.5px] opacity-65 truncate mt-0.5">
+                                    <span className="shrink-0 tabular-nums">
+                                      {formatShortDate(tab.updatedAt || Date.now())}
+                                    </span>
+                                    <span className="truncate">{getPreviewSnippet(tab)}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 text-[10.5px] opacity-50 mt-1">
+                                    <Folder className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">{tab.folderName || "Notes"}</span>
+                                  </div>
+                                </div>
+
+                                {thumbnailUrl && (
+                                  <div
+                                    className={`w-[44px] h-[44px] rounded-[7px] overflow-hidden shrink-0 border ${
+                                      isLightMode
+                                        ? "bg-white border-black/[0.08]"
+                                        : "bg-[#2c2c2e] border-white/[0.12]"
+                                    }`}
+                                  >
+                                    <img
+                                      src={thumbnailUrl}
+                                      alt=""
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                )}
+                              </button>
+                              {!isActive && !nextIsActive && idx < group.items.length - 1 && (
+                                <div
+                                  className={`mx-3 h-px ${
+                                    isLightMode ? "bg-black/[0.06]" : "bg-white/[0.07]"
+                                  }`}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Subtle Bottom Preferences Row */}
+            <div className="px-2.5 py-2 border-t border-black/[0.06] dark:border-white/[0.08] shrink-0">
               <button
                 type="button"
                 data-notes-sidebar-item="true"
+                data-notes-sidebar-compact="true"
                 data-active={isSettingsView ? "true" : "false"}
                 onClick={() => setIsSettingsView((prev) => !prev)}
-                className={`w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 text-[12.5px] font-medium cursor-pointer border-0 transition-colors ${
+                className={`w-full px-2.5 py-1.5 rounded-[9px] flex items-center gap-2 text-[12px] font-medium cursor-pointer border-0 transition-colors ${
                   isSettingsView
-                    ? "bg-[#007aff] text-white"
-                    : "bg-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                    ? isLightMode
+                      ? "bg-black/[0.08] text-[#1d1d1f]"
+                      : "bg-white/[0.15] text-white"
+                    : "bg-transparent opacity-70 hover:opacity-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                 }`}
               >
-                <Settings className="w-4 h-4 shrink-0 opacity-85" />
+                <Settings className="w-3.5 h-3.5 shrink-0" />
                 <span>Preferences</span>
               </button>
             </div>
@@ -1520,387 +2015,404 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
         )}
       </AnimatePresence>
 
-      {/* Right Main Solid Canvas */}
-      <div className="flex-1 min-w-0 h-full flex flex-col mac-notes-canvas">
-        {/* Top Liquid Glass Pill Toolbar */}
+      {/* Right Solid Canvas */}
+      <div className="relative flex-1 min-w-0 h-full flex flex-col mac-notes-canvas">
+        {/* Top Floating Glass Toolbar */}
         <header
           data-window-drag-region="true"
-          className={`mac-notes-titlebar-surface h-[54px] pr-3.5 ${
-            isInsideWindowFrame && !sidebarOpen ? "pl-[78px]" : "pl-3.5"
-          } flex items-center gap-2.5 shrink-0 z-20 transition-[padding] duration-150`}
+          className={`mac-notes-titlebar-surface h-[56px] pr-3.5 ${
+            !sidebarOpen && isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+          } flex items-center gap-2 shrink-0 z-20 transition-[padding] duration-150`}
         >
+          {/* Show Sidebar Button when collapsed */}
           {!sidebarOpen && (
-            <button
-              type="button"
-              data-notes-shiny-btn="true"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Show sidebar"
-              title="Show sidebar"
-              className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer mac-notes-toolbar-pill border-0 shrink-0"
-            >
-              <PanelLeft className="w-4 h-4" />
-            </button>
+            <>
+              <button
+                type="button"
+                data-notes-shiny-btn="true"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Show sidebar"
+                title="Show sidebar (Ctrl+\\)"
+                className="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer mac-notes-toolbar-pill shrink-0"
+              >
+                <PanelLeft className="w-[15px] h-[15px]" />
+              </button>
+              <div className="hidden sm:flex flex-col min-w-0 leading-tight mr-1">
+                <span className="text-[12.5px] font-semibold truncate">All Notes</span>
+                <span className="text-[10px] opacity-55 tabular-nums">
+                  {tabs.length} {tabs.length === 1 ? "note" : "notes"}
+                </span>
+              </div>
+            </>
           )}
 
-          {/* Back to editor or View Mode Segmented Pill */}
           {isSettingsView ? (
             <button
               type="button"
               data-notes-shiny-btn="true"
+              data-window-no-drag="true"
               onClick={() => setIsSettingsView(false)}
-              className="relative h-[34px] px-3 rounded-full flex items-center gap-1.5 text-[12px] font-medium cursor-pointer mac-notes-toolbar-pill border-0 shrink-0"
+              className="relative h-[34px] px-3 rounded-full flex items-center gap-1.5 text-[12px] font-medium cursor-pointer mac-notes-toolbar-pill shrink-0"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Back to Note</span>
             </button>
           ) : (
-            <div className="relative h-[34px] rounded-full flex items-center mac-notes-toolbar-pill shrink-0 p-[3px] gap-0.5">
-              {(
-                [
-                  { id: "formatted", label: "Write", icon: PenLine },
-                  { id: "split", label: "Split", icon: Columns2 },
-                  { id: "preview", label: "Preview", icon: Eye },
-                  { id: "source", label: "Source", icon: Code },
-                ] as const
-              ).map((mode) => {
-                const Icon = mode.icon;
-                const active = viewMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    data-notes-plain-btn="true"
-                    onClick={() => setViewMode(mode.id)}
-                    title={mode.label}
-                    aria-label={mode.label}
-                    className={`h-full px-2.5 rounded-full flex items-center gap-1.5 text-[11.5px] font-medium border-0 cursor-pointer transition-colors ${
-                      active
-                        ? isLightMode
-                          ? "bg-black/[0.09] text-[#1d1d1f]"
-                          : "bg-white/[0.2] text-white"
-                        : "bg-transparent opacity-65 hover:opacity-100"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden md:inline">{mode.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Note Title (click to rename) */}
-          <div className="min-w-0 flex items-center gap-2 px-1 mr-auto">
-            {isSettingsView ? (
-              <span className="text-[14.5px] font-semibold tracking-tight truncate text-[#1f2937]/90 dark:text-white/92">
-                Notes Preferences
-              </span>
-            ) : editingTitleId === activeTab?.id ? (
-              <input
-                ref={titleInputRef}
-                value={titleDraft}
-                onChange={(e) => setTitleDraft(e.target.value)}
-                onBlur={commitTitleEdit}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitTitleEdit();
-                  if (e.key === "Escape") setEditingTitleId(null);
-                }}
-                aria-label="Rename note"
-                className={`px-2 py-0.5 rounded-[6px] text-[13.5px] font-semibold outline-none border ${
-                  isLightMode
-                    ? "bg-white border-[#007aff]/60 text-[#111827]"
-                    : "bg-black/40 border-[#0a84ff]/70 text-white"
-                }`}
-              />
-            ) : (
+            <div data-window-no-drag="true" className="flex items-center gap-2 min-w-0 flex-1">
+              {/* Circular New Note Button */}
               <button
                 type="button"
-                data-notes-plain-btn="true"
-                onClick={() => {
-                  if (!activeTab) return;
-                  setEditingTitleId(activeTab.id);
-                  setTitleDraft(activeTab.title);
-                }}
-                title="Click to rename note"
-                className="text-[14px] font-semibold tracking-tight truncate text-[#1f2937]/90 dark:text-white/92 hover:opacity-100 cursor-pointer bg-transparent border-0 p-0 max-w-[260px]"
-              >
-                {activeTab?.title || "Untitled"}
-              </button>
-            )}
-          </div>
-
-          {/* Action Pill Capsule */}
-          {!isSettingsView && (
-            <div className="relative h-[34px] rounded-full flex items-center mac-notes-toolbar-pill shrink-0">
-              <button
-                type="button"
-                data-notes-plain-btn="true"
+                data-notes-shiny-btn="true"
                 onClick={handleNewNote}
                 title="New note (Ctrl+N)"
                 aria-label="New note"
-                className="w-[34px] h-full rounded-l-full flex items-center justify-center cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] border-0 bg-transparent"
+                className="relative w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer mac-notes-toolbar-pill shrink-0"
               >
-                <FilePlus className="w-[15px] h-[15px]" />
+                <SquarePen className="w-[15px] h-[15px]" />
               </button>
-              <span className="w-px h-4 bg-black/10 dark:bg-white/15" />
-              <button
-                type="button"
-                data-notes-plain-btn="true"
-                onClick={() => setFindOpen((prev) => !prev)}
-                title="Find and replace (Ctrl+F)"
-                aria-label="Find and replace"
-                className={`w-[34px] h-full flex items-center justify-center cursor-pointer border-0 bg-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08] ${
-                  findOpen ? "text-[#007aff] dark:text-[#0a84ff]" : ""
-                }`}
-              >
-                <Replace className="w-[15px] h-[15px]" />
-              </button>
-              <span className="w-px h-4 bg-black/10 dark:bg-white/15" />
-              <button
-                type="button"
-                data-notes-plain-btn="true"
-                onClick={() => handleSaveNote()}
-                title="Save note (Ctrl+S)"
-                aria-label="Save note"
-                className="w-[34px] h-full flex items-center justify-center cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] border-0 bg-transparent"
-              >
-                <Save className="w-[15px] h-[15px]" />
-              </button>
-              <span className="w-px h-4 bg-black/10 dark:bg-white/15" />
-              <div ref={moreMenuRef} className="relative h-full">
+
+              {/* Center-Left Primary Formatting & Insert Pill */}
+              <div className="relative h-[34px] rounded-full flex items-center mac-notes-toolbar-pill px-1 shrink-0 gap-0.5">
                 <button
                   type="button"
                   data-notes-plain-btn="true"
-                  onClick={() => setMoreMenuOpen((prev) => !prev)}
-                  title="More options"
-                  aria-label="More options"
-                  className="w-[34px] h-full rounded-r-full flex items-center justify-center cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] border-0 bg-transparent"
+                  onClick={() =>
+                    setPrefs((p) => ({ ...p, showFormattingBar: !p.showFormattingBar }))
+                  }
+                  title="Text formatting"
+                  aria-label="Toggle formatting bar"
+                  className={`h-[26px] px-2.5 rounded-full text-[13px] font-semibold border-0 cursor-pointer transition-colors flex items-center justify-center ${
+                    prefs.showFormattingBar
+                      ? isLightMode
+                        ? "bg-black/[0.09] text-[#1d1d1f]"
+                        : "bg-white/[0.18] text-white"
+                      : "bg-transparent opacity-70 hover:opacity-100"
+                  }`}
                 >
-                  <MoreHorizontal className="w-[15px] h-[15px]" />
+                  Aa
                 </button>
-                <AnimatePresence>
-                  {moreMenuOpen && activeTab && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -4, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                      transition={{ duration: 0.12 }}
-                      className="flower-popover absolute right-0 top-[40px] w-[210px] rounded-[12px] p-1.5 z-[80] flex flex-col gap-0.5 text-[12.5px]"
-                    >
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          handleDuplicateNote(activeTab);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
-                      >
-                        <Copy className="w-3.5 h-3.5 shrink-0" />
-                        <span>Duplicate Note</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          fileInputRef.current?.click();
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
-                      >
-                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                        <span>Import from Device…</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          handleDownloadNote(activeTab);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
-                      >
-                        <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>Export as .{activeTab.format === "markdown" ? "md" : "txt"}</span>
-                      </button>
-                      <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          updateTabById(activeTab.id, (prev) => ({
-                            ...prev,
-                            format: prev.format === "markdown" ? "plain" : "markdown",
-                          }));
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center justify-between border-0 cursor-pointer text-left"
-                      >
-                        <span>
-                          Format: {activeTab.format === "markdown" ? "Markdown" : "Plain"}
-                        </span>
-                        <Check className="w-3.5 h-3.5 opacity-70" />
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          setPrefs((p) => ({ ...p, wordWrap: !p.wordWrap }));
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center justify-between border-0 cursor-pointer text-left"
-                      >
-                        <span className="flex items-center gap-2">
-                          <WrapText className="w-3.5 h-3.5 shrink-0" />
-                          Word Wrap
-                        </span>
-                        {prefs.wordWrap && <Check className="w-3.5 h-3.5" />}
-                      </button>
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          setIsSettingsView(true);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
-                      >
-                        <Settings className="w-3.5 h-3.5 shrink-0" />
-                        <span>Preferences…</span>
-                      </button>
-                      <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-                      <button
-                        type="button"
-                        data-flower-menu-item="true"
-                        onClick={() => {
-                          handleDeleteNote(activeTab.id);
-                          setMoreMenuOpen(false);
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left text-[#dc2626] dark:text-[#ff6961] hover:!text-white"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Delete Note</span>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          )}
-
-          {/* Morphing Search Capsule (matches Searcher & Activity Monitor) */}
-          <motion.div
-            data-notes-shiny-btn="true"
-            data-window-no-drag="true"
-            role={searchOpen ? undefined : "button"}
-            tabIndex={searchOpen ? undefined : 0}
-            aria-label={searchOpen ? undefined : "Search notes"}
-            onClick={() => {
-              if (!searchOpen) setSearchOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (!searchOpen && (e.key === "Enter" || e.key === " ")) {
-                e.preventDefault();
-                setSearchOpen(true);
-              }
-            }}
-            initial={false}
-            animate={{
-              width: searchOpen ? 184 : 30,
-              paddingLeft: searchOpen ? 12 : 7.5,
-              paddingRight: searchOpen ? 10 : 7.5,
-            }}
-            transition={
-              settings.reduceAllMotion
-                ? { duration: 0 }
-                : { type: "spring", stiffness: 460, damping: 34, mass: 0.72 }
-            }
-            className={`relative menubar-search-capsule h-[30px] rounded-full flex items-center gap-2 shrink-0 overflow-hidden ${
-              searchOpen ? "" : "cursor-pointer"
-            } ${
-              isLightMode
-                ? "text-[#111827]/75 hover:text-[#111827]"
-                : "text-white/85 hover:text-white"
-            }`}
-          >
-            <SearchSparkle className="w-[15px] h-[15px] shrink-0 opacity-90" />
-            <AnimatePresence initial={false}>
-              {searchOpen && (
-                <motion.div
-                  key="notes-search-input-wrap"
-                  initial={settings.reduceAllMotion ? false : { opacity: 0, x: 6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={settings.reduceAllMotion ? { opacity: 0 } : { opacity: 0, x: 6 }}
-                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex items-center gap-1.5 flex-1 min-w-0"
+                <button
+                  type="button"
+                  data-notes-plain-btn="true"
+                  onClick={() => applyLinePrefix("- [ ] ")}
+                  title="Checklist"
+                  aria-label="Insert checklist"
+                  className="w-[28px] h-[26px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
                 >
-                  <input
-                    ref={searchInputRef}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        setSearchQuery("");
-                        setSearchOpen(false);
-                      }
-                    }}
-                    placeholder="Search"
-                    aria-label="Search notes"
-                    className={`w-full min-w-0 bg-transparent border-0 outline-none text-[12px] ${
-                      isLightMode
-                        ? "text-[#111827] placeholder:text-[#111827]/65"
-                        : "text-white placeholder:text-white/70"
-                    }`}
-                  />
+                  <CheckSquare className="w-[15px] h-[15px]" />
+                </button>
+                <button
+                  type="button"
+                  data-notes-plain-btn="true"
+                  onClick={() => {
+                    if (!activeTab) return;
+                    const snippet = `\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n`;
+                    updateContent(`${activeTab.content}${snippet}`);
+                  }}
+                  title="Insert table"
+                  aria-label="Insert table"
+                  className="w-[28px] h-[26px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+                >
+                  <Table2 className="w-[15px] h-[15px]" />
+                </button>
+                <button
+                  type="button"
+                  data-notes-plain-btn="true"
+                  onClick={() => attachInputRef.current?.click()}
+                  title="Attach image or file"
+                  aria-label="Attach image or file"
+                  className="w-[28px] h-[26px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+                >
+                  <Paperclip className="w-[15px] h-[15px]" />
+                </button>
+                <button
+                  type="button"
+                  data-notes-plain-btn="true"
+                  onClick={() => setMarkupOpen((prev) => !prev)}
+                  title="Markup & drawing"
+                  aria-label="Toggle markup canvas"
+                  className={`w-[28px] h-[26px] rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors ${
+                    markupOpen
+                      ? isLightMode
+                        ? "bg-black text-white"
+                        : "bg-white text-[#1d1d1f]"
+                      : "bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                  }`}
+                >
+                  <PenTool className="w-[14px] h-[14px]" />
+                </button>
+
+                {/* View Mode Dropdown inside pill */}
+                <div ref={viewMenuRef} className="relative">
                   <button
                     type="button"
                     data-notes-plain-btn="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSearchQuery("");
-                      setSearchOpen(false);
-                    }}
-                    aria-label="Close search"
-                    className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer border-0 bg-transparent shrink-0"
+                    onClick={() => setViewMenuOpen((prev) => !prev)}
+                    title={`View mode: ${viewMode}`}
+                    aria-label="View mode"
+                    className={`w-[28px] h-[26px] rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors ${
+                      viewMode !== "formatted"
+                        ? isLightMode
+                          ? "bg-black/[0.09] text-[#1d1d1f]"
+                          : "bg-white/[0.18] text-white"
+                        : "bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                    }`}
                   >
-                    <X className="w-3 h-3" />
+                    {viewMode === "preview" ? (
+                      <Eye className="w-[14px] h-[14px]" />
+                    ) : viewMode === "split" ? (
+                      <Columns2 className="w-[14px] h-[14px]" />
+                    ) : viewMode === "source" ? (
+                      <Code className="w-[14px] h-[14px]" />
+                    ) : (
+                      <PenLine className="w-[14px] h-[14px]" />
+                    )}
                   </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        </header>
+                  <AnimatePresence>
+                    {viewMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                        transition={{ duration: 0.12 }}
+                        className="flower-popover absolute left-0 top-[36px] w-[150px] rounded-[12px] p-1.5 z-[80] flex flex-col gap-0.5 text-[12.5px]"
+                      >
+                        {(
+                          [
+                            { id: "formatted", label: "Write", icon: PenLine },
+                            { id: "split", label: "Split", icon: Columns2 },
+                            { id: "preview", label: "Preview", icon: Eye },
+                            { id: "source", label: "Source", icon: Code },
+                          ] as const
+                        ).map((mode) => {
+                          const Icon = mode.icon;
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              data-flower-menu-item="true"
+                              onClick={() => {
+                                setViewMode(mode.id);
+                                setViewMenuOpen(false);
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center justify-between border-0 cursor-pointer text-left"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Icon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{mode.label}</span>
+                              </span>
+                              {viewMode === mode.id && <Check className="w-3.5 h-3.5" />}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
 
-        {/* Optional Compact Formatting Bar */}
-        {!isSettingsView && prefs.showFormattingBar && showEditor && !isSourceLike && (
-          <div className="px-4 py-1.5 border-y border-black/[0.06] dark:border-white/[0.07] flex items-center gap-0.5 overflow-x-auto shrink-0">
-            {formatButtons.map((btn) => {
-              if ("divider" in btn && btn.divider) {
-                return (
-                  <span
-                    key={btn.id}
-                    className="w-px h-4 mx-1.5 bg-black/10 dark:bg-white/12 shrink-0"
-                  />
-                );
-              }
-              const Icon = btn.icon;
-              return (
+              <div className="flex-1 min-w-0" />
+
+              {/* Share & More Capsule */}
+              <div className="relative h-[34px] rounded-full flex items-center mac-notes-toolbar-pill shrink-0">
                 <button
-                  key={btn.id}
                   type="button"
                   data-notes-plain-btn="true"
-                  disabled={btn.disabled}
-                  onClick={btn.onClick}
-                  title={btn.title}
-                  aria-label={btn.title}
-                  className="w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0 border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  onClick={() => handleDownloadNote(activeTab)}
+                  title="Share / Export note"
+                  aria-label="Export note"
+                  className="w-[34px] h-full rounded-l-full flex items-center justify-center cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] border-0 bg-transparent"
                 >
-                  <Icon className="w-[15px] h-[15px]" />
+                  <Share2 className="w-[14px] h-[14px]" />
                 </button>
-              );
-            })}
-          </div>
-        )}
+                <div ref={moreMenuRef} className="relative h-full">
+                  <button
+                    type="button"
+                    data-notes-plain-btn="true"
+                    onClick={() => setMoreMenuOpen((prev) => !prev)}
+                    title="More options"
+                    aria-label="More options"
+                    className="w-[34px] h-full rounded-r-full flex items-center justify-center cursor-pointer hover:bg-black/[0.05] dark:hover:bg-white/[0.08] border-0 bg-transparent"
+                  >
+                    <MoreHorizontal className="w-[15px] h-[15px]" />
+                  </button>
+                  <AnimatePresence>
+                    {moreMenuOpen && activeTab && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                        transition={{ duration: 0.12 }}
+                        className="flower-popover absolute right-0 top-[40px] w-[215px] rounded-[12px] p-1.5 z-[80] flex flex-col gap-0.5 text-[12.5px]"
+                      >
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            handleSaveNote(activeTab);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <Save className="w-3.5 h-3.5 shrink-0" />
+                          <span>Save Note</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            setFindOpen((prev) => !prev);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <Replace className="w-3.5 h-3.5 shrink-0" />
+                          <span>Find &amp; Replace…</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            handleDuplicateNote(activeTab);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <Copy className="w-3.5 h-3.5 shrink-0" />
+                          <span>Duplicate Note</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            fileInputRef.current?.click();
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                          <span>Import from Device…</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            handleDownloadNote(activeTab);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          <span>Export as .{activeTab.format === "markdown" ? "md" : "txt"}</span>
+                        </button>
+                        <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            updateTabById(activeTab.id, (prev) => ({
+                              ...prev,
+                              format: prev.format === "markdown" ? "plain" : "markdown",
+                            }));
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center justify-between border-0 cursor-pointer text-left"
+                        >
+                          <span>
+                            Format: {activeTab.format === "markdown" ? "Markdown" : "Plain"}
+                          </span>
+                          <Check className="w-3.5 h-3.5 opacity-70" />
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            setPrefs((p) => ({ ...p, wordWrap: !p.wordWrap }));
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center justify-between border-0 cursor-pointer text-left"
+                        >
+                          <span className="flex items-center gap-2">
+                            <WrapText className="w-3.5 h-3.5 shrink-0" />
+                            Word Wrap
+                          </span>
+                          {prefs.wordWrap && <Check className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            setIsSettingsView(true);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left"
+                        >
+                          <Settings className="w-3.5 h-3.5 shrink-0" />
+                          <span>Preferences…</span>
+                        </button>
+                        <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
+                        <button
+                          type="button"
+                          data-flower-menu-item="true"
+                          onClick={() => {
+                            handleDeleteNote(activeTab.id);
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-[7px] flex items-center gap-2 border-0 cursor-pointer text-left text-[#dc2626] dark:text-[#ff6961] hover:!text-white"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Delete Note</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Collapsible Formatting Bar (toggled via Aa) */}
+        <AnimatePresence initial={false}>
+          {!isSettingsView && prefs.showFormattingBar && showEditor && !isSourceLike && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.14 }}
+              className="overflow-hidden border-y border-black/[0.06] dark:border-white/[0.07] shrink-0"
+            >
+              <div className="px-4 py-1.5 flex items-center gap-0.5 overflow-x-auto">
+                {formatButtons.map((btn) => {
+                  if ("divider" in btn && btn.divider) {
+                    return (
+                      <span
+                        key={btn.id}
+                        className="w-px h-4 mx-1.5 bg-black/10 dark:bg-white/12 shrink-0"
+                      />
+                    );
+                  }
+                  const Icon = btn.icon;
+                  return (
+                    <button
+                      key={btn.id}
+                      type="button"
+                      data-notes-plain-btn="true"
+                      disabled={btn.disabled}
+                      onClick={btn.onClick}
+                      title={btn.title}
+                      aria-label={btn.title}
+                      className="w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0 border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      <Icon className="w-[15px] h-[15px]" />
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Collapsible Find & Replace Bar */}
         <AnimatePresence initial={false}>
@@ -1944,7 +2456,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                   title="Match case"
                   className={`h-[28px] px-2 rounded-[7px] text-[11px] font-semibold border cursor-pointer ${
                     findCaseSensitive
-                      ? "bg-[#007aff] text-white border-[#007aff]"
+                      ? "bg-[#f59e0b] text-white border-[#f59e0b]"
                       : isLightMode
                         ? "bg-black/[0.04] border-black/10"
                         : "bg-white/[0.07] border-white/10"
@@ -1995,14 +2507,13 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
           )}
         </AnimatePresence>
 
-        {/* Main Scrollable Viewport */}
+        {/* Main Viewport */}
         {isSettingsView ? (
           <div
             ref={mainScrollRef}
             className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-6 py-5"
           >
             <div ref={mainBounceRef} className="max-w-[620px] mx-auto space-y-5 pb-8">
-              {/* Editor Card */}
               <div className="space-y-2">
                 <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
                   Editor
@@ -2012,7 +2523,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                     <div>
                       <div className="text-[13px] font-medium">Formatting Bar</div>
                       <div className="text-[11.5px] opacity-55">
-                        Show quick markdown styling controls above the editor
+                        Show quick markdown styling controls below the toolbar
                       </div>
                     </div>
                     <OvalToggle
@@ -2079,7 +2590,6 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
                 </div>
               </div>
 
-              {/* Typography & Theme Card */}
               <div className="space-y-2">
                 <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.04em] opacity-55 px-1">
                   Typography &amp; Appearance
@@ -2178,69 +2688,168 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
               </div>
             </div>
           </div>
-        ) : (
+        ) : activeTab ? (
           <div className="flex-1 min-h-0 flex overflow-hidden">
-            {/* Editor Pane */}
-            {showEditor && activeTab && (
+            {/* Scrollable Paper Canvas */}
+            {showEditor && (
               <div
-                className={`flex-1 min-w-0 h-full flex ${
+                ref={viewMode !== "preview" ? mainScrollRef : undefined}
+                className={`flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain ${
                   viewMode === "split"
                     ? "border-r border-black/[0.07] dark:border-white/[0.08]"
                     : ""
-                } overflow-hidden`}
+                }`}
               >
-                {isSourceLike && (
-                  <div
-                    style={{
-                      fontSize: `${effectiveFontSize}px`,
-                      lineHeight: 1.65,
-                    }}
-                    className="py-4 px-3 text-right font-mono opacity-35 select-none border-r border-black/[0.05] dark:border-white/[0.06] overflow-hidden shrink-0 tabular-nums"
-                  >
-                    {Array.from({ length: Math.min(lineCount, 400) }, (_, idx) => (
-                      <div key={idx}>{idx + 1}</div>
-                    ))}
+                <div
+                  ref={viewMode !== "preview" ? mainBounceRef : undefined}
+                  className={`mx-auto w-full px-6 md:px-9 pt-1 flex flex-col min-h-full ${
+                    markupOpen ? "pb-24" : "pb-10"
+                  } ${viewMode === "split" ? "max-w-none" : "max-w-[820px]"}`}
+                >
+                  {/* Centered Timestamp Header */}
+                  <div className="text-center text-[11.5px] opacity-45 tabular-nums pb-3 select-none">
+                    {formatNoteFullTimestamp(activeTab.updatedAt || Date.now())}
                   </div>
-                )}
-                <textarea
-                  ref={textareaRef}
-                  value={activeTab.content}
-                  onChange={(e) => {
-                    updateContent(e.target.value);
-                    setCaretOffset(e.target.selectionStart ?? 0);
-                  }}
-                  onSelect={(e) => setCaretOffset(e.currentTarget.selectionStart ?? 0)}
-                  onKeyDown={handleTextareaKeyDown}
-                  spellCheck={!isSourceLike}
-                  placeholder={
-                    activeTab.format === "markdown"
-                      ? "Start writing your note in Markdown…"
-                      : "Start typing…"
-                  }
-                  style={{
-                    fontSize: `${effectiveFontSize}px`,
-                    fontFamily: isSourceLike
-                      ? '"JetBrains Mono", Consolas, Menlo, monospace'
-                      : getFontStack(prefs.fontFamily),
-                    lineHeight: 1.65,
-                  }}
-                  className={`flex-1 w-full h-full resize-none bg-transparent border-0 outline-none px-6 py-4 select-text ${
-                    prefs.wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"
-                  } text-[#1d1d1f] dark:text-[#f5f5f7] placeholder:opacity-35`}
-                />
+
+                  {/* Large Bold Editable Note Title */}
+                  {!isSourceLike && (
+                    <input
+                      ref={titleInputRef}
+                      value={activeTab.title}
+                      onChange={(e) => {
+                        const nextTitle = e.target.value;
+                        setCustomTitledIds((m) => ({ ...m, [activeTab.id]: true }));
+                        updateTabById(activeTab.id, (prev) => ({
+                          ...prev,
+                          title: nextTitle,
+                          updatedAt: Date.now(),
+                          dirty: true,
+                        }));
+                      }}
+                      placeholder="Title"
+                      aria-label="Note title"
+                      className="w-full bg-transparent border-0 outline-none text-[23px] md:text-[26px] font-bold tracking-tight mb-2 placeholder:opacity-30 select-text"
+                    />
+                  )}
+
+                  {/* Image Attachments Preview Strip */}
+                  {!isSourceLike && activeTab.attachments && activeTab.attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 my-2">
+                      {activeTab.attachments.map((att) => (
+                        <div
+                          key={att.id}
+                          className="group relative rounded-[10px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] max-w-[220px]"
+                        >
+                          <img
+                            src={att.dataUrl}
+                            alt={att.name}
+                            className="block max-h-[150px] w-auto object-cover"
+                          />
+                          <button
+                            type="button"
+                            data-notes-plain-btn="true"
+                            onClick={() => handleRemoveAttachment(att.id)}
+                            aria-label={`Remove ${att.name}`}
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border-0 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Interactive Sketch / Handwritten Note Area */}
+                  {!isSourceLike && showSketchPad && (
+                    <div className="relative">
+                      <SketchPad
+                        dataUrl={activeTab.sketchDataUrl}
+                        tool={markupTool}
+                        color={markupColor}
+                        interactive={markupOpen}
+                        isLightMode={isLightMode}
+                        onSaveSketch={handleSaveSketch}
+                        undoSignal={sketchUndoSignal}
+                        clearSignal={sketchClearSignal}
+                      />
+                    </div>
+                  )}
+
+                  {/* Source Line Numbers + Textarea */}
+                  <div className="flex-1 flex min-h-[260px]">
+                    {isSourceLike && (
+                      <div
+                        style={{
+                          fontSize: `${effectiveFontSize}px`,
+                          lineHeight: 1.65,
+                        }}
+                        className="pr-3.5 mr-3 text-right font-mono opacity-35 select-none border-r border-black/[0.06] dark:border-white/[0.07] shrink-0 tabular-nums"
+                      >
+                        {Array.from({ length: Math.min(lineCount, 400) }, (_, idx) => (
+                          <div key={idx}>{idx + 1}</div>
+                        ))}
+                      </div>
+                    )}
+                    <textarea
+                      ref={textareaRef}
+                      value={activeTab.content}
+                      onChange={(e) => {
+                        updateContent(e.target.value);
+                        setCaretOffset(e.target.selectionStart ?? 0);
+                      }}
+                      onSelect={(e) => setCaretOffset(e.currentTarget.selectionStart ?? 0)}
+                      onKeyDown={handleTextareaKeyDown}
+                      spellCheck={!isSourceLike}
+                      placeholder={
+                        activeTab.format === "markdown"
+                          ? "Start writing your note…"
+                          : "Start typing…"
+                      }
+                      style={{
+                        fontSize: `${effectiveFontSize}px`,
+                        fontFamily: isSourceLike
+                          ? '"JetBrains Mono", Consolas, Menlo, monospace'
+                          : getFontStack(prefs.fontFamily),
+                        lineHeight: 1.65,
+                      }}
+                      className={`flex-1 w-full min-h-[280px] resize-none bg-transparent border-0 outline-none select-text ${
+                        prefs.wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"
+                      } text-[#1d1d1f] dark:text-[#f5f5f7] placeholder:opacity-30`}
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
             {/* Preview Pane */}
-            {showPreview && activeTab && (
+            {showPreview && (
               <div
                 ref={viewMode === "preview" ? mainScrollRef : undefined}
-                className="flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain px-6 py-4"
+                className="flex-1 min-w-0 h-full overflow-y-auto overscroll-y-contain px-6 md:px-9 pt-1 pb-16"
               >
                 <div
                   ref={viewMode === "preview" ? mainBounceRef : undefined}
-                  className="min-h-full"
+                  className="mx-auto max-w-[820px] min-h-full"
                 >
+                  {viewMode === "preview" && (
+                    <>
+                      <div className="text-center text-[11.5px] opacity-45 tabular-nums pb-3 select-none">
+                        {formatNoteFullTimestamp(activeTab.updatedAt || Date.now())}
+                      </div>
+                      <h1 className="text-[24px] md:text-[26px] font-bold tracking-tight mb-3">
+                        {activeTab.title || "Untitled"}
+                      </h1>
+                      {activeTab.sketchDataUrl && (
+                        <div className="my-3 rounded-[14px] overflow-hidden border border-black/[0.07] dark:border-white/[0.1] bg-white">
+                          <img
+                            src={activeTab.sketchDataUrl}
+                            alt="Sketch"
+                            className="block w-full h-auto"
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
                   <MarkdownPreviewPane
                     content={activeTab.content}
                     fontSize={effectiveFontSize}
@@ -2251,9 +2860,172 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
               </div>
             )}
           </div>
-        )}
+        ) : null}
 
-        {/* Transparent Bottom Status Bar */}
+        {/* Floating Bottom Markup Pill Dock (matching reference screenshot) */}
+        <AnimatePresence>
+          {!isSettingsView && markupOpen && activeTab && (
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={
+                settings.reduceAllMotion
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 460, damping: 32, mass: 0.72 }
+              }
+              className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 z-30 mac-notes-markup-dock rounded-full h-[46px] px-2 flex items-center gap-1"
+            >
+              {(
+                [
+                  { id: "select", label: "Select", icon: MousePointer2 },
+                  { id: "pen", label: "Pen", icon: PenTool },
+                  { id: "highlighter", label: "Highlighter", icon: Highlighter },
+                  { id: "eraser", label: "Eraser", icon: Eraser },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = markupTool === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-notes-plain-btn="true"
+                    onClick={() => setMarkupTool(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors ${
+                      active
+                        ? isLightMode
+                          ? "bg-[#1d1d1f] text-white"
+                          : "bg-white text-[#1d1d1f]"
+                        : "bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                    }`}
+                  >
+                    <Icon className="w-[16px] h-[16px]" />
+                  </button>
+                );
+              })}
+
+              {/* Color Swatch Dot + Popover */}
+              <div ref={paletteRef} className="relative flex items-center">
+                <button
+                  type="button"
+                  data-notes-plain-btn="true"
+                  onClick={() => setColorPaletteOpen((prev) => !prev)}
+                  title="Stroke color"
+                  aria-label="Stroke color"
+                  className="w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 bg-transparent hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+                >
+                  <span
+                    className="w-[18px] h-[18px] rounded-full border border-black/20 dark:border-white/30"
+                    style={{ backgroundColor: markupColor }}
+                  />
+                </button>
+                <AnimatePresence>
+                  {colorPaletteOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                      transition={{ duration: 0.12 }}
+                      className="mac-notes-markup-dock absolute bottom-[48px] left-1/2 -translate-x-1/2 rounded-full px-2.5 py-2 flex items-center gap-1.5"
+                    >
+                      {MARKUP_COLORS.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          data-notes-plain-btn="true"
+                          onClick={() => {
+                            setMarkupColor(hex);
+                            setColorPaletteOpen(false);
+                          }}
+                          aria-label={`Color ${hex}`}
+                          className={`w-[20px] h-[20px] rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                            markupColor === hex
+                              ? "ring-2 ring-[#007aff] ring-offset-1 border-white"
+                              : "border-black/20 dark:border-white/25"
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <span className="w-px h-5 bg-black/12 dark:bg-white/15 mx-0.5" />
+
+              {/* Shape Rect */}
+              <button
+                type="button"
+                data-notes-plain-btn="true"
+                onClick={() => setMarkupTool("rect")}
+                title="Rectangle shape"
+                aria-label="Rectangle shape"
+                className={`w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors ${
+                  markupTool === "rect"
+                    ? isLightMode
+                      ? "bg-[#1d1d1f] text-white"
+                      : "bg-white text-[#1d1d1f]"
+                    : "bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
+                }`}
+              >
+                <Square className="w-[15px] h-[15px]" />
+              </button>
+
+              {/* Insert Text prompt focus */}
+              <button
+                type="button"
+                data-notes-plain-btn="true"
+                onClick={() => {
+                  setMarkupTool("select");
+                  textareaRef.current?.focus();
+                }}
+                title="Switch to text"
+                aria-label="Switch to text"
+                className="w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+              >
+                <Type className="w-[16px] h-[16px]" />
+              </button>
+
+              <button
+                type="button"
+                data-notes-plain-btn="true"
+                onClick={() => setSketchUndoSignal((n) => n + 1)}
+                title="Undo stroke"
+                aria-label="Undo stroke"
+                className="w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+              >
+                <Undo2 className="w-[15px] h-[15px]" />
+              </button>
+
+              <button
+                type="button"
+                data-notes-plain-btn="true"
+                onClick={() => setSketchClearSignal((n) => n + 1)}
+                title="Clear sketch"
+                aria-label="Clear sketch"
+                className="w-[34px] h-[34px] rounded-full flex items-center justify-center border-0 bg-transparent opacity-75 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] cursor-pointer"
+              >
+                <Trash2 className="w-[15px] h-[15px]" />
+              </button>
+
+              <button
+                type="button"
+                data-notes-plain-btn="true"
+                onClick={() => setMarkupOpen(false)}
+                title="Done drawing"
+                aria-label="Done drawing"
+                className="w-[32px] h-[32px] rounded-full flex items-center justify-center border-0 cursor-pointer ml-0.5 bg-[#007aff] text-white hover:opacity-90"
+              >
+                <Check className="w-[15px] h-[15px]" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Optional Bottom Status Bar (off by default to match reference) */}
         {!isSettingsView && prefs.showStatusBar && activeTab && (
           <footer className="mac-notes-statusbar-surface h-[28px] px-4 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-3 text-[11px] opacity-70 shrink-0 tabular-nums">
             <div className="flex items-center gap-3 min-w-0 truncate">
@@ -2349,15 +3121,6 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
             items={(() => {
               const t = contextMenu.tab;
               const items: WindowsContextMenuItem[] = [
-                {
-                  id: "rename",
-                  label: "Rename",
-                  icon: <PenLine className="w-4 h-4" />,
-                  onSelect: () => {
-                    setEditingTitleId(t.id);
-                    setTitleDraft(t.title);
-                  },
-                },
                 {
                   id: "duplicate",
                   label: "Duplicate",

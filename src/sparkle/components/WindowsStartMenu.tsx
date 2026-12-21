@@ -103,8 +103,8 @@ function renderRecentlyOpenedMiniIcon(item: StartForYouItem): React.ReactNode {
         <Tv className="w-4 h-4 shrink-0 opacity-80" />
       );
     case "note":
-      return START_APP_ICONS["app-notes"] ? (
-        START_APP_ICONS["app-notes"]("w-4 h-4 shrink-0")
+      return START_APP_ICONS["app-notepad"] ? (
+        START_APP_ICONS["app-notepad"]("w-4 h-4 shrink-0")
       ) : (
         <StickyNote className="w-4 h-4 shrink-0 text-amber-500" />
       );
@@ -592,7 +592,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
   const companionCollectionApps = useMemo(() => {
     const preferredIds = [
       "app-flower",
-      "app-notes",
+      "app-notepad",
       "app-photos",
       "app-html-writer",
       "app-calculator",
@@ -672,7 +672,7 @@ export const WindowsStartMenu: React.FC<WindowsStartMenuProps> = ({
           },
           onClick: () => {
             setActiveNoteId(latestNote.id);
-            onLaunchRoute("/notes");
+            onLaunchRoute("/notepad");
             onClose();
           },
         });

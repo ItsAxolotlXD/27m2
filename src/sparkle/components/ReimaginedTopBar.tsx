@@ -425,14 +425,8 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
           onSelect: () => onLaunchNewWindow("/flower"),
         },
         {
-          id: "file-note",
-          label: "New Note",
-          icon: <StickyNote className="w-4 h-4" />,
-          onSelect: () => onLaunchNewWindow("/notes"),
-        },
-        {
           id: "file-slateboard",
-          label: "New Text Document",
+          label: "New Note",
           icon: <FileText className="w-4 h-4" />,
           onSelect: () => onLaunchNewWindow("/notepad"),
         },

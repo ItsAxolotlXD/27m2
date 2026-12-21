@@ -1220,7 +1220,7 @@ function buildDesktopIconFromPayload(
       name: payload.title || "Untitled Note",
       noteId: payload.noteId,
       colorId: payload.colorId,
-      route: "/notes",
+      route: "/notepad",
       gridCol: placement.col,
       gridRow: placement.row,
       freeX: placement.freeX,

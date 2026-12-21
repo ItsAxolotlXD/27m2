@@ -708,7 +708,7 @@ export const DesktopIconsLayer: React.FC<DesktopIconsLayerProps> = ({
 
       if (item.kind === "note") {
         if (item.noteId) setActiveNoteId(item.noteId);
-        onLaunchRoute("/notes", { noteId: item.noteId });
+        onLaunchRoute("/notepad", { noteId: item.noteId });
         return;
       }
 

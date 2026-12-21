@@ -1994,7 +1994,7 @@ const renderWidgetCardSurface = ({
         {
           label: "Notes",
           bg: "linear-gradient(135deg,#0ea5e9,#0369a1)",
-          route: "/notes",
+          route: "/notepad",
           icon: <Fluent3DNotesIcon className={iconCls} />,
         },
         {
