@@ -395,10 +395,10 @@ const INTENT_RULES: readonly IntentRule[] = [
   {
     id: "nl-task-manager",
     aspectId: "page-task-manager",
-    title: "Task Manager",
+    title: "Activity Monitor",
     subtitle: "Open",
-    route: "/task-manager",
-    startAppId: "app-task-manager",
+    route: "/activity-monitor",
+    startAppId: "app-activity-monitor",
     phrases: [
       "check cpu usage",
       "memory usage",
@@ -1308,10 +1308,10 @@ export function resolveDynamicSearchPreview(
     return {
       kind: "task-manager",
       id: "preview-task-manager",
-      topTitle: "Task Manager",
+      topTitle: "Activity Monitor",
       topSubtitle: "System Performance · Live Telemetry",
       ctaLabel: "Open",
-      route: "/task-manager",
+      route: "/activity-monitor",
       cpuPercent: tm?.cpuPercent ?? 12.4,
       memoryPercent: tm?.memoryPercent ?? 41,
       memoryUsedGb: tm?.memoryUsedGb ?? 6.6,

@@ -2378,13 +2378,13 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
       },
       {
         id: "page-task-manager",
-        title: "Task Monitor",
+        title: "Activity Monitor",
         subtitle: "Open",
-        startAppId: "app-task-manager",
+        startAppId: "app-activity-monitor",
         keywords:
-          "task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
+          "activity monitor task monitor task manager taskmgr processes performance app history startup apps users details services cpu memory disk network gpu",
         type: "page",
-        onSelect: () => onLaunchRoute("/task-manager"),
+        onSelect: () => onLaunchRoute("/activity-monitor"),
       },
       {
         id: "page-feedback",
@@ -3297,8 +3297,8 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         return;
       }
       if (preview.kind === "task-manager") {
-        saveToHistory("Task Monitor", { subtitle: "Task Monitor", type: "page" });
-        onLaunchRoute(preview.route);
+        saveToHistory("Activity Monitor", { subtitle: "Activity Monitor", type: "page" });
+        onLaunchRoute("/activity-monitor");
         setIsSearchOpen(false);
         setShowAllResults(false);
         setSearchQuery("");
@@ -5306,8 +5306,8 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                               appId: "app-screensight",
                                             },
                                             "page-task-manager": {
-                                              route: "/task-manager",
-                                              appId: "app-task-manager",
+                                              route: "/activity-monitor",
+                                              appId: "app-activity-monitor",
                                             },
                                             "trending-craftmine": {
                                               route: "/craftmine",

@@ -383,21 +383,23 @@ export const DirectCommandFlyout: React.FC<DirectCommandFlyoutProps> = ({
       return;
     }
 
-    // taskmgr / /taskmgr / task-manager / /task-manager
+    // taskmgr / /taskmgr / task-manager / /task-manager / activity-monitor
     if (
       cmd === "taskmgr" ||
       cmd === "/taskmgr" ||
       cmd === "task-manager" ||
-      cmd === "/task-manager"
+      cmd === "/task-manager" ||
+      cmd === "activity-monitor" ||
+      cmd === "/activity-monitor"
     ) {
       if (onLaunchRoute) {
-        onLaunchRoute("/task-manager");
+        onLaunchRoute("/activity-monitor");
       } else {
         window.dispatchEvent(
-          new CustomEvent("vplay:launch-legacy-route", { detail: { route: "/task-manager" } }),
+          new CustomEvent("vplay:launch-legacy-route", { detail: { route: "/activity-monitor" } }),
         );
       }
-      appendEntry(trimmed, [{ text: "Opened Task Manager.", tone: "success" }]);
+      appendEntry(trimmed, [{ text: "Opened Activity Monitor.", tone: "success" }]);
       onClose();
       return;
     }

@@ -28,6 +28,7 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   const base = (route || "/").split(/[?#]/)[0].toLowerCase();
   if (base === "/file-explorer" || base.startsWith("/file-explorer/")) return true;
   if (base === "/flower" || base.startsWith("/flower/")) return true;
+  if (base === "/activity-monitor" || base.startsWith("/activity-monitor/")) return true;
   if (
     base === "/system-settings" ||
     base.startsWith("/system-settings/") ||
@@ -42,6 +43,7 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   )
     return true;
   if (base === "/notepad" || base.startsWith("/notepad/")) return true;
+  if (base === "/slateboard" || base.startsWith("/slateboard/")) return true;
   if (
     base === "/notes" ||
     base.startsWith("/notes/") ||
@@ -609,7 +611,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     if (!dragTarget) return;
 
     const NO_DRAG_SELECTOR =
-      'button, input, textarea, select, a, [role="tab"], [data-window-no-drag]';
+      'button, [role="button"], input, textarea, select, a, [role="tab"], [data-window-no-drag]';
 
     const canStartDrag = (target: HTMLElement | null) => {
       if (!target || target.closest(NO_DRAG_SELECTOR)) return false;
@@ -1043,7 +1045,22 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/pc-settings/") ||
     tab.route === "/settings" ||
     tab.route.startsWith("/settings/");
-  const isMacTitlebarlessRoute = isFlowerRoute || isSystemSettingsRoute || isWeatherRoute;
+  const isActivityMonitorRoute =
+    tab.route === "/activity-monitor" ||
+    tab.route.startsWith("/activity-monitor/") ||
+    tab.route === "/task-manager" ||
+    tab.route.startsWith("/task-manager/");
+  const isMacNotesRoute =
+    tab.route === "/notepad" ||
+    tab.route.startsWith("/notepad/") ||
+    tab.route === "/slateboard" ||
+    tab.route.startsWith("/slateboard/");
+  const isMacTitlebarlessRoute =
+    isFlowerRoute ||
+    isSystemSettingsRoute ||
+    isWeatherRoute ||
+    isActivityMonitorRoute ||
+    isMacNotesRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1053,13 +1070,13 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     tab.route.startsWith("/draws/") ||
     tab.route === "/html-writer" ||
     tab.route.startsWith("/html-writer/") ||
-    tab.route === "/notepad" ||
-    tab.route.startsWith("/notepad/") ||
+    isMacNotesRoute ||
     tab.route === "/file-explorer" ||
     tab.route.startsWith("/file-explorer/") ||
     tab.route === "/flower" ||
     tab.route.startsWith("/flower/") ||
     isSystemSettingsRoute ||
+    isActivityMonitorRoute ||
     isPhotosRoute ||
     isFeedbackRoute ||
     isWeatherRoute ||
@@ -1277,6 +1294,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-flower-window={isFlowerRoute ? "true" : undefined}
         data-system-settings-window={isSystemSettingsRoute ? "true" : undefined}
         data-weather-window={isWeatherRoute ? "true" : undefined}
+        data-activity-monitor-window={isActivityMonitorRoute ? "true" : undefined}
+        data-mac-notes-window={isMacNotesRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1586,7 +1605,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 tab.route === "/task-manager" ||
                 tab.route.startsWith("/task-manager/") ||
                 isAddWidgetsRoute ||
-                isFlowerRoute
+                isFlowerRoute ||
+                isMacNotesRoute
                   ? "overflow-hidden flex flex-col"
                   : "overflow-y-auto overflow-x-hidden"
               } relative ${
@@ -1612,7 +1632,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   isFlowerRoute ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
-                  isAddWidgetsRoute
+                  isAddWidgetsRoute ||
+                  isMacNotesRoute
                     ? "h-full overflow-hidden"
                     : "min-h-full"
                 } ${
@@ -1640,13 +1661,13 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   isSoundMemosRoute ||
                   tab.route === "/html-writer" ||
                   tab.route.startsWith("/html-writer/") ||
-                  tab.route === "/notepad" ||
-                  tab.route.startsWith("/notepad/") ||
+                  isMacNotesRoute ||
                   tab.route === "/file-explorer" ||
                   tab.route.startsWith("/file-explorer/") ||
                   tab.route === "/flower" ||
                   tab.route.startsWith("/flower/") ||
                   isSystemSettingsRoute ||
+                  isActivityMonitorRoute ||
                   tab.route === "/task-manager" ||
                   tab.route.startsWith("/task-manager/") ||
                   isFeedbackRoute ||

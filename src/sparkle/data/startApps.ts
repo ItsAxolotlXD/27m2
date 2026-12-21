@@ -192,11 +192,11 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Accessibility",
   },
   {
-    id: "app-task-manager",
-    label: "Task Monitor",
-    route: "/task-manager",
+    id: "app-activity-monitor",
+    label: "Activity Monitor",
+    route: "/activity-monitor",
     keywords:
-      "task monitor task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
+      "activity monitor task monitor task manager taskmgr macos liquid glass processes performance app history startup apps users details services cpu memory disk network gpu",
     category: "Developer Tools",
   },
   {

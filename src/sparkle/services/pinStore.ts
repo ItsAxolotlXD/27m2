@@ -21,7 +21,7 @@ export const DEFAULT_TASKBAR_PINS: readonly TaskbarPin[] = [
   { route: "/weather", title: "Weather" },
   { route: "/screensight", title: "Screensight" },
   { route: "/feedback", title: "Feedback" },
-  { route: "/task-manager", title: "Task Monitor" },
+  { route: "/activity-monitor", title: "Activity Monitor" },
   { route: "/system-settings", title: "System Preferences" },
 ];
 
@@ -34,6 +34,7 @@ const TASKBAR_PINS_MIGRATED_V6_KEY = "sparkle_taskbar_pins_migrated_v6";
 const TASKBAR_PINS_MIGRATED_V7_KEY = "sparkle_taskbar_pins_migrated_v7";
 const TASKBAR_PINS_MIGRATED_V8_KEY = "sparkle_taskbar_pins_migrated_v8";
 const TASKBAR_PINS_MIGRATED_V9_KEY = "sparkle_taskbar_pins_migrated_v9";
+const TASKBAR_PINS_MIGRATED_V10_KEY = "sparkle_taskbar_pins_migrated_v10";
 const TASKBAR_ORDER_KEY = "sparkle_taskbar_order_v1";
 const START_UNPINNED_KEY = "sparkle_start_unpinned_v1";
 
@@ -221,6 +222,28 @@ const loadState = (): PinState => {
         localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
       }
       localStorage.setItem(TASKBAR_PINS_MIGRATED_V9_KEY, "1");
+    }
+    if (!localStorage.getItem(TASKBAR_PINS_MIGRATED_V10_KEY)) {
+      if (Array.isArray(rawPins)) {
+        let replaced = false;
+        const next: TaskbarPin[] = [];
+        for (const p of taskbarPins) {
+          if (
+            routeBelongsTo(p.route, "/task-manager") ||
+            routeBelongsTo(p.route, "/activity-monitor")
+          ) {
+            if (!replaced) {
+              next.push({ route: "/activity-monitor", title: "Activity Monitor" });
+              replaced = true;
+            }
+            continue;
+          }
+          next.push(p);
+        }
+        taskbarPins = next;
+        localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
+      }
+      localStorage.setItem(TASKBAR_PINS_MIGRATED_V10_KEY, "1");
     }
   } catch {
     // ignore storage errors

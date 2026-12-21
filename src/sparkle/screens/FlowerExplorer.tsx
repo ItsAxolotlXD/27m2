@@ -2693,7 +2693,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
         <header
           ref={toolbarRef}
           data-window-drag-region="true"
-          className={`h-[54px] pr-3.5 ${
+          className={`flower-titlebar-surface h-[54px] pr-3.5 ${
             isInsideWindowFrame && !sidebarOpen ? "pl-[78px]" : "pl-3.5"
           } flex items-center gap-2.5 shrink-0 z-20 transition-[padding] duration-150`}
         >
@@ -2805,6 +2805,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
             <button
               type="button"
               data-flower-pill-btn="true"
+              data-flower-shiny-btn="true"
               onClick={() => {
                 setSortMenuOpen((p) => !p);
                 setTagMenuOpen(false);
@@ -2812,7 +2813,7 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
               }}
               aria-label="Sort and group"
               title="Sort items"
-              className="h-[34px] px-2.5 rounded-full flex items-center gap-1 cursor-pointer flower-toolbar-pill"
+              className="relative h-[34px] px-2.5 rounded-full flex items-center gap-1 cursor-pointer flower-toolbar-pill"
             >
               <GroupSortIcon className="w-[16px] h-[16px]" />
               <ChevronDown className="w-3 h-3 opacity-65" />
@@ -3071,10 +3072,11 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
           <button
             type="button"
             data-flower-pill-btn="true"
+            data-flower-shiny-btn="true"
             onClick={() => fileImportInputRef.current?.click()}
             aria-label="Import files from device"
             title="Import files from device"
-            className={`menubar-search-capsule w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer border-0 shrink-0 ${
+            className={`relative menubar-search-capsule w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer border-0 shrink-0 ${
               isLightMode
                 ? "text-[#111827]/75 hover:text-[#111827]"
                 : "text-white/85 hover:text-white"
@@ -3083,60 +3085,87 @@ export const FlowerExplorer: React.FC<FlowerExplorerProps> = ({ navigate, routeS
             <Plus className="w-[15px] h-[15px] shrink-0" />
           </button>
 
-          {/* Search Pill / Icon-Only Button matching menubar search bar */}
-          {searchOpen ? (
-            <div className="menubar-search-capsule h-[30px] w-[184px] pl-3 pr-2.5 rounded-full flex items-center gap-2 shrink-0">
-              <SearchSparkle
-                className={`w-[15px] h-[15px] shrink-0 opacity-90 ${
-                  isLightMode ? "text-[#111827]/75" : "text-white/85"
-                }`}
-              />
-              <input
-                ref={searchInputRef}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setSearchQuery("");
-                    setSearchOpen(false);
-                  }
-                }}
-                placeholder="Search"
-                aria-label="Search"
-                className={`w-full bg-transparent border-0 outline-none text-[12px] ${
-                  isLightMode
-                    ? "text-[#111827] placeholder:text-[#111827]/65"
-                    : "text-white placeholder:text-white/70"
-                }`}
-              />
-              <button
-                type="button"
-                data-flower-pill-btn="true"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSearchOpen(false);
-                }}
-                aria-label="Close search"
-                className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer border-0 bg-transparent shrink-0"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              data-flower-pill-btn="true"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className={`menubar-search-capsule w-[30px] h-[30px] rounded-full flex items-center justify-center cursor-pointer border-0 shrink-0 ${
-                isLightMode
-                  ? "text-[#111827]/75 hover:text-[#111827]"
-                  : "text-white/85 hover:text-white"
-              }`}
-            >
-              <SearchSparkle className="w-[15px] h-[15px] shrink-0 opacity-90" />
-            </button>
-          )}
+          {/* Search Pill / Icon-Only Button with smooth morph animation */}
+          <motion.div
+            data-flower-shiny-btn="true"
+            data-window-no-drag="true"
+            role={searchOpen ? undefined : "button"}
+            tabIndex={searchOpen ? undefined : 0}
+            aria-label={searchOpen ? undefined : "Search"}
+            onClick={() => {
+              if (!searchOpen) setSearchOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (!searchOpen && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                setSearchOpen(true);
+              }
+            }}
+            initial={false}
+            animate={{
+              width: searchOpen ? 184 : 30,
+              paddingLeft: searchOpen ? 12 : 7.5,
+              paddingRight: searchOpen ? 10 : 7.5,
+            }}
+            transition={
+              settings.reduceAllMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 460, damping: 34, mass: 0.72 }
+            }
+            className={`relative menubar-search-capsule h-[30px] rounded-full flex items-center gap-2 shrink-0 overflow-hidden ${
+              searchOpen ? "" : "cursor-pointer"
+            } ${
+              isLightMode
+                ? "text-[#111827]/75 hover:text-[#111827]"
+                : "text-white/85 hover:text-white"
+            }`}
+          >
+            <SearchSparkle className="w-[15px] h-[15px] shrink-0 opacity-90" />
+            <AnimatePresence initial={false}>
+              {searchOpen && (
+                <motion.div
+                  key="flower-search-input-wrap"
+                  initial={settings.reduceAllMotion ? false : { opacity: 0, x: 6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={settings.reduceAllMotion ? { opacity: 0 } : { opacity: 0, x: 6 }}
+                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center gap-1.5 flex-1 min-w-0"
+                >
+                  <input
+                    ref={searchInputRef}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setSearchQuery("");
+                        setSearchOpen(false);
+                      }
+                    }}
+                    placeholder="Search"
+                    aria-label="Search"
+                    className={`w-full min-w-0 bg-transparent border-0 outline-none text-[12px] ${
+                      isLightMode
+                        ? "text-[#111827] placeholder:text-[#111827]/65"
+                        : "text-white placeholder:text-white/70"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    data-flower-pill-btn="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchQuery("");
+                      setSearchOpen(false);
+                    }}
+                    aria-label="Close search"
+                    className="w-4 h-4 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 cursor-pointer border-0 bg-transparent shrink-0"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
         </header>
 
         {/* Main Content Viewport */}

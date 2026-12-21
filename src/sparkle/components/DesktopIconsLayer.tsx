@@ -201,7 +201,12 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
   if (id === "app-screensight" || r.startsWith("/screensight")) {
     return <Fluent3DScreensightIcon className={cls} />;
   }
-  if (id === "app-task-manager" || r.startsWith("/task-manager")) {
+  if (
+    id === "app-activity-monitor" ||
+    id === "app-task-manager" ||
+    r.startsWith("/activity-monitor") ||
+    r.startsWith("/task-manager")
+  ) {
     return <Fluent3DTaskManagerIcon className={cls} />;
   }
   if (id === "app-craftmine" || r.startsWith("/craftmine")) {

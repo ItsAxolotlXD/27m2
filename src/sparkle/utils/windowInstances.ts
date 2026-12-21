@@ -47,7 +47,13 @@ export function getAppGroup(route: string): string {
   if (b === "/clock" || b.startsWith("/clock/")) return "clock";
   if (b === "/sound-memos" || b.startsWith("/sound-memos/")) return "sound-memos";
   if (b === "/screensight" || b.startsWith("/screensight/")) return "screensight";
-  if (b === "/task-manager" || b.startsWith("/task-manager/")) return "task-manager";
+  if (
+    b === "/activity-monitor" ||
+    b.startsWith("/activity-monitor/") ||
+    b === "/task-manager" ||
+    b.startsWith("/task-manager/")
+  )
+    return "activity-monitor";
   if (b === "/sodver" || b.startsWith("/sodver/")) return "sodver";
   if (b === "/add-widgets" || b.startsWith("/add-widgets/")) return "add-widgets";
   return b;
@@ -70,7 +76,8 @@ const GROUP_LAUNCH_ROUTES: Record<string, string> = {
   clock: "/clock",
   "sound-memos": "/sound-memos",
   screensight: "/screensight",
-  "task-manager": "/task-manager",
+  "task-manager": "/activity-monitor",
+  "activity-monitor": "/activity-monitor",
   sodver: "/sodver",
   "add-widgets": "/add-widgets",
 };
@@ -85,7 +92,7 @@ export function getAppLaunchRoute(route: string): string {
 const SINGLE_INSTANCE_GROUPS = new Set([
   "system-settings",
   "sodver",
-  "task-manager",
+  "activity-monitor",
   "add-widgets",
 ]);
 

@@ -604,9 +604,9 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
         },
         {
           id: "tools-taskmgr",
-          label: "Task Monitor",
+          label: "Activity Monitor",
           icon: <Activity className="w-4 h-4" />,
-          onSelect: () => onLaunchRoute("/task-manager"),
+          onSelect: () => onLaunchRoute("/activity-monitor"),
         },
         {
           id: "tools-about",
@@ -1199,7 +1199,7 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => runMenuAction(() => onLaunchRoute("/task-manager"))}
+                            onClick={() => runMenuAction(() => onLaunchRoute("/activity-monitor"))}
                             className="w-full h-[32px] px-2.5 rounded-[5px] flex items-center gap-2.5 text-[13px] font-normal text-left border-none bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07] active:bg-black/[0.07] dark:active:bg-white/[0.1] text-[#1a1a1a] dark:text-[#f3f3f3] transition-colors cursor-pointer"
                           >
                             <Activity className="w-4 h-4 shrink-0" />

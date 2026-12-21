@@ -909,19 +909,20 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               type="button"
               data-active={active ? "true" : "false"}
               onClick={() => navigateToSection(item.id)}
-              style={active ? { backgroundColor: activeAccent.hex } : undefined}
-              className={`macos-sidebar-item w-full h-[30px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
+              className={`macos-sidebar-item w-full h-[30px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
                 active
-                  ? "text-white shadow-[0_1px_2px_rgba(0,0,0,0.16)]"
-                  : "bg-transparent text-[#1d1d1f] dark:text-white/90 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  ? "bg-black/[0.08] dark:bg-white/[0.16] text-[#111827] dark:text-white"
+                  : "bg-transparent text-[#1f2937] dark:text-white/85 hover:bg-black/[0.045] dark:hover:bg-white/[0.08]"
               }`}
             >
-              <Icon
-                className={`macos-sidebar-icon w-[16px] h-[16px] shrink-0 ${
-                  active ? "text-white" : isLightMode ? "text-black" : "text-white"
-                }`}
-              />
-              <span className="truncate">{item.label}</span>
+              <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+                <Icon
+                  className={`macos-sidebar-icon w-[15px] h-[15px] shrink-0 ${
+                    isLightMode ? "text-black" : "text-white"
+                  }`}
+                />
+              </span>
+              <span className="truncate flex-1">{item.label}</span>
             </button>
           );
         })}
@@ -2830,7 +2831,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           <motion.aside
             key="macos-settings-sidebar"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 236, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="macos-settings-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
@@ -2878,18 +2879,18 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             <nav
               ref={sidebarScrollRef}
               aria-label="System Preferences categories"
-              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pb-4"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pb-3"
             >
-              <div ref={sidebarBounceRef} className="space-y-3">
+              <div ref={sidebarBounceRef} className="space-y-4">
                 {/* Account Profile Card */}
                 {!searchQuery.trim() && (
                   <button
                     type="button"
                     onClick={() => navigateToSection("accounts")}
-                    className={`w-full px-2 py-2 rounded-[9px] flex items-center gap-2.5 text-left cursor-pointer border-0 transition-colors ${
+                    className={`macos-sidebar-item w-full px-2 py-2 rounded-[9px] flex items-center gap-2 text-left cursor-pointer border-0 transition-colors ${
                       activeSection === "accounts"
-                        ? "bg-black/[0.08] dark:bg-white/[0.14]"
-                        : "bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.07]"
+                        ? "bg-black/[0.08] dark:bg-white/[0.16] text-[#111827] dark:text-white"
+                        : "bg-transparent hover:bg-black/[0.045] dark:hover:bg-white/[0.08]"
                     }`}
                   >
                     {resolvedProfile.avatarUrl ? (

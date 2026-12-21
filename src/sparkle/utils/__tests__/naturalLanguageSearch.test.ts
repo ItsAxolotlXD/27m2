@@ -99,11 +99,11 @@ describe("matchNaturalLanguageIntents", () => {
       "disk",
       "gpu",
     ]) {
-      expect(matchNaturalLanguageIntents(kw)[0]?.route).toBe("/task-manager");
+      expect(matchNaturalLanguageIntents(kw)[0]?.route).toBe("/activity-monitor");
     }
     expect(matchNaturalLanguageIntents("photopea")[0]?.route).not.toBe("/weather");
     expect(
-      matchNaturalLanguageIntents("floating taskbar").some((m) => m.route === "/task-manager"),
+      matchNaturalLanguageIntents("floating taskbar").some((m) => m.route === "/activity-monitor"),
     ).toBe(false);
   });
 });

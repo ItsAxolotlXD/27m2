@@ -15534,7 +15534,9 @@ html.liquid-glass
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.15) !important;
@@ -15693,7 +15695,9 @@ html.liquid-glass
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.24) !important;
@@ -15847,7 +15851,9 @@ html.liquid-glass
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.3) !important;
@@ -16001,7 +16007,9 @@ html.liquid-glass.light-mode
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ) {
   background-color: rgba(255, 255, 255, 0.6) !important;
@@ -16159,7 +16167,9 @@ html.liquid-glass.light-mode
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ):hover {
   background-color: rgba(255, 255, 255, 0.76) !important;
@@ -16313,7 +16323,9 @@ html.liquid-glass.light-mode
       [data-oobe-bg-picker="true"],
       .group\/traffic,
       #windows-calculator-app,
-      #flower-explorer-app
+      #flower-explorer-app,
+      #activity-monitor-app,
+      #mac-notes-app
     ) *
   ):active {
   background-color: rgba(255, 255, 255, 0.86) !important;
@@ -16343,36 +16355,48 @@ html.light-mode .windows-mica-frame[data-weather-window="true"],
 .windows-mica-frame[data-weather-window="true"][data-window-active="true"],
 .windows-mica-frame[data-weather-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-weather-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-weather-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-weather-window="true"][data-window-active="true"],
+.windows-mica-frame[data-activity-monitor-window="true"],
+html.dark .windows-mica-frame[data-activity-monitor-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-activity-monitor-window="true"],
+html.light-mode .windows-mica-frame[data-activity-monitor-window="true"],
+.windows-mica-frame[data-activity-monitor-window="true"][data-window-active="true"],
+.windows-mica-frame[data-activity-monitor-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-activity-monitor-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-activity-monitor-window="true"][data-window-active="true"],
+.windows-mica-frame[data-mac-notes-window="true"],
+html.dark .windows-mica-frame[data-mac-notes-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-mac-notes-window="true"],
+html.light-mode .windows-mica-frame[data-mac-notes-window="true"],
+.windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"],
+.windows-mica-frame[data-mac-notes-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-mac-notes-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
-#flower-explorer-app .flower-canvas-surface {
-  background-color: #1c1d21;
-}
-
-#flower-explorer-app[data-flower-theme="light"] .flower-canvas-surface {
-  background-color: #ffffff;
-}
-
+#flower-explorer-app .flower-canvas-surface,
 html.liquid-glass #flower-explorer-app .flower-canvas-surface {
-  background-color: rgba(26, 27, 32, 0.82);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
+#flower-explorer-app[data-flower-theme="light"] .flower-canvas-surface,
 html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas-surface {
-  background-color: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Unified OS sidebar style: 60% opacity black/white with 10px blur (50% of 20px), matching System Preferences & Searcher */
 #flower-explorer-app .flower-sidebar-surface,
 #system-settings-app .macos-settings-sidebar,
+#activity-monitor-app .activity-monitor-sidebar,
+#mac-notes-app .mac-notes-sidebar,
 .window-app-sidebar,
 [data-unified-sidebar="true"],
 html:not(.light-mode) #waves-desktop-sidebar,
@@ -16391,6 +16415,8 @@ html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
 
 #flower-explorer-app[data-flower-theme="light"] .flower-sidebar-surface,
 #system-settings-app[data-settings-theme="light"] .macos-settings-sidebar,
+#activity-monitor-app[data-activity-theme="light"] .activity-monitor-sidebar,
+#mac-notes-app[data-notes-theme="light"] .mac-notes-sidebar,
 html.light-mode .window-app-sidebar,
 html.light-mode [data-unified-sidebar="true"],
 html.light-mode #waves-desktop-sidebar,
@@ -16597,9 +16623,12 @@ html.liquid-glass #system-settings-app .macos-settings-search:focus-within::afte
   color: #000000;
 }
 
-#system-settings-app .macos-sidebar-item[data-active="true"] .macos-sidebar-icon,
+#system-settings-app .macos-sidebar-item[data-active="true"] .macos-sidebar-icon {
+  color: #ffffff;
+}
+
 #system-settings-app[data-settings-theme="light"] .macos-sidebar-item[data-active="true"] .macos-sidebar-icon {
-  color: #ffffff !important;
+  color: #000000;
 }
 
 /* System Preferences Oval Toggle Switch — overrides global WinUI 3 button[role="switch"] rules */
@@ -16714,10 +16743,12 @@ html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
 }
 
-/* Shiny Liquid Glass specular outline on Flower toolbar pills & standalone buttons */
+/* Shiny Liquid Glass specular outline on Flower toolbar pills, standalone buttons & search capsule */
 #flower-explorer-app .flower-toolbar-pill::after,
-#flower-explorer-app [data-flower-shiny-btn="true"]::after {
-  content: "";
+#flower-explorer-app [data-flower-shiny-btn="true"]::after,
+#flower-explorer-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -16747,7 +16778,8 @@ html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle
 }
 
 #flower-explorer-app[data-flower-theme="light"] .flower-toolbar-pill::after,
-#flower-explorer-app[data-flower-theme="light"] [data-flower-shiny-btn="true"]::after {
+#flower-explorer-app[data-flower-theme="light"] [data-flower-shiny-btn="true"]::after,
+#flower-explorer-app[data-flower-theme="light"] .menubar-search-capsule::after {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
@@ -16762,28 +16794,334 @@ html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle
 }
 
 #flower-explorer-app .flower-toolbar-pill:hover::after,
-#flower-explorer-app [data-flower-shiny-btn="true"]:hover::after {
+#flower-explorer-app [data-flower-shiny-btn="true"]:hover::after,
+#flower-explorer-app .menubar-search-capsule:hover::after,
+#flower-explorer-app .menubar-search-capsule:focus-within::after {
   opacity: 1;
 }
 
-#flower-explorer-app .flower-list-header {
-  background-color: rgba(28, 29, 33, 0.92);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
-
-#flower-explorer-app[data-flower-theme="light"] .flower-list-header {
-  background-color: rgba(255, 255, 255, 0.92);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
-
-#flower-explorer-app .flower-pathbar-surface {
-  background-color: rgba(28, 29, 33, 0.72);
-}
-
+#flower-explorer-app .flower-titlebar-surface,
+#flower-explorer-app[data-flower-theme="light"] .flower-titlebar-surface,
+#flower-explorer-app .flower-pathbar-surface,
 #flower-explorer-app[data-flower-theme="light"] .flower-pathbar-surface {
-  background-color: rgba(248, 249, 251, 0.85);
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#flower-explorer-app .flower-list-header,
+html.liquid-glass #flower-explorer-app .flower-list-header {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#flower-explorer-app[data-flower-theme="light"] .flower-list-header,
+html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-list-header {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── Activity Monitor (macOS Liquid Glass matching Searcher & System Preferences) ── */
+#activity-monitor-app .activity-monitor-canvas,
+html.liquid-glass #activity-monitor-app .activity-monitor-canvas {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#activity-monitor-app[data-activity-theme="light"] .activity-monitor-canvas,
+html.liquid-glass #activity-monitor-app[data-activity-theme="light"] .activity-monitor-canvas {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#activity-monitor-app .activity-monitor-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#activity-monitor-app[data-activity-theme="light"] .activity-monitor-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+#activity-monitor-app .activity-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#activity-monitor-app[data-activity-theme="light"] .activity-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.68);
+  color: #1d1d1f;
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+#activity-monitor-app .activity-toolbar-pill::after,
+#activity-monitor-app [data-activity-shiny-btn="true"]::after,
+#activity-monitor-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.68;
+  transition: opacity 0.2s ease;
+}
+
+#activity-monitor-app[data-activity-theme="light"] .activity-toolbar-pill::after,
+#activity-monitor-app[data-activity-theme="light"] [data-activity-shiny-btn="true"]::after,
+#activity-monitor-app[data-activity-theme="light"] .menubar-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#activity-monitor-app .activity-toolbar-pill:hover::after,
+#activity-monitor-app [data-activity-shiny-btn="true"]:hover::after,
+#activity-monitor-app .menubar-search-capsule:hover::after,
+#activity-monitor-app .menubar-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#activity-monitor-app .activity-titlebar-surface,
+#activity-monitor-app[data-activity-theme="light"] .activity-titlebar-surface,
+#activity-monitor-app .activity-statusbar-surface,
+#activity-monitor-app[data-activity-theme="light"] .activity-statusbar-surface {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#activity-monitor-app .activity-list-header,
+html.liquid-glass #activity-monitor-app .activity-list-header {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#activity-monitor-app[data-activity-theme="light"] .activity-list-header,
+html.liquid-glass #activity-monitor-app[data-activity-theme="light"] .activity-list-header {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── Notes (macOS Liquid Glass matching Searcher, System Preferences & Activity Monitor) ── */
+#mac-notes-app .mac-notes-canvas,
+html.liquid-glass #mac-notes-app .mac-notes-canvas {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-notes-app[data-notes-theme="light"] .mac-notes-canvas,
+html.liquid-glass #mac-notes-app[data-notes-theme="light"] .mac-notes-canvas {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-notes-app .mac-notes-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#mac-notes-app[data-notes-theme="light"] .mac-notes-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+#mac-notes-app .mac-notes-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#mac-notes-app[data-notes-theme="light"] .mac-notes-toolbar-pill {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.68);
+  color: #1d1d1f;
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+#mac-notes-app .mac-notes-toolbar-pill::after,
+#mac-notes-app [data-notes-shiny-btn="true"]::after,
+#mac-notes-app .menubar-search-capsule::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.15px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.68;
+  transition: opacity 0.2s ease;
+}
+
+#mac-notes-app[data-notes-theme="light"] .mac-notes-toolbar-pill::after,
+#mac-notes-app[data-notes-theme="light"] [data-notes-shiny-btn="true"]::after,
+#mac-notes-app[data-notes-theme="light"] .menubar-search-capsule::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+#mac-notes-app .mac-notes-toolbar-pill:hover::after,
+#mac-notes-app [data-notes-shiny-btn="true"]:hover::after,
+#mac-notes-app .menubar-search-capsule:hover::after,
+#mac-notes-app .menubar-search-capsule:focus-within::after {
+  opacity: 1;
+}
+
+#mac-notes-app .mac-notes-titlebar-surface,
+#mac-notes-app[data-notes-theme="light"] .mac-notes-titlebar-surface,
+#mac-notes-app .mac-notes-statusbar-surface,
+#mac-notes-app[data-notes-theme="light"] .mac-notes-statusbar-surface {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle,
+html.light-mode #mac-notes-app button[role="switch"].mac-oval-toggle,
+html:not(.light-mode) #mac-notes-app button[role="switch"].mac-oval-toggle {
+  width: 44px !important;
+  height: 22px !important;
+  min-width: 44px !important;
+  min-height: 22px !important;
+  border-radius: 9999px !important;
+  padding: 2px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  position: relative !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.2s ease, filter 0.15s ease !important;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="false"],
+html:not(.light-mode) #mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="false"] {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#mac-notes-app[data-notes-theme="light"] button[role="switch"].mac-oval-toggle[aria-checked="false"],
+html.light-mode #mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="false"] {
+  background-color: #e5e5ea !important;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="true"],
+html.light-mode #mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="true"],
+html:not(.light-mode) #mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="true"] {
+  background-color: var(--ui-accent, #34c759) !important;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle span {
+  display: block !important;
+  position: absolute !important;
+  top: 2px !important;
+  width: 26px !important;
+  height: 18px !important;
+  min-width: 26px !important;
+  min-height: 18px !important;
+  border-radius: 9999px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  transform: none !important;
+  translate: none !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+  transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  pointer-events: none !important;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="false"] span {
+  left: 2px !important;
+  right: auto !important;
+}
+
+#mac-notes-app button[role="switch"].mac-oval-toggle[aria-checked="true"] span {
+  left: 16px !important;
+  right: auto !important;
 }
 
 #flower-explorer-app .flower-popover,
@@ -16823,8 +17161,21 @@ html:not(.light-mode) #system-settings-app button[role="switch"].mac-oval-toggle
 #flower-explorer-app [data-flower-pill-btn="true"]:not(.flower-toolbar-pill):not([data-flower-shiny-btn="true"]):not(.menubar-search-capsule)::after,
 #flower-explorer-app [data-flower-sidebar-item="true"]::after,
 #flower-explorer-app [data-flower-menu-item="true"]::after,
+#flower-explorer-app .flower-list-header button::after,
+#flower-explorer-app .menubar-search-capsule button::after,
+#system-settings-app .macos-sidebar-item::after,
+#activity-monitor-app [data-activity-sidebar-item="true"]::after,
+#activity-monitor-app .activity-list-header button::after,
+#activity-monitor-app [data-activity-col-header="true"]::after,
+#activity-monitor-app [data-activity-plain-btn="true"]::after,
+#activity-monitor-app .menubar-search-capsule button::after,
+#mac-notes-app [data-notes-sidebar-item="true"]::after,
+#mac-notes-app [data-notes-plain-btn="true"]::after,
+#mac-notes-app .menubar-search-capsule button::after,
 [data-flower-menu-item="true"]::after {
+  content: none !important;
   display: none !important;
+  opacity: 0 !important;
 }
 
 

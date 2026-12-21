@@ -71,8 +71,8 @@ const Feedback = lazyWithRetry(() =>
   import("./screens/Feedback").then((m) => ({ default: m.Feedback })),
 );
 const WinUI3 = lazyWithRetry(() => import("./screens/WinUI3").then((m) => ({ default: m.WinUI3 })));
-const Notepad = lazyWithRetry(() =>
-  import("./screens/Notepad").then((m) => ({ default: m.Notepad })),
+const MacNotes = lazyWithRetry(() =>
+  import("./screens/MacNotes").then((m) => ({ default: m.MacNotes })),
 );
 const HtmlWriter = lazyWithRetry(() =>
   import("./screens/HtmlWriter").then((m) => ({ default: m.HtmlWriter })),
@@ -93,8 +93,8 @@ const Clock = lazyWithRetry(() => import("./screens/Clock").then((m) => ({ defau
 const SoundMemos = lazyWithRetry(() =>
   import("./screens/SoundMemos").then((m) => ({ default: m.SoundMemos })),
 );
-const TaskManager = lazyWithRetry(() =>
-  import("./screens/TaskManager").then((m) => ({ default: m.TaskManager })),
+const ActivityMonitor = lazyWithRetry(() =>
+  import("./screens/ActivityMonitor").then((m) => ({ default: m.ActivityMonitor })),
 );
 const Sodver = lazyWithRetry(() => import("./screens/Sodver").then((m) => ({ default: m.Sodver })));
 const AddWidgets = lazyWithRetry(() =>
@@ -165,7 +165,7 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/camera")) return "Camera";
   if (route.startsWith("/settings")) return "System Preferences";
   if (route.startsWith("/winui-3") || route.startsWith("/winui")) return "WinUI 3";
-  if (route.startsWith("/notepad")) return "Notes";
+  if (route.startsWith("/notepad") || route.startsWith("/slateboard")) return "Notes";
   if (route.startsWith("/html-writer")) return "HTML Playground";
   if (route.startsWith("/pc-settings")) return "System Preferences";
   if (
@@ -179,7 +179,8 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/clock")) return "Calendar and Clock";
   if (route.startsWith("/sound-memos")) return "Sound Memos";
   if (route.startsWith("/screensight")) return "Screensight";
-  if (route.startsWith("/task-manager")) return "Task Monitor";
+  if (route.startsWith("/task-manager") || route.startsWith("/activity-monitor"))
+    return "Activity Monitor";
   if (route.startsWith("/system-settings")) return "System Preferences";
   if (route.startsWith("/system-preferences")) return "System Preferences";
   if (route.startsWith("/project-odion")) return "System Preferences";
@@ -2656,7 +2657,8 @@ export default function App() {
         return <Photopea />;
 
       case "/notepad":
-        return <Notepad navigate={activeNav} routeState={activeState} />;
+      case "/slateboard":
+        return <MacNotes navigate={activeNav} routeState={activeState} />;
 
       case "/html-writer":
         return <HtmlWriter navigate={activeNav} routeState={activeState} />;
@@ -2687,7 +2689,8 @@ export default function App() {
         return <SystemSettings navigate={activeNav} routeState={activeState} />;
 
       case "/task-manager":
-        return <TaskManager navigate={activeNav} routeState={activeState} />;
+      case "/activity-monitor":
+        return <ActivityMonitor navigate={activeNav} routeState={activeState} />;
 
       case "/sodver":
         return <Sodver navigate={activeNav} onClose={onCloseWindow || (() => activeNav("/"))} />;
@@ -2914,7 +2917,9 @@ export default function App() {
                 currentRoute === "/system-settings" ||
                 currentRoute.startsWith("/system-settings/") ||
                 currentRoute === "/task-manager" ||
-                currentRoute.startsWith("/task-manager/"))
+                currentRoute.startsWith("/task-manager/") ||
+                currentRoute === "/activity-monitor" ||
+                currentRoute.startsWith("/activity-monitor/"))
                 ? "h-screen overflow-hidden"
                 : "min-h-screen"
             } transition-[padding] duration-[160ms] ease-[cubic-bezier(0.34,1.45,0.64,1)] ${
@@ -3176,6 +3181,8 @@ export default function App() {
                     currentRoute.startsWith("/system-settings/") ||
                     currentRoute === "/task-manager" ||
                     currentRoute.startsWith("/task-manager/") ||
+                    currentRoute === "/activity-monitor" ||
+                    currentRoute.startsWith("/activity-monitor/") ||
                     currentRoute === "/notepad" ||
                     currentRoute.startsWith("/notepad/") ||
                     currentRoute === "/html-writer" ||

@@ -553,7 +553,7 @@ function getAppBaselineMetrics(route: string, isActive: boolean, isMinimized: bo
     baseNet = 0;
     baseGpu = 0.6;
     subNames = ["Shell Directory Watcher", "Thumbnail Provider"];
-  } else if (clean.startsWith("/task-manager")) {
+  } else if (clean.startsWith("/task-manager") || clean.startsWith("/activity-monitor")) {
     baseCpu = 1.5;
     baseMem = 57.0;
     baseDisk = 0;
@@ -970,6 +970,9 @@ class TaskManagerStore {
       taskmgr: "/task-manager",
       "taskmgr.exe": "/task-manager",
       "task manager": "/task-manager",
+      "activity monitor": "/activity-monitor",
+      "activity-monitor": "/activity-monitor",
+      activity: "/activity-monitor",
       sodver: "/sodver",
       winver: "/sodver",
       notes: "/notes",

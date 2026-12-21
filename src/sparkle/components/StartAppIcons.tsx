@@ -277,6 +277,67 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
   "app-sodver": originalAppIcon("app-sodver"),
   "app-screensight": (cls = "w-8 h-8") => <Fluent3DScreensightIcon className={cls} />,
   "app-task-manager": originalAppIcon("app-task-manager"),
+  "app-activity-monitor": (cls = "w-8 h-8") => (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`fluent-3d-app-icon fluent-3d-app-icon--full ${cls} shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.28)]`}
+      aria-label="Activity Monitor"
+    >
+      <defs>
+        <linearGradient
+          id="activity-mon-bg"
+          x1="32"
+          y1="4"
+          x2="32"
+          y2="60"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#2c2f36" />
+          <stop offset="100%" stopColor="#14161a" />
+        </linearGradient>
+        <linearGradient
+          id="activity-mon-pulse"
+          x1="12"
+          y1="32"
+          x2="52"
+          y2="32"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#34c759" />
+          <stop offset="55%" stopColor="#30d158" />
+          <stop offset="100%" stopColor="#64d2ff" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#activity-mon-bg)" />
+      <rect
+        x="4.75"
+        y="4.75"
+        width="54.5"
+        height="54.5"
+        rx="13.25"
+        stroke="#ffffff"
+        strokeOpacity="0.18"
+        strokeWidth="1.5"
+      />
+      <g stroke="#ffffff" strokeOpacity="0.08" strokeWidth="1">
+        <line x1="12" y1="22" x2="52" y2="22" />
+        <line x1="12" y1="32" x2="52" y2="32" />
+        <line x1="12" y1="42" x2="52" y2="42" />
+        <line x1="22" y1="14" x2="22" y2="50" />
+        <line x1="32" y1="14" x2="32" y2="50" />
+        <line x1="42" y1="14" x2="42" y2="50" />
+      </g>
+      <path
+        d="M11 34H20L24.5 22L30.5 44L36 18L41.5 36L45 31H53"
+        stroke="url(#activity-mon-pulse)"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   "app-add-widgets": (cls = "w-7 h-7") => (
     <TintedAppTileIcon
       sizeClass={cls}
@@ -388,8 +449,8 @@ export function getStartAppIdForRoute(route: string): string {
   if (cleanRoute.startsWith("/screensight")) {
     return "app-screensight";
   }
-  if (cleanRoute.startsWith("/task-manager")) {
-    return "app-task-manager";
+  if (cleanRoute.startsWith("/task-manager") || cleanRoute.startsWith("/activity-monitor")) {
+    return "app-activity-monitor";
   }
   if (cleanRoute.startsWith("/add-widgets")) {
     return "app-add-widgets";

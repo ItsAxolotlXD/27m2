@@ -693,12 +693,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       },
       {
         id: "page-task-manager",
-        title: "Task Monitor",
+        title: "Activity Monitor",
         subtitle: "Open",
         keywords:
-          "task manager taskmgr processes performance app history startup apps users details services cpu memory disk network",
+          "activity monitor task monitor task manager taskmgr processes performance app history startup apps users details services cpu memory disk network gpu",
         type: "page",
-        onSelect: () => navigate("/task-manager"),
+        onSelect: () => navigate("/activity-monitor"),
       },
       {
         id: "page-notepad",
@@ -2248,7 +2248,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                         )
                           return "Search Searcher";
                         if (currentRoute.startsWith("/notepad")) return "Search Notes";
-                        if (currentRoute.startsWith("/task-manager")) return "Search Task Monitor";
+                        if (
+                          currentRoute.startsWith("/task-manager") ||
+                          currentRoute.startsWith("/activity-monitor")
+                        )
+                          return "Search Activity Monitor";
                         if (currentRoute.startsWith("/html-writer"))
                           return "Search HTML Playground";
                         if (currentRoute.startsWith("/project-odion")) return "Search Preferences";
