@@ -919,7 +919,7 @@ export const ActivityMonitor: React.FC<ActivityMonitorProps> = ({ navigate, rout
           <motion.aside
             key="activity-monitor-sidebar"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 204, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="activity-monitor-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"

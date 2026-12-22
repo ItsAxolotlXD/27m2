@@ -751,7 +751,7 @@ export const SoundMemos: React.FC<SoundMemosProps> = ({ routeState }) => {
         {/* Left Navigation & Recordings List Pane */}
         <aside
           data-unified-sidebar="true"
-          className="window-app-sidebar w-full sm:w-[244px] md:w-[258px] shrink-0 flex flex-col min-h-[180px] max-h-[40vh] sm:max-h-none border-b sm:border-b-0 sm:border-r border-black/[0.08] dark:border-white/[0.1]"
+          className="window-app-sidebar w-full sm:w-[248px] shrink-0 flex flex-col min-h-[180px] max-h-[40vh] sm:max-h-none border-b sm:border-b-0 sm:border-r border-black/[0.08] dark:border-white/[0.1]"
           style={sidebarSurfaceStyle}
         >
           {/* + Import file CTA */}

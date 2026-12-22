@@ -84,6 +84,7 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   if (base === "/sodver" || base === "/sodver/") return true;
   if (base.startsWith("/sodver/")) return true;
   if (base === "/photos" || base.startsWith("/photos/")) return true;
+  if (base === "/feedback" || base.startsWith("/feedback/")) return true;
   if (base === "/add-widgets" || base.startsWith("/add-widgets/")) return true;
   if (
     base === "/live-tv" ||
@@ -1128,7 +1129,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     isMacNotesRoute ||
     isMacWatchRoute ||
     isClockRoute ||
-    isPhotosRoute;
+    isPhotosRoute ||
+    isFeedbackRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
@@ -1369,6 +1371,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-mac-watch-window={isMacWatchRoute ? "true" : undefined}
         data-clock-window={isClockRoute ? "true" : undefined}
         data-photos-window={isPhotosRoute ? "true" : undefined}
+        data-feedback-window={isFeedbackRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1668,6 +1671,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
               className={`window-content-area w-full h-full ${
                 hasMergedTabBar ||
                 isPhotosRoute ||
+                isFeedbackRoute ||
                 tab.route === "/calculator" ||
                 tab.route.startsWith("/calculator/") ||
                 tab.route === "/sodver" ||
@@ -1695,6 +1699,7 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 className={`w-full ${showLaunchSplash ? "pointer-events-none" : ""} ${
                   hasMergedTabBar ||
                   isPhotosRoute ||
+                  isFeedbackRoute ||
                   tab.route === "/calculator" ||
                   tab.route.startsWith("/calculator/") ||
                   tab.route === "/sodver" ||

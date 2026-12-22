@@ -1122,7 +1122,7 @@ export const Weather: React.FC<WeatherProps> = ({ navigate }) => {
           }}
           className={`${
             isInsideWindowFrame ? "flex" : "hidden md:flex"
-          } relative z-20 w-[252px] shrink-0 h-full flex-col border-r border-white/[0.1] text-white`}
+          } relative z-20 w-[248px] shrink-0 h-full flex-col border-r border-white/[0.1] text-white`}
         >
           {renderSidebarContent(false)}
         </aside>
@@ -1154,7 +1154,7 @@ export const Weather: React.FC<WeatherProps> = ({ navigate }) => {
                 WebkitBackdropFilter: "blur(10px) saturate(150%)",
                 backdropFilter: "blur(10px) saturate(150%)",
               }}
-              className="relative z-10 w-[258px] max-w-[84%] h-full flex flex-col border-r border-white/[0.1] text-white"
+              className="relative z-10 w-[248px] max-w-[84%] h-full flex flex-col border-r border-white/[0.1] text-white"
             >
               {renderSidebarContent(true)}
             </motion.aside>

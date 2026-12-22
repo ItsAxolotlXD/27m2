@@ -3220,7 +3220,7 @@ export const Clock: React.FC<ClockProps> = ({ navigate, routeState }) => {
             key="mac-clock-sidebar"
             aria-label="Calendar and Clock navigation"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 236, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={
               settings.reduceAllMotion

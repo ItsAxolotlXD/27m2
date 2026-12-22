@@ -965,6 +965,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
             <button
               type="button"
               data-photos-sidebar-item="true"
+              data-active={!isSettingsOpen && navSection.kind === "all" ? "true" : "false"}
               onClick={() => selectNavSection({ kind: "all" })}
               aria-current={!isSettingsOpen && navSection.kind === "all" ? "page" : undefined}
               className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "all")}
@@ -975,6 +976,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
             <button
               type="button"
               data-photos-sidebar-item="true"
+              data-active={!isSettingsOpen && navSection.kind === "memories" ? "true" : "false"}
               onClick={() => selectNavSection({ kind: "memories" })}
               aria-current={!isSettingsOpen && navSection.kind === "memories" ? "page" : undefined}
               className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "memories")}
@@ -985,6 +987,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
             <button
               type="button"
               data-photos-sidebar-item="true"
+              data-active={!isSettingsOpen && navSection.kind === "favorites" ? "true" : "false"}
               onClick={() => selectNavSection({ kind: "favorites" })}
               aria-current={!isSettingsOpen && navSection.kind === "favorites" ? "page" : undefined}
               className={macSidebarItemClass(!isSettingsOpen && navSection.kind === "favorites")}
@@ -1049,6 +1052,9 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                 <button
                   type="button"
                   data-photos-sidebar-item="true"
+                  data-active={
+                    !isSettingsOpen && navSection.kind === "my-albums" ? "true" : "false"
+                  }
                   onClick={() => selectNavSection({ kind: "my-albums" })}
                   className={macSidebarItemClass(
                     !isSettingsOpen && navSection.kind === "my-albums",
@@ -1060,6 +1066,9 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                 <button
                   type="button"
                   data-photos-sidebar-item="true"
+                  data-active={
+                    !isSettingsOpen && navSection.kind === "shared-albums" ? "true" : "false"
+                  }
                   onClick={() => selectNavSection({ kind: "shared-albums" })}
                   className={macSidebarItemClass(
                     !isSettingsOpen && navSection.kind === "shared-albums",
@@ -1080,6 +1089,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                         key={album.id}
                         type="button"
                         data-photos-sidebar-item="true"
+                        data-active={isActive ? "true" : "false"}
                         onClick={() => selectNavSection({ kind: "album", albumId: album.id })}
                         className={macSidebarItemClass(isActive, "pl-8 pr-2.5")}
                       >
@@ -1150,6 +1160,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
                       key={folder.id}
                       type="button"
                       data-photos-sidebar-item="true"
+                      data-active={isActive ? "true" : "false"}
                       onClick={() => selectNavSection({ kind: "folder", folderId: folder.id })}
                       className={macSidebarItemClass(isActive)}
                     >
@@ -1218,6 +1229,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
           <button
             type="button"
             data-photos-sidebar-item="true"
+            data-active={isSettingsOpen ? "true" : "false"}
             onClick={() => {
               setIsSettingsOpen(true);
               closeSidebarDrawer();
@@ -1297,7 +1309,7 @@ export const Photos: React.FC<PhotosProps> = ({ navigate, searchQuery = "" }) =>
             key="mac-photos-sidebar"
             aria-label="Photos navigation"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 236, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={
               settings.reduceAllMotion

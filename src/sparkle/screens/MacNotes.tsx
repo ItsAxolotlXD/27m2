@@ -1824,7 +1824,7 @@ export const MacNotes: React.FC<MacNotesProps> = () => {
           <motion.aside
             key="mac-notes-sidebar"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 256, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={
               settings.reduceAllMotion

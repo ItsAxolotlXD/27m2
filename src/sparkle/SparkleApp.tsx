@@ -2949,6 +2949,8 @@ export default function App() {
                 currentRoute.startsWith("/flower/") ||
                 currentRoute === "/photos" ||
                 currentRoute.startsWith("/photos/") ||
+                currentRoute === "/feedback" ||
+                currentRoute.startsWith("/feedback/") ||
                 currentRoute === "/clock" ||
                 currentRoute.startsWith("/clock/") ||
                 currentRoute === "/sound-memos" ||
@@ -3210,6 +3212,8 @@ export default function App() {
                     currentRoute === "/screenbug" ||
                     currentRoute === "/photos" ||
                     currentRoute.startsWith("/photos/") ||
+                    currentRoute === "/feedback" ||
+                    currentRoute.startsWith("/feedback/") ||
                     currentRoute === "/gallery" ||
                     currentRoute === "/draws" ||
                     currentRoute.startsWith("/draws/") ||

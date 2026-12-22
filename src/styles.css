@@ -16442,7 +16442,15 @@ html.light-mode .windows-mica-frame[data-photos-window="true"],
 .windows-mica-frame[data-photos-window="true"][data-window-active="true"],
 .windows-mica-frame[data-photos-window="true"][data-window-active="false"],
 html:not(.light-mode) .windows-mica-frame[data-photos-window="true"][data-window-active="true"],
-html.light-mode .windows-mica-frame[data-photos-window="true"][data-window-active="true"] {
+html.light-mode .windows-mica-frame[data-photos-window="true"][data-window-active="true"],
+.windows-mica-frame[data-feedback-window="true"],
+html.dark .windows-mica-frame[data-feedback-window="true"],
+html:not(.light-mode) .windows-mica-frame[data-feedback-window="true"],
+html.light-mode .windows-mica-frame[data-feedback-window="true"],
+.windows-mica-frame[data-feedback-window="true"][data-window-active="true"],
+.windows-mica-frame[data-feedback-window="true"][data-window-active="false"],
+html:not(.light-mode) .windows-mica-frame[data-feedback-window="true"][data-window-active="true"],
+html.light-mode .windows-mica-frame[data-feedback-window="true"][data-window-active="true"] {
   background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
@@ -16471,6 +16479,7 @@ html.liquid-glass #flower-explorer-app[data-flower-theme="light"] .flower-canvas
 #mac-watch-app .mac-watch-sidebar,
 #mac-clock-app .mac-clock-sidebar,
 #mac-photos-app .mac-photos-sidebar,
+#mac-feedback-app .mac-feedback-sidebar,
 .window-app-sidebar,
 [data-unified-sidebar="true"],
 html:not(.light-mode) #waves-desktop-sidebar,
@@ -16494,6 +16503,7 @@ html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
 #mac-watch-app[data-watch-theme="light"] .mac-watch-sidebar,
 #mac-clock-app[data-clock-theme="light"] .mac-clock-sidebar,
 #mac-photos-app[data-photos-theme="light"] .mac-photos-sidebar,
+#mac-feedback-app[data-feedback-theme="light"] .mac-feedback-sidebar,
 html.light-mode .window-app-sidebar,
 html.light-mode [data-unified-sidebar="true"],
 html.light-mode #waves-desktop-sidebar,
@@ -16599,6 +16609,46 @@ html:not(.light-mode) .window-app-sidebar ~ div {
   border: 1px solid rgba(0, 0, 0, 0.07);
   -webkit-backdrop-filter: blur(18px) saturate(175%);
   backdrop-filter: blur(18px) saturate(175%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+/* ── Feedback (macOS-style Tahoe Liquid Glass) ── */
+#mac-feedback-app .mac-feedback-canvas {
+  background-color: #1e1f24;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#mac-feedback-app[data-feedback-theme="light"] .mac-feedback-canvas {
+  background-color: #f6f6f7;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#mac-feedback-app .mac-feedback-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#mac-feedback-app[data-feedback-theme="light"] .mac-feedback-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+#mac-feedback-app .mac-feedback-nav-pill {
+  background-color: rgba(30, 32, 40, var(--lg-buttons-opacity, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(var(--lg-buttons-blur, 10px)) saturate(160%);
+  backdrop-filter: blur(var(--lg-buttons-blur, 10px)) saturate(160%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+#mac-feedback-app[data-feedback-theme="light"] .mac-feedback-nav-pill {
+  background-color: rgba(255, 255, 255, var(--lg-buttons-opacity, 0.5));
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(var(--lg-buttons-blur, 10px)) saturate(175%);
+  backdrop-filter: blur(var(--lg-buttons-blur, 10px)) saturate(175%);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
@@ -16759,7 +16809,7 @@ html.liquid-glass #system-settings-app .macos-settings-search:focus-within::afte
 }
 
 #system-settings-app[data-settings-theme="light"] .macos-sidebar-item[data-active="true"] .macos-sidebar-icon {
-  color: #000000;
+  color: #ffffff;
 }
 
 /* System Preferences Oval Toggle Switch — overrides global WinUI 3 button[role="switch"] rules */
@@ -18420,3 +18470,171 @@ html.light-mode .fluent-modal-dialog .fluent-btn-primary {
 .fluent-modal-dialog .fluent-btn-primary:hover {
   filter: brightness(1.07) !important;
 }
+
+/* ── Unified Selected Sidebar Tab (#2170CC, 20px radius, white text & icon) ── */
+#system-settings-app .macos-sidebar-item[data-active="true"],
+html.light-mode #system-settings-app .macos-sidebar-item[data-active="true"],
+html.liquid-glass #system-settings-app .macos-sidebar-item[data-active="true"],
+html.light-mode.liquid-glass #system-settings-app .macos-sidebar-item[data-active="true"],
+#mac-feedback-app .macos-sidebar-item[data-active="true"],
+html.light-mode #mac-feedback-app .macos-sidebar-item[data-active="true"],
+html.liquid-glass #mac-feedback-app .macos-sidebar-item[data-active="true"],
+html.light-mode.liquid-glass #mac-feedback-app .macos-sidebar-item[data-active="true"],
+#mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"],
+html.light-mode #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"],
+html.liquid-glass #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"],
+html.light-mode.liquid-glass #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"],
+#mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"],
+#mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"],
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"],
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"],
+html.liquid-glass #mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"],
+html.liquid-glass #mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"],
+#mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"],
+#mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"],
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"],
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"],
+html.liquid-glass #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"],
+html.liquid-glass #mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"],
+#mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"],
+#mac-notes-app button[data-notes-sidebar-item="true"][data-notes-sidebar-compact="true"][data-active="true"],
+html.light-mode #mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"],
+html.liquid-glass #mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"],
+html.liquid-glass #mac-notes-app button[data-notes-sidebar-item="true"][data-notes-sidebar-compact="true"][data-active="true"],
+#flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"],
+html.light-mode #flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"],
+html.liquid-glass #flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"],
+#activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"],
+html.light-mode #activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"],
+html.liquid-glass #activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"],
+.window-app-sidebar .sidebar-nav-item[data-nav-active="true"],
+.window-app-sidebar .sidebar-nav-item[data-active="true"],
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"],
+html.liquid-glass .window-app-sidebar .sidebar-nav-item[data-nav-active="true"],
+#waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"],
+#waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"],
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"],
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"],
+html.liquid-glass #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"],
+html.liquid-glass #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] {
+  background-color: #2170CC !important;
+  background-image: none !important;
+  border-radius: 20px !important;
+  color: #ffffff !important;
+}
+
+#system-settings-app .macos-sidebar-item[data-active="true"]:hover,
+html.light-mode #system-settings-app .macos-sidebar-item[data-active="true"]:hover,
+#mac-feedback-app .macos-sidebar-item[data-active="true"]:hover,
+html.light-mode #mac-feedback-app .macos-sidebar-item[data-active="true"]:hover,
+#mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"]:hover,
+html.light-mode #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"]:hover,
+#mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"]:hover,
+#mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"]:hover,
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"]:hover,
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"]:hover,
+#mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"]:hover,
+#mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"]:hover,
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"]:hover,
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"]:hover,
+#mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"]:hover,
+html.light-mode #mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"]:hover,
+#flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"]:hover,
+html.light-mode #flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"]:hover,
+#activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"]:hover,
+html.light-mode #activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"]:hover,
+.window-app-sidebar .sidebar-nav-item[data-nav-active="true"]:hover,
+.window-app-sidebar .sidebar-nav-item[data-active="true"]:hover,
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"]:hover,
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-active="true"]:hover,
+#waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"]:hover,
+#waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:hover,
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"]:hover,
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:hover {
+  background-color: #2170CC !important;
+  background-image: none !important;
+  border-radius: 20px !important;
+  color: #ffffff !important;
+}
+
+#system-settings-app .macos-sidebar-item[data-active="true"] *,
+html.light-mode #system-settings-app .macos-sidebar-item[data-active="true"] *,
+#mac-feedback-app .macos-sidebar-item[data-active="true"] *,
+html.light-mode #mac-feedback-app .macos-sidebar-item[data-active="true"] *,
+#mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"] *,
+html.light-mode #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"] *,
+#mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"] *,
+#mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"] *,
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"] *,
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"] *,
+#mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] *,
+#mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"] *,
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] *,
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"] *,
+#mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"] *,
+html.light-mode #mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"] *,
+#flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"] *,
+html.light-mode #flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"] *,
+#activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"] *,
+html.light-mode #activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"] *,
+.window-app-sidebar .sidebar-nav-item[data-nav-active="true"] *,
+.window-app-sidebar .sidebar-nav-item[data-active="true"] *,
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"] *,
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-active="true"] *,
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"]:hover span,
+#waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] *,
+#waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] *,
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] span,
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] span,
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"]:hover span,
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:hover span,
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] *,
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] * {
+  color: #ffffff !important;
+}
+
+#system-settings-app .macos-sidebar-item[data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #system-settings-app .macos-sidebar-item[data-active="true"] svg:not(.fluent-3d-icon *),
+#mac-feedback-app .macos-sidebar-item[data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-feedback-app .macos-sidebar-item[data-active="true"] svg:not(.fluent-3d-icon *),
+#mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-watch-app button[data-watch-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+#mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"] svg:not(.fluent-3d-icon *),
+#mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][data-nav-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-clock-app button[data-clock-sidebar-item="true"][aria-current="page"] svg:not(.fluent-3d-icon *),
+#mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+#mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-photos-app button[data-photos-sidebar-item="true"][aria-current="page"] svg:not(.fluent-3d-icon *),
+#mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #mac-notes-app button[data-notes-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+#flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #flower-explorer-app button[data-flower-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+#activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+html.light-mode #activity-monitor-app button[data-activity-sidebar-item="true"][data-active="true"] svg:not(.fluent-3d-icon *),
+.window-app-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon *),
+.window-app-sidebar .sidebar-nav-item[data-active="true"] svg:not(.fluent-3d-icon *),
+#waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon *),
+#waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon *) {
+  color: #ffffff !important;
+}
+
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon):not(.fluent-3d-icon *),
+html.light-mode .window-app-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon) *:not(.fluent-3d-icon *),
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon):not(.fluent-3d-icon *),
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon):not(.fluent-3d-icon *),
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"]:hover svg:not(.fluent-3d-icon):not(.fluent-3d-icon *),
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:hover svg:not(.fluent-3d-icon):not(.fluent-3d-icon *),
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon) *:not(.fluent-3d-icon *),
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"] svg:not(.fluent-3d-icon) *:not(.fluent-3d-icon *),
+html.light-mode #waves-desktop-sidebar .sidebar-nav-item[data-nav-active="true"]:hover svg:not(.fluent-3d-icon) *:not(.fluent-3d-icon *),
+html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:hover svg:not(.fluent-3d-icon) *:not(.fluent-3d-icon *) {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+#mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] svg.fill-rose-500 {
+  fill: #ffffff !important;
+}
+

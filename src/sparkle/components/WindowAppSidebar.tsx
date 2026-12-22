@@ -1469,7 +1469,7 @@ export const WindowAppSidebar: React.FC<WindowAppSidebarProps> = ({
                   : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
               }
               style={overlaySurfaceStyle}
-              className="window-app-sidebar relative z-10 w-[252px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
+              className="window-app-sidebar relative z-10 w-[248px] max-w-[82%] h-full flex flex-col text-[#111827] dark:text-white select-none"
             >
               <div className="px-2.5 pt-2.5 pb-2 flex items-center justify-end shrink-0">
                 <button

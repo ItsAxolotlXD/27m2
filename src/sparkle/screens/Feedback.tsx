@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
@@ -8,6 +8,8 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ExternalLink,
   Flag,
@@ -18,9 +20,11 @@ import {
   Lightbulb,
   Lock,
   MessageSquare,
-  Newspaper,
+  PanelLeft,
   Paperclip,
+  Plus,
   RotateCcw,
+  Search,
   Share2,
   SlidersHorizontal,
   SquarePen,
@@ -28,20 +32,22 @@ import {
   Trash2,
   X,
 } from "@/sparkle/components/FluentRegularIcons";
-import { FluentSearchIcon } from "../components/FluentIcons";
+import { FluentHomeIcon } from "../components/FluentIcons";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
+import { getWindowFrameSurfaceStyle } from "../components/WindowAppSidebar";
 import {
   resetAppPreferenceSection,
   updateAppPreferenceSection,
   useAppPreferences,
 } from "../services/appPreferences";
 import { useSettings } from "../hooks/useSettings";
-import { WinUISelect } from "../components/WinUISelect";
+import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
+import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import { getContextMenuMotionProps } from "../components/FlyoutDropdown";
 import { getAccountLabel, useAuthSession } from "../services/authSession";
 import { showAppToast } from "../utils/toast";
 
-type FeedbackTab = "home" | "create" | "community" | "yours" | "settings";
+type FeedbackTab = "home" | "create" | "community" | "yours" | "options";
 type FeedbackKind = "suggestion" | "problem" | "compliment";
 type FeedbackStatus = "We've got it" | "We're working on this" | "We've made improvements";
 type SortOption = "upvotes" | "recent" | "comments";
@@ -126,7 +132,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
     type: "suggestion",
     title: "Add mini picture-in-picture playback when switching between desktop apps",
     description:
-      "When watching a live channel in Watch and opening Notes or Searcher, having an automatic mini floating player would make multitasking much smoother.",
+      "When watching a live channel in TV and opening Notes or Searcher, having an automatic mini floating player would make multitasking much smoother.",
     category: "Live TV & Watch",
     subCategory: "Video Player",
     status: "We've made improvements",
@@ -145,7 +151,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
       {
         id: "c-102",
         author: "Alex Tran",
-        text: "Works great in Windows mode too!",
+        text: "Works great in desktop mode too!",
         createdAt: Date.now() - 1000 * 60 * 60 * 24 * 6,
       },
     ],
@@ -157,7 +163,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
     type: "suggestion",
     title: "Support independent app themes without changing the whole desktop OS theme",
     description:
-      "It would be awesome if apps like Feedback Hub could choose Light or Dark mode independently from the global Windows personalization mode.",
+      "It would be awesome if apps like Feedback could choose Light or Dark mode independently from the global personalization mode.",
     category: "Preferences & Personalization",
     subCategory: "Appearance",
     status: "We've got it",
@@ -168,7 +174,7 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
       {
         id: "c-201",
         author: "Linh Pham",
-        text: "Agreed, per-app Light/Dark toggle is super useful for reading long threads.",
+        text: "Agreed, per-app Day/Night toggle is super useful for reading long threads.",
         createdAt: Date.now() - 1000 * 60 * 60 * 24 * 4,
       },
     ],
@@ -178,9 +184,9 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
   {
     id: "comm-3",
     type: "problem",
-    title: "Dockbar widgets board occasionally takes an extra frame to animate on cold open",
+    title: "Dock widgets board occasionally takes an extra frame to animate on cold open",
     description:
-      "On first open after boot, the Widgets board acrylic panel fades in slightly before the weather forecast cards finish populating.",
+      "On first open after boot, the Widgets board glass panel fades in slightly before the weather forecast cards finish populating.",
     category: "Desktop & Dockbar",
     subCategory: "Widgets",
     status: "We're working on this",
@@ -196,17 +202,17 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
   {
     id: "comm-4",
     type: "compliment",
-    title: "Love the macOS Liquid Glass blur and Fluent icons across Preferences and Searcher",
+    title: "Love the macOS Liquid Glass blur and rounded controls across Preferences and Searcher",
     description:
-      "The layered Mica translucency, smooth window snapping, and responsive keyboard shortcuts feel remarkably cohesive across every built-in app.",
+      "The layered glass translucency, smooth window snapping, and responsive keyboard shortcuts feel remarkably cohesive across every built-in app.",
     category: "Desktop & Dockbar",
-    subCategory: "Fluent Design",
+    subCategory: "Liquid Glass",
     status: "We've made improvements",
     isPublic: true,
     votes: 986,
     upvotedByMe: false,
     officialResponse:
-      "Thanks for the kind words! We're continuing to refine Fluent typography and glass contrast across every app.",
+      "Thanks for the kind words! We're continuing to refine typography and glass contrast across every app.",
     comments: [],
     createdAt: Date.now() - 1000 * 60 * 60 * 24 * 9,
     isMine: false,
@@ -230,8 +236,8 @@ const SEEDED_COMMUNITY_FEEDBACKS: FeedbackEntry[] = [
 ];
 
 function normalizeTab(section?: string): FeedbackTab {
-  if (section === "create") return "create";
   if (
+    section === "create" ||
     section === "suggestion" ||
     section === "bug" ||
     section === "problem" ||
@@ -241,7 +247,7 @@ function normalizeTab(section?: string): FeedbackTab {
   }
   if (section === "community") return "community";
   if (section === "yours") return "yours";
-  if (section === "settings") return "settings";
+  if (section === "settings" || section === "options") return "options";
   return "home";
 }
 
@@ -261,9 +267,9 @@ function formatRelativeTime(timestamp: number): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days === 1) return "Yesterday";
-  if (days < 30) return `${days} days ago`;
+  if (days < 30) return `${days}d ago`;
   const months = Math.floor(days / 30);
-  if (months < 12) return months === 1 ? "1 month ago" : `${months} months ago`;
+  if (months < 12) return months === 1 ? "1 mo ago" : `${months} mos ago`;
   return "Over a year ago";
 }
 
@@ -271,6 +277,21 @@ function formatKindLabel(kind: FeedbackKind): string {
   if (kind === "problem") return "Problem";
   if (kind === "compliment") return "Compliment";
   return "Suggestion";
+}
+
+function getTabTitle(tab: FeedbackTab): string {
+  switch (tab) {
+    case "home":
+      return "Feedback";
+    case "create":
+      return "New Feedback";
+    case "community":
+      return "Community";
+    case "yours":
+      return "Your Feedback";
+    case "options":
+      return "Options";
+  }
 }
 
 function loadUserFeedbacks(): FeedbackEntry[] {
@@ -341,71 +362,68 @@ function loadCommunityInteractions(): CommunityInteractionState {
   }
 }
 
-const SuggestionTileIcon: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <svg
-    width="46"
-    height="40"
-    viewBox="0 0 46 40"
-    fill="none"
-    aria-hidden="true"
-    className="fluent-3d-icon feedback-tile-icon"
+const MacToggle: React.FC<{
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}> = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => onChange(!checked)}
+    className={`relative w-[42px] h-[22px] rounded-full p-[2px] border-0 cursor-pointer shrink-0 transition-colors flex items-center ${
+      checked ? "justify-end bg-[#34c759]" : "justify-start bg-black/[0.18] dark:bg-white/[0.22]"
+    }`}
   >
-    <rect x="6" y="5" width="24" height="17" rx="3" fill={isDark ? "#6B7280" : "#9CA3AF"} />
-    <path d="M12 22L12 27L18 22H12Z" fill={isDark ? "#6B7280" : "#9CA3AF"} />
-    <rect x="11" y="10" width="14" height="2" rx="1" fill={isDark ? "#D1D5DB" : "#F3F4F6"} />
-    <rect x="11" y="14" width="10" height="2" rx="1" fill={isDark ? "#D1D5DB" : "#F3F4F6"} />
-    <circle cx="32" cy="26" r="9.5" fill={isDark ? "#4CC2FF" : "#0078D4"} />
-    <path
-      d="M32 21.5C30.067 21.5 28.5 23.067 28.5 25C28.5 26.26 29.16 27.36 30.15 27.98V29.1C30.15 29.43 30.42 29.7 30.75 29.7H33.25C33.58 29.7 33.85 29.43 33.85 29.1V27.98C34.84 27.36 35.5 26.26 35.5 25C35.5 23.067 33.933 21.5 32 21.5Z"
-      fill="white"
+    <span
+      aria-hidden="true"
+      className="pointer-events-none block h-[18px] w-[26px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.22)]"
     />
-    <rect x="30.6" y="30.5" width="2.8" height="1.2" rx="0.6" fill="white" />
-  </svg>
+  </button>
 );
 
-const ProblemTileIcon: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <svg
-    width="46"
-    height="40"
-    viewBox="0 0 46 40"
-    fill="none"
-    aria-hidden="true"
-    className="fluent-3d-icon feedback-tile-icon"
+const MacCard: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = "",
+}) => (
+  <div
+    className={`mac-feedback-card rounded-[14px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07] ${className}`}
   >
-    <rect x="9" y="4" width="20" height="25" rx="2.5" fill={isDark ? "#6B7280" : "#9CA3AF"} />
-    <rect x="13" y="9" width="12" height="2" rx="1" fill={isDark ? "#D1D5DB" : "#F3F4F6"} />
-    <rect x="13" y="13.5" width="12" height="2" rx="1" fill={isDark ? "#D1D5DB" : "#F3F4F6"} />
-    <rect x="13" y="18" width="8" height="2" rx="1" fill={isDark ? "#D1D5DB" : "#F3F4F6"} />
-    <circle cx="31" cy="27" r="9.5" fill={isDark ? "#4CC2FF" : "#0078D4"} />
-    <rect x="30" y="21.8" width="2" height="6.8" rx="1" fill="white" />
-    <circle cx="31" cy="31.2" r="1.2" fill="white" />
-  </svg>
+    {children}
+  </div>
 );
 
-const ComplimentTileIcon: React.FC<{ isDark: boolean }> = ({ isDark }) => (
-  <svg
-    width="46"
-    height="40"
-    viewBox="0 0 46 40"
-    fill="none"
-    aria-hidden="true"
-    className="fluent-3d-icon feedback-tile-icon"
-  >
-    <rect x="8" y="6" width="26" height="16" rx="3" fill={isDark ? "#6B7280" : "#9CA3AF"} />
-    <path d="M16 22L21 26.5L24 22H16Z" fill={isDark ? "#6B7280" : "#9CA3AF"} />
-    <circle cx="16" cy="14" r="1.4" fill={isDark ? "#E5E7EB" : "#F9FAFB"} />
-    <circle cx="21" cy="14" r="1.4" fill={isDark ? "#E5E7EB" : "#F9FAFB"} />
-    <circle cx="26" cy="14" r="1.4" fill={isDark ? "#E5E7EB" : "#F9FAFB"} />
-    <circle cx="30" cy="27" r="9.5" fill={isDark ? "#4CC2FF" : "#0078D4"} />
-    <path
-      d="M30 22L31.4 25L34.7 25.4L32.2 27.6L32.9 30.8L30 29.2L27.1 30.8L27.8 27.6L25.3 25.4L28.6 25L30 22Z"
-      fill="white"
-    />
-  </svg>
+const MacRow: React.FC<{
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}> = ({ title, description, children }) => (
+  <div className="px-4 py-3 flex items-center justify-between gap-4">
+    <div className="min-w-0 flex-1">
+      <div className="text-[13.5px] font-medium leading-snug text-[#1d1d1f] dark:text-white">
+        {title}
+      </div>
+      {description && (
+        <div className="text-[12px] leading-snug text-black/50 dark:text-white/50 mt-0.5">
+          {description}
+        </div>
+      )}
+    </div>
+    <div className="shrink-0">{children}</div>
+  </div>
 );
 
-const FEEDBACK_EASE = [0.16, 1, 0.3, 1] as const;
-const FEEDBACK_EXIT_EASE = [0.4, 0, 1, 1] as const;
+function statusBadgeClass(status: FeedbackStatus): string {
+  if (status === "We've made improvements") {
+    return "bg-[#34c759]/15 text-[#1f8a3b] dark:text-[#63e084] border-[#34c759]/25";
+  }
+  if (status === "We're working on this") {
+    return "bg-[#ff9f0a]/15 text-[#b25e00] dark:text-[#ffbe55] border-[#ff9f0a]/25";
+  }
+  return "bg-[#007aff]/12 text-[#0066d6] dark:text-[#64b5ff] border-[#007aff]/25";
+}
 
 export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
   const { isInsideWindowFrame } = useContext(WindowTitleBarPortalContext);
@@ -414,16 +432,24 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
   const { settings, updateSetting } = useSettings();
 
   const isDark = settings.theme === "dark";
+  const isLightMode = !isDark;
   const accountName = getAccountLabel(session) || "Sodium User";
   const reduceMotion = settings.reduceAllMotion || settings.animateControls === false;
   const animateContextualMenus =
     !settings.reduceAllMotion && settings.animateContextualMenus !== false;
-  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const [sidebarOpen, setSidebarOpen] = useState(() => !settings.mobileMode);
+  const [sidebarSearch, setSidebarSearch] = useState("");
   const [aboutExpanded, setAboutExpanded] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<FeedbackTab>(() =>
-    normalizeTab(routeState?.appSection),
-  );
+  const initialTab = normalizeTab(routeState?.appSection);
+  const [navState, setNavState] = useState<{ history: FeedbackTab[]; index: number }>(() => ({
+    history: [initialTab],
+    index: 0,
+  }));
+  const activeTab = navState.history[navState.index] ?? "home";
+  const lastSelfNonceRef = useRef<number | null>(null);
+
   const [selectedKind, setSelectedKind] = useState<FeedbackKind>(() => {
     const fromRoute = normalizeKind(routeState?.appSection);
     if (fromRoute) return fromRoute;
@@ -435,44 +461,94 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
         : "suggestion";
   });
 
-  // Sync tab & kind when sidebar or external navigation changes routeState
+  useEffect(() => {
+    if (settings.mobileMode) {
+      setSidebarOpen(false);
+    }
+  }, [settings.mobileMode]);
+
+  const navigateTab = useCallback(
+    (tab: FeedbackTab, kindOverride?: FeedbackKind) => {
+      if (kindOverride) {
+        setSelectedKind(kindOverride);
+      }
+      setNavState((prev) => {
+        const sliced = prev.history.slice(0, prev.index + 1);
+        if (sliced[sliced.length - 1] === tab) {
+          return prev;
+        }
+        const nextHistory = [...sliced, tab];
+        return { history: nextHistory, index: nextHistory.length - 1 };
+      });
+      const nonce = Date.now();
+      lastSelfNonceRef.current = nonce;
+      navigate?.("/feedback", {
+        appSection: kindOverride && tab === "create" ? kindOverride : tab,
+        sectionNonce: nonce,
+      });
+    },
+    [navigate],
+  );
+
+  // Sync when external navigation updates routeState
   useEffect(() => {
     if (!routeState?.appSection) return;
+    if (
+      typeof routeState.sectionNonce === "number" &&
+      routeState.sectionNonce === lastSelfNonceRef.current
+    ) {
+      return;
+    }
     const nextTab = normalizeTab(routeState.appSection);
-    setActiveTab(nextTab);
     const kindOverride = normalizeKind(routeState.appSection);
     if (kindOverride) {
       setSelectedKind(kindOverride);
     }
+    setNavState((prev) => {
+      const sliced = prev.history.slice(0, prev.index + 1);
+      if (sliced[sliced.length - 1] === nextTab) {
+        return prev;
+      }
+      const nextHistory = [...sliced, nextTab];
+      return { history: nextHistory, index: nextHistory.length - 1 };
+    });
   }, [routeState?.appSection, routeState?.sectionNonce]);
 
-  const scrollContainerToTop = () => {
-    const scrollParent = rootRef.current?.closest(".window-content-area");
-    if (scrollParent) {
-      scrollParent.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-    } else if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-    }
+  const goBack = () => {
+    setNavState((prev) => (prev.index > 0 ? { ...prev, index: prev.index - 1 } : prev));
+  };
+
+  const goForward = () => {
+    setNavState((prev) =>
+      prev.index < prev.history.length - 1 ? { ...prev, index: prev.index + 1 } : prev,
+    );
+  };
+
+  const mainScrollRef = useRef<HTMLDivElement>(null);
+  const mainBounceRef = useRef<HTMLDivElement>(null);
+  const sidebarScrollRef = useRef<HTMLElement>(null);
+  const sidebarBounceRef = useRef<HTMLDivElement>(null);
+
+  useRubberBandBounce({
+    scrollRef: mainScrollRef,
+    contentRef: mainBounceRef,
+    disabled: settings.reduceAllMotion,
+  });
+  useRubberBandBounce({
+    scrollRef: sidebarScrollRef,
+    contentRef: sidebarBounceRef,
+    disabled: settings.reduceAllMotion,
+  });
+
+  const scrollMainToTop = () => {
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
 
   useEffect(() => {
-    if (reduceMotion) {
-      scrollContainerToTop();
-    }
+    if (reduceMotion) scrollMainToTop();
   }, [activeTab, reduceMotion]);
 
-  const switchTab = (tab: FeedbackTab, kindOverride?: FeedbackKind) => {
-    setActiveTab(tab);
-    if (kindOverride) {
-      setSelectedKind(kindOverride);
-    }
-    navigate?.("/feedback", {
-      appSection: kindOverride && tab === "create" ? kindOverride : tab,
-      sectionNonce: Date.now(),
-    });
-  };
-
-  // Stored user feedbacks & community interactions
+  // Persisted data
   const [userFeedbacks, setUserFeedbacks] = useState<FeedbackEntry[]>(loadUserFeedbacks);
   const [communityInteractions, setCommunityInteractions] =
     useState<CommunityInteractionState>(loadCommunityInteractions);
@@ -490,16 +566,20 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
   useEffect(() => {
     try {
       localStorage.setItem(USER_FEEDBACKS_KEY, JSON.stringify(userFeedbacks));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }, [userFeedbacks]);
 
   useEffect(() => {
     try {
       localStorage.setItem(COMMUNITY_INTERACTIONS_KEY, JSON.stringify(communityInteractions));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }, [communityInteractions]);
 
-  // Create New form state
+  // Create form state
   const [summary, setSummary] = useState("");
   const [details, setDetails] = useState("");
   const [category, setCategory] = useState("");
@@ -524,7 +604,6 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
   const categoryBoxRef = useRef<HTMLDivElement | null>(null);
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync checkbox defaults when user changes Settings
   useEffect(() => {
     setSharePublicly(feedbackPrefs.sharePubliclyByDefault);
   }, [feedbackPrefs.sharePubliclyByDefault]);
@@ -533,7 +612,6 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
     setSaveDiagnostics(feedbackPrefs.defaultSaveDiagnostics);
   }, [feedbackPrefs.defaultSaveDiagnostics]);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -548,69 +626,12 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, []);
 
-  // Track simple step counter while recording steps
   useEffect(() => {
     if (!isRecordingSteps) return;
     const onPointer = () => setRecordedStepCount((c) => c + 1);
     window.addEventListener("pointerdown", onPointer, true);
     return () => window.removeEventListener("pointerdown", onPointer, true);
   }, [isRecordingSteps]);
-
-  // Theme tokens controlled by the OS General theme (Light / Dark)
-  const palette = useMemo(() => {
-    if (isDark) {
-      return {
-        canvasBg: "#202020",
-        surface: "#2B2B2B",
-        surfaceHover: "#333333",
-        surfaceSubtle: "#252525",
-        inputBg: "#2B2B2B",
-        inputBorder: "rgba(255,255,255,0.12)",
-        border: "rgba(255,255,255,0.08)",
-        divider: "rgba(255,255,255,0.09)",
-        text: "#FFFFFF",
-        textSecondary: "#CCCCCC",
-        textMuted: "#9CA3AF",
-        accent: "#4CC2FF",
-        accentHover: "#66CBFF",
-        accentText: "#000000",
-        accentLink: "#60CDFF",
-        accentChipBg: "rgba(76, 194, 255, 0.08)",
-        chipBg: "rgba(255,255,255,0.08)",
-        buttonBg: "#333333",
-        buttonHover: "#3E3E3E",
-        buttonBorder: "rgba(255,255,255,0.1)",
-        menuBg: "#2D2D30",
-        danger: "#F87171",
-        success: "#4ADE80",
-      };
-    }
-    return {
-      canvasBg: "#F7F7F7",
-      surface: "#FFFFFF",
-      surfaceHover: "#F3F4F6",
-      surfaceSubtle: "#F3F3F3",
-      inputBg: "#FFFFFF",
-      inputBorder: "rgba(0,0,0,0.16)",
-      border: "rgba(0,0,0,0.08)",
-      divider: "rgba(0,0,0,0.09)",
-      text: "#1A1A1A",
-      textSecondary: "#374151",
-      textMuted: "#6B7280",
-      accent: "#0067B8",
-      accentHover: "#005A9E",
-      accentText: "#FFFFFF",
-      accentLink: "#0067B8",
-      accentChipBg: "rgba(0, 103, 184, 0.06)",
-      chipBg: "rgba(0,0,0,0.06)",
-      buttonBg: "#FFFFFF",
-      buttonHover: "#F3F4F6",
-      buttonBorder: "rgba(0,0,0,0.14)",
-      menuBg: "#FFFFFF",
-      danger: "#DC2626",
-      success: "#16A34A",
-    };
-  }, [isDark]);
 
   const addFiles = (files: FileList | File[], forceType?: "media" | "file") => {
     const arr = Array.from(files);
@@ -648,7 +669,7 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
       e.preventDefault();
       addFiles(pastedFiles, "media");
       showAppToast(`Attached ${pastedFiles.length} image(s) from clipboard`, {
-        appName: "Feedback Hub",
+        appName: "Feedback",
       });
     }
   };
@@ -660,22 +681,22 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
       canvas.height = 360;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.fillStyle = isDark ? "#1E222A" : "#EFF4FA";
+        ctx.fillStyle = isDark ? "#1e1f24" : "#f5f5f7";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = isDark ? "#2C313C" : "#FFFFFF";
+        ctx.fillStyle = isDark ? "#2c2e35" : "#ffffff";
         ctx.fillRect(28, 28, canvas.width - 56, canvas.height - 56);
-        ctx.fillStyle = palette.accent;
+        ctx.fillStyle = "#007aff";
         ctx.fillRect(28, 28, canvas.width - 56, 34);
-        ctx.fillStyle = isDark ? "#000000" : "#FFFFFF";
-        ctx.font = "600 14px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 14px 'Google Sans Flex', sans-serif";
         ctx.fillText("Sodium Workspace Screenshot Capture", 44, 50);
-        ctx.fillStyle = isDark ? "#E5E7EB" : "#1F2937";
-        ctx.font = "500 13px 'Segoe UI', sans-serif";
+        ctx.fillStyle = isDark ? "#e5e7eb" : "#1d1d1f";
+        ctx.font = "500 13px 'Google Sans Flex', sans-serif";
         ctx.fillText(`Captured: ${new Date().toLocaleString()}`, 44, 96);
         ctx.fillText(`Category: ${category || "Unselected"}`, 44, 122);
         ctx.fillText(`Viewport: ${window.innerWidth} x ${window.innerHeight}`, 44, 148);
-        ctx.fillStyle = isDark ? "#9CA3AF" : "#6B7280";
-        ctx.font = "400 12px 'Segoe UI', sans-serif";
+        ctx.fillStyle = isDark ? "#9ca3af" : "#6b7280";
+        ctx.font = "400 12px 'Google Sans Flex', sans-serif";
         ctx.fillText(
           summary.trim()
             ? `Summary: ${summary.trim().slice(0, 64)}`
@@ -696,9 +717,9 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
           previewUrl: dataUrl,
         },
       ]);
-      showAppToast("Screenshot captured and attached", { appName: "Feedback Hub" });
+      showAppToast("Screenshot captured and attached", { appName: "Feedback" });
     } catch {
-      showAppToast("Unable to capture screenshot", { appName: "Feedback Hub" });
+      showAppToast("Unable to capture screenshot", { appName: "Feedback" });
     }
   };
 
@@ -707,7 +728,7 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
       setRecordedStepCount(0);
       setIsRecordingSteps(true);
       showAppToast("Recording interaction steps... Click again to stop", {
-        appName: "Feedback Hub",
+        appName: "Feedback",
       });
     } else {
       setIsRecordingSteps(false);
@@ -722,7 +743,7 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
         },
       ]);
       showAppToast(`Attached diagnostic trace (${count} recorded step(s))`, {
-        appName: "Feedback Hub",
+        appName: "Feedback",
       });
     }
   };
@@ -770,7 +791,9 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
           ].slice(0, 50);
           localStorage.setItem(LOCAL_DIAGNOSTICS_KEY, JSON.stringify(nextDiagnostics));
           setLocalDiagnosticsCount(nextDiagnostics.length);
-        } catch {}
+        } catch {
+          // ignore storage errors
+        }
       }
 
       setIsSubmitting(false);
@@ -783,12 +806,11 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
         saveDiagnostics
           ? "Feedback submitted & local diagnostics saved"
           : "Feedback submitted successfully",
-        { appName: "Feedback Hub" },
+        { appName: "Feedback" },
       );
-    }, 350);
+    }, 300);
   };
 
-  // Merge seeded community items with public user-submitted items
   const communityItems = useMemo<FeedbackEntry[]>(() => {
     const publicMine = userFeedbacks.filter((f) => f.isPublic);
     const merged = [...publicMine, ...SEEDED_COMMUNITY_FEEDBACKS];
@@ -855,12 +877,12 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
         },
       }));
     }
-    showAppToast("Comment posted", { appName: "Feedback Hub" });
+    showAppToast("Comment posted", { appName: "Feedback" });
   };
 
   const handleDeleteUserFeedback = (id: string) => {
     setUserFeedbacks((prev) => prev.filter((item) => item.id !== id));
-    showAppToast("Feedback deleted", { appName: "Feedback Hub" });
+    showAppToast("Feedback deleted", { appName: "Feedback" });
   };
 
   const handleTogglePublicVisibility = (id: string) => {
@@ -874,15 +896,13 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
       ...prev,
       reportedIds: prev.reportedIds.includes(id) ? prev.reportedIds : [...prev.reportedIds, id],
     }));
-    showAppToast("Report submitted for moderation review", { appName: "Feedback Hub" });
+    showAppToast("Report submitted for moderation review", { appName: "Feedback" });
   };
 
   const handleShare = (entry: FeedbackEntry) => {
-    const shareText = `[Feedback Hub] ${entry.title} (${formatKindLabel(entry.type)} · ${entry.category})`;
-    try {
-      void navigator.clipboard?.writeText(shareText);
-    } catch {}
-    showAppToast("Feedback details copied to clipboard", { appName: "Feedback Hub" });
+    const shareText = `[Feedback] ${entry.title} (${formatKindLabel(entry.type)} · ${entry.category})`;
+    void navigator.clipboard?.writeText(shareText).catch(() => {});
+    showAppToast("Feedback details copied to clipboard", { appName: "Feedback" });
   };
 
   const filteredCategories = useMemo(() => {
@@ -898,1138 +918,1097 @@ export const Feedback: React.FC<FeedbackProps> = ({ navigate, routeState }) => {
         ? "What did you like?"
         : "Explain your suggestion";
 
+  const sidebarNavItems: Array<{
+    id: FeedbackTab;
+    label: string;
+    group: "main" | "lists" | "prefs";
+    badge?: number;
+    icon: React.ReactNode;
+  }> = [
+    {
+      id: "home",
+      label: "Home",
+      group: "main",
+      icon: <FluentHomeIcon className="w-[15px] h-[15px] shrink-0 text-current" />,
+    },
+    {
+      id: "create",
+      label: "Create new",
+      group: "main",
+      icon: <SquarePen className="w-[15px] h-[15px] shrink-0" />,
+    },
+    {
+      id: "community",
+      label: "Community",
+      group: "lists",
+      badge: communityItems.length,
+      icon: <Globe className="w-[15px] h-[15px] shrink-0" />,
+    },
+    {
+      id: "yours",
+      label: "Your Feedback",
+      group: "lists",
+      badge: userFeedbacks.length > 0 ? userFeedbacks.length : undefined,
+      icon: <MessageSquare className="w-[15px] h-[15px] shrink-0" />,
+    },
+    {
+      id: "options",
+      label: "Options",
+      group: "prefs",
+      icon: <SlidersHorizontal className="w-[15px] h-[15px] shrink-0" />,
+    },
+  ];
+
+  const renderSidebarGroup = (group: "main" | "lists" | "prefs") => {
+    const groupItems = sidebarNavItems.filter((item) => item.group === group);
+    return (
+      <div className="space-y-0.5">
+        {groupItems.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-active={active ? "true" : "false"}
+              onClick={() => {
+                if (item.id === "create") setSubmittedEntry(null);
+                navigateTab(item.id);
+              }}
+              className={`macos-sidebar-item w-full h-[30px] px-2.5 rounded-[9px] flex items-center gap-2 text-[13px] font-medium transition-colors cursor-pointer border-0 text-left ${
+                active
+                  ? "bg-black/[0.08] dark:bg-white/[0.16] text-[#111827] dark:text-white"
+                  : "bg-transparent text-[#1f2937] dark:text-white/85 hover:bg-black/[0.045] dark:hover:bg-white/[0.08]"
+              }`}
+            >
+              <span
+                className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${
+                  isLightMode ? "text-black/80" : "text-white/85"
+                }`}
+              >
+                {item.icon}
+              </span>
+              <span className="truncate flex-1">{item.label}</span>
+              {typeof item.badge === "number" && (
+                <span className="text-[11px] tabular-nums text-black/45 dark:text-white/45">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div
-      ref={rootRef}
-      data-feedback-theme={settings.theme}
-      style={{
-        backgroundColor: isInsideWindowFrame ? "transparent" : palette.canvasBg,
-        color: palette.text,
+      id="mac-feedback-app"
+      data-feedback-theme={isLightMode ? "light" : "dark"}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+          e.preventDefault();
+          setSidebarOpen((prev) => !prev);
+        }
       }}
-      className="w-full min-h-full select-none flex flex-col"
+      style={isInsideWindowFrame ? undefined : getWindowFrameSurfaceStyle(settings.theme)}
+      className="relative w-full h-full min-h-[420px] flex overflow-hidden select-none outline-none text-[#1d1d1f] dark:text-white"
     >
-      {/* Fallback top navigation when opened outside Windows mode frame */}
-      {!isInsideWindowFrame && (
-        <div
-          style={{
-            borderBottom: `1px solid ${palette.border}`,
-            backgroundColor: palette.surfaceSubtle,
-          }}
-          className="px-4 sm:px-8 py-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
+      {/* Translucent macOS Left Sidebar */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            key="mac-feedback-sidebar"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 248, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="mac-feedback-sidebar shrink-0 h-full overflow-hidden z-10 flex flex-col"
+          >
+            {/* Sidebar Top Header clearing floating macOS traffic lights */}
+            <div
+              data-window-drag-region="true"
+              className={`h-[54px] shrink-0 flex items-center justify-end pr-3 ${
+                isInsideWindowFrame ? "pl-[78px]" : "pl-3.5"
+              }`}
+            >
+              <button
+                type="button"
+                data-window-no-drag="true"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar (Ctrl+\\)"
+                className="mac-feedback-nav-pill relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shrink-0 border-0 text-[#1d1d1f] dark:text-white"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Capsule Search Box */}
+            <div className="px-3 pb-3 shrink-0">
+              <div className="menubar-search-capsule h-[30px] pl-3 pr-2.5 rounded-full flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                <input
+                  type="text"
+                  value={sidebarSearch}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSidebarSearch(val);
+                    if (val.trim() && activeTab !== "community" && activeTab !== "yours") {
+                      navigateTab("community");
+                    }
+                  }}
+                  placeholder="Search feedback"
+                  aria-label="Search feedback"
+                  className="flex-1 min-w-0 !bg-transparent text-[12.5px] !outline-none !border-0 !shadow-none p-0 text-[#1d1d1f] dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
+                />
+                {sidebarSearch && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSidebarSearch("")}
+                    className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center cursor-pointer border-0 shrink-0"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Sidebar Navigation */}
+            <nav
+              ref={sidebarScrollRef}
+              aria-label="Feedback navigation"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-2.5 pb-3"
+            >
+              <div ref={sidebarBounceRef} className="space-y-4">
+                {renderSidebarGroup("main")}
+
+                <div className="space-y-1">
+                  <div className="px-2.5 text-[11px] font-semibold text-black/40 dark:text-white/40 uppercase tracking-wider">
+                    Collections
+                  </div>
+                  {renderSidebarGroup("lists")}
+                </div>
+
+                <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3">
+                  {renderSidebarGroup("prefs")}
+                </div>
+              </div>
+            </nav>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Solid Right Content Canvas */}
+      <div className="mac-feedback-canvas flex-1 min-w-0 h-full flex flex-col">
+        {/* Draggable macOS Header Toolbar */}
+        <header
+          data-window-drag-region="true"
+          className={`h-[54px] pr-4 ${
+            isInsideWindowFrame && !sidebarOpen ? "pl-[78px]" : "pl-4"
+          } flex items-center justify-between gap-3 shrink-0 z-10`}
         >
-          {(
-            [
-              { id: "home", label: "Home" },
-              { id: "create", label: "Create new" },
-            ] as const
-          ).map((item) => {
-            const active = activeTab === item.id;
-            return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            {!sidebarOpen && (
               <button
-                key={item.id}
                 type="button"
-                onClick={() => switchTab(item.id)}
-                style={{
-                  backgroundColor: active ? palette.surface : "transparent",
-                  color: active ? palette.text : palette.textMuted,
-                  border: active ? `1px solid ${palette.border}` : "1px solid transparent",
-                }}
-                className="px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                data-window-no-drag="true"
+                aria-label="Show sidebar"
+                title="Show sidebar (Ctrl+\\)"
+                onClick={() => setSidebarOpen(true)}
+                className="mac-feedback-nav-pill relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shrink-0 border-0 text-[#1d1d1f] dark:text-white"
               >
-                {item.label}
+                <PanelLeft className="w-4 h-4" />
               </button>
-            );
-          })}
+            )}
 
-          <div
-            role="separator"
-            style={{ backgroundColor: palette.divider }}
-            className="w-[1px] h-5 mx-1 shrink-0"
-          />
-
-          {(
-            [
-              { id: "community", label: "Community Feedback" },
-              { id: "yours", label: "Your Feedback" },
-              { id: "settings", label: "Settings" },
-            ] as const
-          ).map((item) => {
-            const active = activeTab === item.id;
-            return (
+            {/* Back / Forward Pill */}
+            <div
+              data-window-no-drag="true"
+              className="mac-feedback-nav-pill h-[32px] rounded-full flex items-center shrink-0"
+            >
               <button
-                key={item.id}
                 type="button"
-                onClick={() => switchTab(item.id)}
-                style={{
-                  backgroundColor: active ? palette.surface : "transparent",
-                  color: active ? palette.text : palette.textMuted,
-                  border: active ? `1px solid ${palette.border}` : "1px solid transparent",
-                }}
-                className="px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                aria-label="Back"
+                disabled={navState.index <= 0}
+                onClick={goBack}
+                className="w-[32px] h-full rounded-l-full flex items-center justify-center cursor-pointer border-0 bg-transparent disabled:opacity-30 hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#1d1d1f] dark:text-white"
               >
-                {item.label}
+                <ChevronLeft className="w-4 h-4" />
               </button>
-            );
-          })}
-        </div>
-      )}
+              <span className="w-px h-4 bg-black/10 dark:bg-white/15" />
+              <button
+                type="button"
+                aria-label="Forward"
+                disabled={navState.index >= navState.history.length - 1}
+                onClick={goForward}
+                className="w-[32px] h-full rounded-r-full flex items-center justify-center cursor-pointer border-0 bg-transparent disabled:opacity-30 hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-[#1d1d1f] dark:text-white"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-      {/* Main Content Container */}
-      <div className="w-full max-w-[920px] mx-auto px-5 sm:px-10 py-6 sm:py-8 flex-1">
-        <AnimatePresence mode="wait" initial={false} onExitComplete={scrollContainerToTop}>
-          {/* TAB 1: HOME (Matches Screenshot 1) */}
-          {activeTab === "home" && (
-            <motion.div
-              key="tab-home"
-              initial={reduceMotion ? false : { opacity: 0, y: 52 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                reduceMotion
-                  ? undefined
-                  : {
-                      opacity: 0,
-                      y: -10,
-                      transition: { duration: 0.11, ease: FEEDBACK_EXIT_EASE },
-                    }
-              }
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.34, ease: FEEDBACK_EASE }}
-              className="space-y-6"
-            >
-              <div className="space-y-1.5">
-                <p style={{ color: palette.textSecondary }} className="text-[13px] font-medium">
-                  Hello {accountName}
-                </p>
-                <h1
-                  style={{ color: palette.text }}
-                  className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight"
+            <h1 className="text-[15px] font-bold tracking-[-0.015em] text-[#1d1d1f] dark:text-white truncate">
+              {getTabTitle(activeTab)}
+            </h1>
+          </div>
+
+          <div data-window-no-drag="true" className="flex items-center gap-2 shrink-0">
+            {activeTab !== "create" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedEntry(null);
+                  navigateTab("create");
+                }}
+                className="h-[30px] px-3.5 rounded-full bg-[#007aff] hover:bg-[#006be0] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 border-0 cursor-pointer shadow-[0_1px_3px_rgba(0,122,255,0.3)] transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Feedback</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Scrollable Content Body */}
+        <div
+          ref={mainScrollRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-5 sm:px-8 pb-8 pt-2"
+        >
+          <div ref={mainBounceRef} className="w-full max-w-[820px] mx-auto">
+            <AnimatePresence mode="wait" initial={false} onExitComplete={scrollMainToTop}>
+              {/* HOME */}
+              {activeTab === "home" && (
+                <motion.div
+                  key="tab-home"
+                  {...getTabSlideMotionProps(reduceMotion)}
+                  className="space-y-6"
                 >
-                  Help make Sodium better
-                </h1>
-                <p style={{ color: palette.textSecondary }} className="text-[14px] pt-1">
-                  Select a feedback type to get started
-                </p>
-              </div>
-
-              {/* 3 Feedback Type Tiles */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedEntry(null);
-                    switchTab("create", "suggestion");
-                  }}
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1px solid ${palette.border}`,
-                    color: palette.text,
-                  }}
-                  className="group rounded-[6px] py-7 px-4 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all hover:brightness-105 active:scale-[0.99]"
-                >
-                  <SuggestionTileIcon isDark={isDark} />
-                  <span className="text-[13.5px] font-semibold">Make a suggestion</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedEntry(null);
-                    switchTab("create", "problem");
-                  }}
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1px solid ${palette.border}`,
-                    color: palette.text,
-                  }}
-                  className="group rounded-[6px] py-7 px-4 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all hover:brightness-105 active:scale-[0.99]"
-                >
-                  <ProblemTileIcon isDark={isDark} />
-                  <span className="text-[13.5px] font-semibold">Report a problem</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedEntry(null);
-                    switchTab("create", "compliment");
-                  }}
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1px solid ${palette.border}`,
-                    color: palette.text,
-                  }}
-                  className="group rounded-[6px] py-7 px-4 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all hover:brightness-105 active:scale-[0.99]"
-                >
-                  <ComplimentTileIcon isDark={isDark} />
-                  <span className="text-[13.5px] font-semibold">Give a compliment</span>
-                </button>
-              </div>
-
-              {/* Community Feedback Callout */}
-              <div className="space-y-3 pt-1">
-                <p style={{ color: palette.textSecondary }} className="text-[13px] leading-relaxed">
-                  Or join the conversation in Community feedback, where you can search, upvote, and
-                  comment on what others have already shared.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => switchTab("community")}
-                  style={{
-                    backgroundColor: palette.buttonBg,
-                    border: `1px solid ${palette.buttonBorder}`,
-                    color: palette.text,
-                  }}
-                  className="inline-flex items-center gap-2 px-3.5 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer transition-colors hover:opacity-90"
-                >
-                  <Globe className="w-4 h-4 opacity-85" />
-                  <span>Go to Community feedback</span>
-                </button>
-              </div>
-
-              {/* Additional Feedback and Support Options */}
-              <div style={{ borderTop: `1px solid ${palette.divider}` }} className="pt-6 space-y-4">
-                <h2 style={{ color: palette.text }} className="text-[18px] font-semibold">
-                  Additional feedback and support options
-                </h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2.5">
-                      <Headphones className="w-4 h-4 shrink-0 opacity-85" />
-                      <h3 style={{ color: palette.text }} className="text-[13.5px] font-semibold">
-                        Learn how to get help with Sodium
-                      </h3>
-                    </div>
-                    <p
-                      style={{ color: palette.textMuted }}
-                      className="text-[12.5px] leading-relaxed"
-                    >
-                      If you&apos;d like some help with a problem or setting up your experience,
-                      visit Sodium Support or our community Discord.
-                    </p>
-                    <a
-                      href="https://discord.gg/wcdjaDDayK"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: palette.accentLink }}
-                      className="inline-flex items-center gap-1.5 text-[12.5px] font-medium hover:underline"
-                    >
-                      <span>Go to Sodium Support</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* TAB 2: CREATE NEW (Matches Screenshot 3) */}
-          {activeTab === "create" && (
-            <motion.div
-              key="tab-create"
-              initial={reduceMotion ? false : { opacity: 0, y: 52 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                reduceMotion
-                  ? undefined
-                  : {
-                      opacity: 0,
-                      y: -10,
-                      transition: { duration: 0.11, ease: FEEDBACK_EXIT_EASE },
-                    }
-              }
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.34, ease: FEEDBACK_EASE }}
-              className="max-w-[700px] space-y-5"
-              onPaste={handlePaste}
-            >
-              <div className="space-y-3">
-                <h1
-                  style={{ color: palette.text }}
-                  className="text-[26px] sm:text-[28px] font-semibold tracking-tight"
-                >
-                  Submit feedback to Sodium
-                </h1>
-
-                {/* Compact Feedback Type Switcher */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {(
-                    [
-                      { id: "suggestion", label: "Make a suggestion", icon: Lightbulb },
-                      { id: "problem", label: "Report a problem", icon: AlertCircle },
-                      { id: "compliment", label: "Give a compliment", icon: Star },
-                    ] as const
-                  ).map((item) => {
-                    const active = selectedKind === item.id;
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedKind(item.id);
-                          setSubmittedEntry(null);
-                        }}
-                        style={{
-                          backgroundColor: active ? palette.accentChipBg : palette.surface,
-                          border: `1px solid ${active ? palette.accent : palette.border}`,
-                          color: active ? palette.accentLink : palette.textSecondary,
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 h-[30px] rounded-[5px] text-[12px] font-medium cursor-pointer transition-colors"
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {submittedEntry ? (
-                <div
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1px solid ${palette.border}`,
-                  }}
-                  className="rounded-[8px] p-7 text-center space-y-4"
-                >
-                  <div
-                    style={{
-                      backgroundColor: isDark
-                        ? "rgba(74, 222, 128, 0.14)"
-                        : "rgba(22, 163, 74, 0.12)",
-                      color: palette.success,
-                    }}
-                    className="w-12 h-12 rounded-full mx-auto flex items-center justify-center"
-                  >
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
                   <div className="space-y-1">
-                    <h2 style={{ color: palette.text }} className="text-[18px] font-semibold">
-                      Thank you for your feedback!
+                    <p className="text-[12.5px] font-medium text-black/50 dark:text-white/50">
+                      Hello, {accountName}
+                    </p>
+                    <h2 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] leading-tight text-[#1d1d1f] dark:text-white">
+                      Help make Sodium better
                     </h2>
-                    <p
-                      style={{ color: palette.textMuted }}
-                      className="text-[13px] max-w-md mx-auto"
-                    >
-                      &ldquo;{submittedEntry.title}&rdquo; has been saved to Your Feedback
-                      {submittedEntry.isPublic ? " and shared in Community Feedback" : ""}.
+                    <p className="text-[13.5px] text-black/55 dark:text-white/55 pt-0.5">
+                      Choose a category below to share an idea, report an issue, or send a note.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => switchTab("yours")}
-                      style={{
-                        backgroundColor: palette.accent,
-                        color: palette.accentText,
-                      }}
-                      className="fluent-btn-primary px-4 h-[32px] rounded-[5px] text-[12.5px] font-semibold border-none cursor-pointer"
-                    >
-                      View in Your Feedback
-                    </button>
-                    {submittedEntry.isPublic && (
-                      <button
-                        type="button"
-                        onClick={() => switchTab("community")}
-                        style={{
-                          backgroundColor: palette.buttonBg,
-                          border: `1px solid ${palette.buttonBorder}`,
-                          color: palette.text,
-                        }}
-                        className="px-4 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer"
-                      >
-                        Go to Community Feedback
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setSubmittedEntry(null)}
-                      style={{
-                        backgroundColor: palette.buttonBg,
-                        border: `1px solid ${palette.buttonBorder}`,
-                        color: palette.text,
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3.5 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Submit another</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmitFeedback} className="space-y-4">
-                  {/* 1. Summarize your feedback */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="fb-summary-input"
-                      style={{ color: palette.text }}
-                      className="block text-[13px] font-semibold"
-                    >
-                      Summarize your feedback <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      id="fb-summary-input"
-                      type="text"
-                      required
-                      maxLength={140}
-                      value={summary}
-                      onChange={(e) => setSummary(e.target.value)}
-                      placeholder="Provide a quick summary"
-                      style={{
-                        backgroundColor: palette.inputBg,
-                        border: `1px solid ${palette.inputBorder}`,
-                        color: palette.text,
-                      }}
-                      className="w-full h-[34px] px-3 rounded-[4px] text-[13px] outline-none transition-colors focus:ring-1 focus:ring-[#4CC2FF]"
-                    />
-                  </div>
 
-                  {/* 2. What did you dislike? / Explain */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="fb-details-input"
-                      style={{ color: palette.text }}
-                      className="block text-[13px] font-semibold"
-                    >
-                      {detailPromptLabel} <span className="text-rose-500">*</span>
-                    </label>
-                    <textarea
-                      id="fb-details-input"
-                      required
-                      rows={5}
-                      value={details}
-                      onChange={(e) => setDetails(e.target.value)}
-                      placeholder="Do not include any private or sensitive information."
-                      style={{
-                        backgroundColor: palette.inputBg,
-                        border: `1px solid ${palette.inputBorder}`,
-                        color: palette.text,
-                      }}
-                      className="w-full p-3 rounded-[4px] text-[13px] outline-none resize-y transition-colors focus:ring-1 focus:ring-[#4CC2FF]"
-                    />
-                  </div>
-
-                  {/* 3. Select a category */}
-                  <div className="space-y-1.5" ref={categoryBoxRef}>
-                    <label
-                      style={{ color: palette.text }}
-                      className="block text-[13px] font-semibold"
-                    >
-                      Select a category <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative max-w-[340px]">
-                      <button
-                        type="button"
-                        onClick={() => setCategoryDropdownOpen((v) => !v)}
-                        style={{
-                          backgroundColor: palette.inputBg,
-                          border: `1px solid ${palette.inputBorder}`,
-                          color: category ? palette.text : palette.textMuted,
-                        }}
-                        className="w-full h-[34px] px-3 rounded-[4px] text-[13px] flex items-center justify-between gap-2 cursor-pointer text-left"
-                      >
-                        <span className="truncate">{category || "Search or select an option"}</span>
-                        <ChevronDown className="w-4 h-4 shrink-0 opacity-70" />
-                      </button>
-
-                      {categoryDropdownOpen && (
-                        <div
-                          style={{
-                            backgroundColor: palette.menuBg,
-                            border: `1px solid ${palette.inputBorder}`,
-                            color: palette.text,
-                          }}
-                          className="absolute left-0 right-0 mt-1 rounded-[6px] shadow-xl z-30 overflow-hidden"
-                        >
-                          <div
-                            style={{ borderBottom: `1px solid ${palette.border}` }}
-                            className="p-2"
-                          >
-                            <div
-                              className={`app-search-box ${
-                                isDark ? "app-search-box--dark" : "app-search-box--light"
-                              } relative w-full h-[30px] px-2.5 rounded-[6px] flex items-center gap-2 transition-colors`}
-                            >
-                              <FluentSearchIcon className="w-[15px] h-[15px] shrink-0 pointer-events-none" />
-                              <input
-                                type="text"
-                                autoFocus
-                                value={categorySearch}
-                                onChange={(e) => setCategorySearch(e.target.value)}
-                                placeholder="Search categories..."
-                                style={{ color: palette.text }}
-                                className="flex-1 min-w-0 !bg-transparent text-[12px] !outline-none !border-none !border-b-0 !shadow-none"
-                              />
-                            </div>
-                          </div>
-                          <div className="max-h-48 overflow-y-auto py-1">
-                            {filteredCategories.length === 0 ? (
-                              <div
-                                style={{ color: palette.textMuted }}
-                                className="px-3 py-2 text-[12px]"
-                              >
-                                No matching category
-                              </div>
-                            ) : (
-                              filteredCategories.map((cat) => {
-                                const selected = category === cat;
-                                return (
-                                  <button
-                                    key={cat}
-                                    type="button"
-                                    onClick={() => {
-                                      setCategory(cat);
-                                      setCategoryDropdownOpen(false);
-                                      setCategorySearch("");
-                                    }}
-                                    style={{
-                                      backgroundColor: selected
-                                        ? palette.accentChipBg
-                                        : "transparent",
-                                      color: palette.text,
-                                    }}
-                                    className="w-full px-3 py-1.5 text-left text-[12.5px] flex items-center justify-between cursor-pointer border-none hover:opacity-85"
-                                  >
-                                    <span>{cat}</span>
-                                    {selected && (
-                                      <Check
-                                        className="w-3.5 h-3.5"
-                                        style={{ color: palette.accentLink }}
-                                      />
-                                    )}
-                                  </button>
-                                );
-                              })
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 4. Add more details (Drag & drop / Paste / Capture / Record / Attach) */}
-                  <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragOver(true);
-                    }}
-                    onDragLeave={() => setIsDragOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragOver(false);
-                      if (e.dataTransfer.files?.length) {
-                        addFiles(e.dataTransfer.files);
-                      }
-                    }}
-                    style={{
-                      borderColor: isDragOver ? palette.accent : "transparent",
-                      backgroundColor: isDragOver ? palette.accentChipBg : "transparent",
-                    }}
-                    className="space-y-2 rounded-[6px] border border-dashed transition-colors py-1"
-                  >
-                    <div style={{ color: palette.text }} className="text-[13px] font-semibold">
-                      Add more details
-                    </div>
-                    <p style={{ color: palette.textMuted }} className="text-[12px]">
-                      Drag and drop files here or paste an image from your clipboard
-                    </p>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files) addFiles(e.target.files, "file");
-                        e.target.value = "";
-                      }}
-                    />
-                    <input
-                      ref={mediaInputRef}
-                      type="file"
-                      accept="image/*,video/*"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files) addFiles(e.target.files, "media");
-                        e.target.value = "";
-                      }}
-                    />
-
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={handleCaptureScreenshot}
-                        style={{
-                          backgroundColor: palette.buttonBg,
-                          border: `1px solid ${palette.buttonBorder}`,
-                          color: palette.text,
-                        }}
-                        className="inline-flex items-center gap-2 px-3.5 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer transition-colors hover:opacity-90"
-                      >
-                        <Camera className="w-3.5 h-3.5 opacity-85" />
-                        <span>Capture screenshot</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleToggleRecordSteps}
-                        style={{
-                          backgroundColor: isRecordingSteps
-                            ? palette.accentChipBg
-                            : palette.buttonBg,
-                          border: `1px solid ${
-                            isRecordingSteps ? palette.accent : palette.buttonBorder
-                          }`,
-                          color: isRecordingSteps ? palette.accentLink : palette.text,
-                        }}
-                        className="inline-flex items-center gap-2 px-3.5 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer transition-colors hover:opacity-90"
-                      >
-                        <Activity className="w-3.5 h-3.5 opacity-85" />
-                        <span>
-                          {isRecordingSteps
-                            ? `Stop recording (${recordedStepCount})`
-                            : "Record steps"}
-                        </span>
-                      </button>
-
-                      {/* Split Attach file button */}
-                      <div className="relative inline-flex" ref={attachMenuRef}>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          style={{
-                            backgroundColor: palette.buttonBg,
-                            border: `1px solid ${palette.buttonBorder}`,
-                            color: palette.text,
-                          }}
-                          className="inline-flex items-center gap-2 px-3.5 h-[32px] rounded-l-[5px] text-[12.5px] font-medium cursor-pointer transition-colors hover:opacity-90"
-                        >
-                          <Paperclip className="w-3.5 h-3.5 opacity-85" />
-                          <span>Attach file</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="More attachment options"
-                          onClick={() => setAttachMenuOpen((v) => !v)}
-                          style={{
-                            backgroundColor: palette.buttonBg,
-                            border: `1px solid ${palette.buttonBorder}`,
-                            borderLeft: "none",
-                            color: palette.text,
-                          }}
-                          className="inline-flex items-center justify-center w-[28px] h-[32px] rounded-r-[5px] cursor-pointer transition-colors hover:opacity-90"
-                        >
-                          <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-                        </button>
-
-                        <AnimatePresence>
-                          {attachMenuOpen && (
-                            <div className="absolute left-0 top-full mt-1 z-30 pointer-events-auto">
-                              <motion.div
-                                {...getContextMenuMotionProps(animateContextualMenus)}
-                                style={{
-                                  border: `1px solid ${palette.inputBorder}`,
-                                  color: palette.text,
-                                }}
-                                className="winui-flyout-surface w-44 rounded-[6px] shadow-xl py-1"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAttachMenuOpen(false);
-                                    fileInputRef.current?.click();
-                                  }}
-                                  style={{ color: palette.text }}
-                                  className="w-full px-3 py-1.5 text-left text-[12.5px] flex items-center gap-2 bg-transparent border-none cursor-pointer hover:opacity-80"
-                                >
-                                  <Paperclip className="w-3.5 h-3.5" />
-                                  <span>Attach any file</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAttachMenuOpen(false);
-                                    mediaInputRef.current?.click();
-                                  }}
-                                  style={{ color: palette.text }}
-                                  className="w-full px-3 py-1.5 text-left text-[12.5px] flex items-center gap-2 bg-transparent border-none cursor-pointer hover:opacity-80"
-                                >
-                                  <ImageIcon className="w-3.5 h-3.5" />
-                                  <span>Attach screenshot / media</span>
-                                </button>
-                              </motion.div>
-                            </div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    </div>
-
-                    {attachments.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-2">
-                        {attachments.map((att) => (
-                          <div
-                            key={att.id}
-                            style={{
-                              backgroundColor: palette.surface,
-                              border: `1px solid ${palette.border}`,
-                              color: palette.text,
-                            }}
-                            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] text-[12px]"
-                          >
-                            {att.previewUrl ? (
-                              <img
-                                src={att.previewUrl}
-                                alt={att.name}
-                                className="w-5 h-5 rounded-[3px] object-cover shrink-0"
-                              />
-                            ) : att.type === "diagnostics" ? (
-                              <Activity
-                                className="w-3.5 h-3.5 shrink-0"
-                                style={{ color: palette.accentLink }}
-                              />
-                            ) : (
-                              <Paperclip
-                                className="w-3.5 h-3.5 shrink-0"
-                                style={{ color: palette.accentLink }}
-                              />
-                            )}
-                            <span className="truncate max-w-[170px]">{att.name}</span>
-                            <span style={{ color: palette.textMuted }} className="text-[11px]">
-                              ({att.size})
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${att.name}`}
-                              onClick={() =>
-                                setAttachments((prev) => prev.filter((item) => item.id !== att.id))
-                              }
-                              style={{ color: palette.textMuted }}
-                              className="p-0.5 bg-transparent border-none cursor-pointer hover:opacity-75"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Checkmarks respecting Advanced Options defaults */}
-                  <div className="space-y-2 pt-1">
-                    <FluentCheckbox
-                      checked={sharePublicly}
-                      onChange={() => setSharePublicly((v) => !v)}
-                      label="Share this feedback publicly in Community feedback"
-                      palette={palette}
-                    />
-                    <FluentCheckbox
-                      checked={saveDiagnostics}
-                      onChange={() => setSaveDiagnostics((v) => !v)}
-                      label="Save a local copy of diagnostics created when creating feedback"
-                      palette={palette}
-                    />
-                  </div>
-
-                  {/* Privacy Statement */}
-                  <p style={{ color: palette.textMuted }} className="text-[11.5px] leading-relaxed">
-                    Sodium may contact you about your feedback. When you send us this feedback, you
-                    agree we may use this information — which might include diagnostic data — to
-                    help improve Sodium apps and services.
-                  </p>
-
-                  {/* Submit / Cancel Buttons */}
-                  <div className="flex items-center gap-2.5 pt-1">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || !summary.trim() || !details.trim() || !category}
-                      style={{
-                        backgroundColor: palette.accent,
-                        color: palette.accentText,
-                      }}
-                      className="fluent-btn-primary px-7 h-[32px] rounded-[5px] text-[12.5px] font-semibold border-none cursor-pointer transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {isSubmitting ? "Submitting..." : "Submit"}
-                    </button>
+                  {/* 3 macOS Squircle Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setSummary("");
-                        setDetails("");
-                        setCategory("");
-                        setAttachments([]);
-                        switchTab("home");
+                        setSubmittedEntry(null);
+                        navigateTab("create", "suggestion");
                       }}
-                      style={{
-                        backgroundColor: palette.buttonBg,
-                        border: `1px solid ${palette.buttonBorder}`,
-                        color: palette.text,
-                      }}
-                      className="px-7 h-[32px] rounded-[5px] text-[12.5px] font-medium cursor-pointer transition-colors hover:opacity-90"
+                      className="mac-feedback-card group rounded-[16px] p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform active:scale-[0.98]"
                     >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-            </motion.div>
-          )}
-
-          {/* TAB 3: COMMUNITY FEEDBACK (Matches Screenshot 2) */}
-          {activeTab === "community" && (
-            <FeedbackCollectionView
-              key="tab-community"
-              heading="Community feedback"
-              items={communityItems}
-              isMineView={false}
-              palette={palette}
-              isDark={isDark}
-              reduceAllMotion={reduceMotion}
-              animateContextualMenus={animateContextualMenus}
-              reportedIds={communityInteractions.reportedIds}
-              onNewFeedback={(kind) => {
-                setSubmittedEntry(null);
-                switchTab("create", kind);
-              }}
-              onToggleVote={handleToggleVote}
-              onAddComment={handleAddComment}
-              onShare={handleShare}
-              onReportAbuse={handleReportAbuse}
-            />
-          )}
-
-          {/* TAB 4: YOUR FEEDBACK (Identical Layout to Tab 3) */}
-          {activeTab === "yours" && (
-            <FeedbackCollectionView
-              key="tab-yours"
-              heading="Your feedback"
-              items={userFeedbacks}
-              isMineView={true}
-              palette={palette}
-              isDark={isDark}
-              reduceAllMotion={reduceMotion}
-              animateContextualMenus={animateContextualMenus}
-              reportedIds={[]}
-              onNewFeedback={(kind) => {
-                setSubmittedEntry(null);
-                switchTab("create", kind);
-              }}
-              onToggleVote={handleToggleVote}
-              onAddComment={handleAddComment}
-              onShare={handleShare}
-              onDelete={handleDeleteUserFeedback}
-              onToggleVisibility={handleTogglePublicVisibility}
-            />
-          )}
-
-          {/* SETTINGS TAB */}
-          {activeTab === "settings" && (
-            <motion.div
-              key="tab-settings"
-              initial={reduceMotion ? false : { opacity: 0, y: 52 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                reduceMotion
-                  ? undefined
-                  : {
-                      opacity: 0,
-                      y: -10,
-                      transition: { duration: 0.11, ease: FEEDBACK_EXIT_EASE },
-                    }
-              }
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.34, ease: FEEDBACK_EASE }}
-              className="max-w-[660px] space-y-7"
-            >
-              <h1
-                style={{ color: palette.text }}
-                className="text-[26px] sm:text-[28px] font-semibold tracking-tight"
-              >
-                Settings
-              </h1>
-
-              {/* General Theme: Light / Dark Radio Buttons (changes the entire OS theme) */}
-              <section className="space-y-3">
-                <div className="space-y-0.5">
-                  <h2 style={{ color: palette.text }} className="text-[16px] font-semibold">
-                    General theme
-                  </h2>
-                  <p style={{ color: palette.textMuted }} className="text-[12.5px]">
-                    Changes the theme across Feedback Hub and your entire Sodium OS desktop.
-                  </p>
-                </div>
-
-                <div role="radiogroup" aria-label="General theme" className="space-y-2.5 pt-1">
-                  {(
-                    [
-                      { value: "light", label: "Day" },
-                      { value: "dark", label: "Night" },
-                    ] as const
-                  ).map((opt) => {
-                    const selected = settings.theme === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => updateSetting("theme", opt.value)}
-                        className="flex items-center gap-3 bg-transparent border-none p-0 cursor-pointer text-left"
-                      >
-                        <span
-                          style={{
-                            borderColor: selected ? palette.accent : palette.textMuted,
-                            backgroundColor: selected ? palette.accent : "transparent",
-                          }}
-                          className="w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors shrink-0"
-                        >
-                          {selected && (
-                            <span
-                              style={{ backgroundColor: palette.accentText }}
-                              className="w-[8px] h-[8px] rounded-full"
-                            />
-                          )}
-                        </span>
-                        <span style={{ color: palette.text }} className="text-[13.5px] font-normal">
-                          {opt.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Advanced Options (Checkmarks) */}
-              <section
-                style={{ borderTop: `1px solid ${palette.divider}` }}
-                className="pt-6 space-y-3.5"
-              >
-                <h2 style={{ color: palette.text }} className="text-[16px] font-semibold">
-                  Advanced options
-                </h2>
-
-                <div className="space-y-3 pt-0.5">
-                  <FluentCheckbox
-                    checked={feedbackPrefs.sharePubliclyByDefault}
-                    onChange={() =>
-                      updateAppPreferenceSection("feedback", (prev) => ({
-                        ...prev,
-                        sharePubliclyByDefault: !prev.sharePubliclyByDefault,
-                      }))
-                    }
-                    label="Share created feedback publicly by default"
-                    palette={palette}
-                  />
-
-                  <FluentCheckbox
-                    checked={feedbackPrefs.defaultSaveDiagnostics}
-                    onChange={() =>
-                      updateAppPreferenceSection("feedback", (prev) => ({
-                        ...prev,
-                        defaultSaveDiagnostics: !prev.defaultSaveDiagnostics,
-                      }))
-                    }
-                    label="Save a local copy of diagnostics created when creating feedback"
-                    palette={palette}
-                  />
-                </div>
-              </section>
-
-              {/* Local Data & Info */}
-              <section
-                style={{ borderTop: `1px solid ${palette.divider}` }}
-                className="pt-6 space-y-3"
-              >
-                <h2 style={{ color: palette.text }} className="text-[15px] font-semibold">
-                  Local data &amp; diagnostics
-                </h2>
-                <p style={{ color: palette.textMuted }} className="text-[12.5px] tabular-nums">
-                  {userFeedbacks.length} submission(s) saved locally · {localDiagnosticsCount}{" "}
-                  diagnostics copy(ies) stored
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserFeedbacks([]);
-                      try {
-                        localStorage.removeItem(USER_FEEDBACKS_KEY);
-                        localStorage.removeItem(LOCAL_DIAGNOSTICS_KEY);
-                      } catch {}
-                      setLocalDiagnosticsCount(0);
-                      showAppToast("Cleared local submissions and diagnostics", {
-                        appName: "Feedback Hub",
-                      });
-                    }}
-                    style={{
-                      backgroundColor: palette.buttonBg,
-                      border: `1px solid ${palette.buttonBorder}`,
-                      color: palette.text,
-                    }}
-                    className="px-3.5 h-[30px] rounded-[5px] text-[12px] font-medium cursor-pointer"
-                  >
-                    Clear local feedback &amp; diagnostics
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetAppPreferenceSection("feedback");
-                      showAppToast("Feedback Hub settings restored to defaults", {
-                        appName: "Feedback Hub",
-                      });
-                    }}
-                    style={{
-                      backgroundColor: palette.buttonBg,
-                      border: `1px solid ${palette.buttonBorder}`,
-                      color: palette.text,
-                    }}
-                    className="px-3.5 h-[30px] rounded-[5px] text-[12px] font-medium cursor-pointer"
-                  >
-                    Reset settings
-                  </button>
-                </div>
-              </section>
-
-              {/* About */}
-              <section
-                style={{ borderTop: `1px solid ${palette.divider}` }}
-                className="pt-6 space-y-2.5"
-              >
-                <h2 style={{ color: palette.text }} className="text-[16px] font-semibold">
-                  About
-                </h2>
-
-                <div
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1px solid ${palette.border}`,
-                  }}
-                  className="rounded-[8px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setAboutExpanded((v) => !v)}
-                    style={{ color: palette.text }}
-                    className="w-full px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <Info className="w-4 h-4 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] font-medium">Feedback Hub</div>
-                        <div
-                          style={{ color: palette.textMuted }}
-                          className="text-[11.5px] tabular-nums"
-                        >
-                          Version: 27.27004.0
+                      <span className="w-11 h-11 rounded-[12px] bg-[#007aff] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(0,122,255,0.28)]">
+                        <Lightbulb className="w-5 h-5" />
+                      </span>
+                      <div className="space-y-0.5">
+                        <div className="text-[13.5px] font-semibold text-[#1d1d1f] dark:text-white">
+                          Make a suggestion
+                        </div>
+                        <div className="text-[11.5px] text-black/45 dark:text-white/45">
+                          Propose a new feature
                         </div>
                       </div>
-                    </div>
-                    {aboutExpanded ? (
-                      <ChevronUp className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 shrink-0" />
-                    )}
-                  </button>
+                    </button>
 
-                  {aboutExpanded && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate?.("/project-odion")}
-                        style={{ color: palette.text }}
-                        className="w-full px-11 py-3 flex items-center justify-between text-[13px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmittedEntry(null);
+                        navigateTab("create", "problem");
+                      }}
+                      className="mac-feedback-card group rounded-[16px] p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform active:scale-[0.98]"
+                    >
+                      <span className="w-11 h-11 rounded-[12px] bg-[#ff3b30] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(255,59,48,0.28)]">
+                        <AlertCircle className="w-5 h-5" />
+                      </span>
+                      <div className="space-y-0.5">
+                        <div className="text-[13.5px] font-semibold text-[#1d1d1f] dark:text-white">
+                          Report a problem
+                        </div>
+                        <div className="text-[11.5px] text-black/45 dark:text-white/45">
+                          Tell us what went wrong
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmittedEntry(null);
+                        navigateTab("create", "compliment");
+                      }}
+                      className="mac-feedback-card group rounded-[16px] p-6 flex flex-col items-center justify-center gap-3 text-center cursor-pointer transition-transform active:scale-[0.98]"
+                    >
+                      <span className="w-11 h-11 rounded-[12px] bg-[#34c759] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(52,199,89,0.28)]">
+                        <Star className="w-5 h-5" />
+                      </span>
+                      <div className="space-y-0.5">
+                        <div className="text-[13.5px] font-semibold text-[#1d1d1f] dark:text-white">
+                          Give a compliment
+                        </div>
+                        <div className="text-[11.5px] text-black/45 dark:text-white/45">
+                          Share what you enjoy
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Community Callout Card */}
+                  <div className="space-y-2">
+                    <h3 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      Explore
+                    </h3>
+                    <MacCard>
+                      <MacRow
+                        title="Community feedback"
+                        description="Search, upvote, and comment on ideas shared by other Sodium users."
                       >
-                        <span>Open Preferences</span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          resetAppPreferenceSection("feedback");
-                          showAppToast("Feedback Hub settings restored to defaults", {
-                            appName: "Feedback Hub",
-                          });
+                        <button
+                          type="button"
+                          onClick={() => navigateTab("community")}
+                          className="h-[30px] px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors"
+                        >
+                          <Globe className="w-3.5 h-3.5" />
+                          <span>Browse</span>
+                        </button>
+                      </MacRow>
+
+                      <MacRow
+                        title="Your submissions"
+                        description={`You have ${userFeedbacks.length} saved feedback item(s) on this device.`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => navigateTab("yours")}
+                          className="h-[30px] px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Open</span>
+                        </button>
+                      </MacRow>
+                    </MacCard>
+                  </div>
+
+                  {/* Support */}
+                  <div className="space-y-2">
+                    <h3 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      Support
+                    </h3>
+                    <MacCard>
+                      <MacRow
+                        title="Need help with Sodium?"
+                        description="Visit the Sodium community Discord for setup tips and troubleshooting."
+                      >
+                        <a
+                          href="https://discord.gg/wcdjaDDayK"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="h-[30px] px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#007aff] dark:text-[#64b5ff] text-[12px] font-semibold inline-flex items-center gap-1.5 no-underline transition-colors"
+                        >
+                          <Headphones className="w-3.5 h-3.5" />
+                          <span>Discord</span>
+                          <ExternalLink className="w-3 h-3 opacity-75" />
+                        </a>
+                      </MacRow>
+                    </MacCard>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* CREATE NEW */}
+              {activeTab === "create" && (
+                <motion.div
+                  key="tab-create"
+                  {...getTabSlideMotionProps(reduceMotion)}
+                  onPaste={handlePaste}
+                  className="max-w-[680px] space-y-5"
+                >
+                  {/* Segmented Type Selector */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
+                        Submit feedback
+                      </h2>
+                      <p className="text-[12.5px] text-black/50 dark:text-white/50">
+                        Help improve Sodium with clear, actionable details.
+                      </p>
+                    </div>
+                    <div
+                      role="tablist"
+                      aria-label="Feedback type"
+                      className="inline-flex items-center p-[3px] rounded-full bg-black/[0.06] dark:bg-white/[0.1] self-start sm:self-auto"
+                    >
+                      {(
+                        [
+                          { id: "suggestion", label: "Suggestion" },
+                          { id: "problem", label: "Problem" },
+                          { id: "compliment", label: "Compliment" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = selectedKind === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => {
+                              setSelectedKind(opt.id);
+                              setSubmittedEntry(null);
+                            }}
+                            className={`h-[26px] px-3 rounded-full text-[12px] font-medium border-0 cursor-pointer transition-all ${
+                              active
+                                ? "bg-white dark:bg-[#3a3c42] text-[#1d1d1f] dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                                : "bg-transparent text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {submittedEntry ? (
+                    <div className="mac-feedback-card rounded-[16px] p-8 text-center space-y-4">
+                      <div className="w-12 h-12 rounded-full mx-auto bg-[#34c759]/15 text-[#34c759] flex items-center justify-center">
+                        <CheckCircle2 className="w-6 h-6" />
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-[18px] font-bold text-[#1d1d1f] dark:text-white">
+                          Thank you for your feedback!
+                        </h3>
+                        <p className="text-[13px] text-black/55 dark:text-white/55 max-w-md mx-auto">
+                          &ldquo;{submittedEntry.title}&rdquo; has been saved to Your Feedback
+                          {submittedEntry.isPublic ? " and shared in Community." : "."}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => navigateTab("yours")}
+                          className="h-[32px] px-4 rounded-full bg-[#007aff] hover:bg-[#006be0] text-white text-[12.5px] font-semibold border-0 cursor-pointer"
+                        >
+                          View Your Feedback
+                        </button>
+                        {submittedEntry.isPublic && (
+                          <button
+                            type="button"
+                            onClick={() => navigateTab("community")}
+                            className="h-[32px] px-4 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#1d1d1f] dark:text-white text-[12.5px] font-medium border-0 cursor-pointer"
+                          >
+                            Open Community
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSubmittedEntry(null)}
+                          className="h-[32px] px-4 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#1d1d1f] dark:text-white text-[12.5px] font-medium border-0 cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Submit another</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitFeedback} className="space-y-4">
+                      <MacCard>
+                        {/* Summary */}
+                        <div className="px-4 py-3.5 space-y-1.5">
+                          <label
+                            htmlFor="fb-summary-input"
+                            className="block text-[12.5px] font-semibold text-[#1d1d1f] dark:text-white"
+                          >
+                            Summary <span className="text-[#ff3b30]">*</span>
+                          </label>
+                          <input
+                            id="fb-summary-input"
+                            type="text"
+                            required
+                            maxLength={140}
+                            value={summary}
+                            onChange={(e) => setSummary(e.target.value)}
+                            placeholder="Provide a quick summary"
+                            className="w-full h-[34px] px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 outline-none focus:ring-2 focus:ring-[#007aff]/40"
+                          />
+                        </div>
+
+                        {/* Details */}
+                        <div className="px-4 py-3.5 space-y-1.5">
+                          <label
+                            htmlFor="fb-details-input"
+                            className="block text-[12.5px] font-semibold text-[#1d1d1f] dark:text-white"
+                          >
+                            {detailPromptLabel} <span className="text-[#ff3b30]">*</span>
+                          </label>
+                          <textarea
+                            id="fb-details-input"
+                            required
+                            rows={5}
+                            value={details}
+                            onChange={(e) => setDetails(e.target.value)}
+                            placeholder="Do not include any private or sensitive information."
+                            className="w-full p-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 outline-none resize-y focus:ring-2 focus:ring-[#007aff]/40"
+                          />
+                        </div>
+
+                        {/* Category Dropdown */}
+                        <div className="px-4 py-3.5 space-y-1.5" ref={categoryBoxRef}>
+                          <label className="block text-[12.5px] font-semibold text-[#1d1d1f] dark:text-white">
+                            Category <span className="text-[#ff3b30]">*</span>
+                          </label>
+                          <div className="relative max-w-[340px]">
+                            <button
+                              type="button"
+                              onClick={() => setCategoryDropdownOpen((v) => !v)}
+                              className={`w-full h-[34px] px-3 rounded-[9px] text-[13px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] flex items-center justify-between gap-2 cursor-pointer text-left ${
+                                category
+                                  ? "text-[#1d1d1f] dark:text-white"
+                                  : "text-black/45 dark:text-white/45"
+                              }`}
+                            >
+                              <span className="truncate">{category || "Choose a category"}</span>
+                              <ChevronDown className="w-4 h-4 shrink-0 opacity-65" />
+                            </button>
+
+                            <AnimatePresence>
+                              {categoryDropdownOpen && (
+                                <motion.div
+                                  {...getContextMenuMotionProps(animateContextualMenus)}
+                                  className="absolute left-0 right-0 mt-1.5 rounded-[12px] bg-white/95 dark:bg-[#2a2c32]/95 backdrop-blur-xl border border-black/[0.1] dark:border-white/[0.14] shadow-2xl z-30 overflow-hidden"
+                                >
+                                  <div className="p-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                                    <div className="h-[30px] px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.09] flex items-center gap-2">
+                                      <Search className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                                      <input
+                                        type="text"
+                                        autoFocus
+                                        value={categorySearch}
+                                        onChange={(e) => setCategorySearch(e.target.value)}
+                                        placeholder="Search categories"
+                                        className="flex-1 min-w-0 !bg-transparent text-[12px] !outline-none !border-0 p-0 text-[#1d1d1f] dark:text-white"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="max-h-48 overflow-y-auto p-1">
+                                    {filteredCategories.length === 0 ? (
+                                      <div className="px-3 py-2 text-[12px] text-black/45 dark:text-white/45">
+                                        No matching category
+                                      </div>
+                                    ) : (
+                                      filteredCategories.map((cat) => {
+                                        const selected = category === cat;
+                                        return (
+                                          <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => {
+                                              setCategory(cat);
+                                              setCategoryDropdownOpen(false);
+                                              setCategorySearch("");
+                                            }}
+                                            className={`w-full px-3 py-1.5 rounded-[8px] text-left text-[12.5px] flex items-center justify-between cursor-pointer border-0 transition-colors ${
+                                              selected
+                                                ? "bg-[#007aff]/12 text-[#007aff] dark:text-[#64b5ff] font-medium"
+                                                : "bg-transparent text-[#1d1d1f] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                                            }`}
+                                          >
+                                            <span>{cat}</span>
+                                            {selected && <Check className="w-3.5 h-3.5" />}
+                                          </button>
+                                        );
+                                      })
+                                    )}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        </div>
+                      </MacCard>
+
+                      {/* Attachments Card */}
+                      <div
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragOver(true);
                         }}
-                        style={{ color: palette.text }}
-                        className="w-full px-11 py-3 flex items-center justify-between text-[13px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-none bg-transparent text-left"
+                        onDragLeave={() => setIsDragOver(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragOver(false);
+                          if (e.dataTransfer.files?.length) {
+                            addFiles(e.dataTransfer.files);
+                          }
+                        }}
+                        className={`mac-feedback-card rounded-[14px] p-4 space-y-3 transition-all ${
+                          isDragOver ? "ring-2 ring-[#007aff]" : ""
+                        }`}
                       >
-                        <span>Restore default Feedback Hub preferences</span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                      </button>
-                    </>
+                        <div>
+                          <div className="text-[13px] font-semibold text-[#1d1d1f] dark:text-white">
+                            Attachments &amp; diagnostics
+                          </div>
+                          <p className="text-[12px] text-black/50 dark:text-white/50">
+                            Drag and drop files here, or paste an image from your clipboard.
+                          </p>
+                        </div>
+
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files) addFiles(e.target.files, "file");
+                            e.target.value = "";
+                          }}
+                        />
+                        <input
+                          ref={mediaInputRef}
+                          type="file"
+                          accept="image/*,video/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files) addFiles(e.target.files, "media");
+                            e.target.value = "";
+                          }}
+                        />
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleCaptureScreenshot}
+                            className="h-[30px] px-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[12px] font-medium inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>Capture screenshot</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleToggleRecordSteps}
+                            className={`h-[30px] px-3.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors ${
+                              isRecordingSteps
+                                ? "bg-[#ff3b30]/15 text-[#ff3b30]"
+                                : "bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white"
+                            }`}
+                          >
+                            <Activity className="w-3.5 h-3.5" />
+                            <span>
+                              {isRecordingSteps
+                                ? `Stop recording (${recordedStepCount})`
+                                : "Record steps"}
+                            </span>
+                          </button>
+
+                          <div className="relative inline-flex" ref={attachMenuRef}>
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="h-[30px] pl-3.5 pr-2.5 rounded-l-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[12px] font-medium inline-flex items-center gap-1.5 border-0 cursor-pointer transition-colors"
+                            >
+                              <Paperclip className="w-3.5 h-3.5" />
+                              <span>Attach file</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="More attachment options"
+                              onClick={() => setAttachMenuOpen((v) => !v)}
+                              className="h-[30px] w-[28px] rounded-r-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white inline-flex items-center justify-center border-0 border-l border-black/10 dark:border-white/15 cursor-pointer transition-colors"
+                            >
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            </button>
+
+                            <AnimatePresence>
+                              {attachMenuOpen && (
+                                <motion.div
+                                  {...getContextMenuMotionProps(animateContextualMenus)}
+                                  className="absolute left-0 top-full mt-1.5 w-48 rounded-[12px] bg-white/95 dark:bg-[#2a2c32]/95 backdrop-blur-xl border border-black/[0.1] dark:border-white/[0.14] shadow-2xl p-1 z-30"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAttachMenuOpen(false);
+                                      fileInputRef.current?.click();
+                                    }}
+                                    className="w-full px-3 py-1.5 rounded-[8px] text-left text-[12.5px] flex items-center gap-2 bg-transparent border-0 cursor-pointer text-[#1d1d1f] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                                  >
+                                    <Paperclip className="w-3.5 h-3.5" />
+                                    <span>Attach any file</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAttachMenuOpen(false);
+                                      mediaInputRef.current?.click();
+                                    }}
+                                    className="w-full px-3 py-1.5 rounded-[8px] text-left text-[12.5px] flex items-center gap-2 bg-transparent border-0 cursor-pointer text-[#1d1d1f] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                                  >
+                                    <ImageIcon className="w-3.5 h-3.5" />
+                                    <span>Attach image / video</span>
+                                  </button>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        </div>
+
+                        {attachments.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {attachments.map((att) => (
+                              <div
+                                key={att.id}
+                                className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[11.5px] text-[#1d1d1f] dark:text-white"
+                              >
+                                {att.previewUrl ? (
+                                  <img
+                                    src={att.previewUrl}
+                                    alt={att.name}
+                                    className="w-4 h-4 rounded-full object-cover shrink-0"
+                                  />
+                                ) : att.type === "diagnostics" ? (
+                                  <Activity className="w-3.5 h-3.5 text-[#007aff] shrink-0" />
+                                ) : (
+                                  <Paperclip className="w-3.5 h-3.5 text-[#007aff] shrink-0" />
+                                )}
+                                <span className="truncate max-w-[160px]">{att.name}</span>
+                                <span className="text-black/45 dark:text-white/45">{att.size}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${att.name}`}
+                                  onClick={() =>
+                                    setAttachments((prev) =>
+                                      prev.filter((item) => item.id !== att.id),
+                                    )
+                                  }
+                                  className="p-0.5 bg-transparent border-0 cursor-pointer text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Visibility & Diagnostics Toggles */}
+                      <MacCard>
+                        <MacRow
+                          title="Share publicly in Community"
+                          description="Let other Sodium users view, upvote, and comment on this item."
+                        >
+                          <MacToggle
+                            checked={sharePublicly}
+                            onChange={setSharePublicly}
+                            label="Share publicly in Community"
+                          />
+                        </MacRow>
+                        <MacRow
+                          title="Save local diagnostics copy"
+                          description="Store attachment metadata and browser info on this device."
+                        >
+                          <MacToggle
+                            checked={saveDiagnostics}
+                            onChange={setSaveDiagnostics}
+                            label="Save local diagnostics copy"
+                          />
+                        </MacRow>
+                      </MacCard>
+
+                      <p className="text-[11.5px] leading-relaxed text-black/45 dark:text-white/45 px-1">
+                        When you submit feedback, Sodium may use the provided details and optional
+                        diagnostics to improve apps and system experiences.
+                      </p>
+
+                      <div className="flex items-center gap-2.5 pt-1">
+                        <button
+                          type="submit"
+                          disabled={isSubmitting || !summary.trim() || !details.trim() || !category}
+                          className="h-[34px] px-6 rounded-full bg-[#007aff] hover:bg-[#006be0] text-white text-[13px] font-semibold border-0 cursor-pointer transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          {isSubmitting ? "Submitting..." : "Submit"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSummary("");
+                            setDetails("");
+                            setCategory("");
+                            setAttachments([]);
+                            navigateTab("home");
+                          }}
+                          className="h-[34px] px-6 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[13px] font-medium border-0 cursor-pointer transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
                   )}
-                </div>
-              </section>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                </motion.div>
+              )}
+
+              {/* COMMUNITY */}
+              {activeTab === "community" && (
+                <FeedbackCollectionView
+                  key="tab-community"
+                  heading="Community feedback"
+                  items={communityItems}
+                  isMineView={false}
+                  searchQuery={sidebarSearch}
+                  onSearchChange={setSidebarSearch}
+                  reduceMotion={reduceMotion}
+                  animateContextualMenus={animateContextualMenus}
+                  reportedIds={communityInteractions.reportedIds}
+                  onNewFeedback={(kind) => {
+                    setSubmittedEntry(null);
+                    navigateTab("create", kind);
+                  }}
+                  onToggleVote={handleToggleVote}
+                  onAddComment={handleAddComment}
+                  onShare={handleShare}
+                  onReportAbuse={handleReportAbuse}
+                />
+              )}
+
+              {/* YOUR FEEDBACK */}
+              {activeTab === "yours" && (
+                <FeedbackCollectionView
+                  key="tab-yours"
+                  heading="Your feedback"
+                  items={userFeedbacks}
+                  isMineView={true}
+                  searchQuery={sidebarSearch}
+                  onSearchChange={setSidebarSearch}
+                  reduceMotion={reduceMotion}
+                  animateContextualMenus={animateContextualMenus}
+                  reportedIds={[]}
+                  onNewFeedback={(kind) => {
+                    setSubmittedEntry(null);
+                    navigateTab("create", kind);
+                  }}
+                  onToggleVote={handleToggleVote}
+                  onAddComment={handleAddComment}
+                  onShare={handleShare}
+                  onDelete={handleDeleteUserFeedback}
+                  onToggleVisibility={handleTogglePublicVisibility}
+                />
+              )}
+
+              {/* OPTIONS */}
+              {activeTab === "options" && (
+                <motion.div
+                  key="tab-options"
+                  {...getTabSlideMotionProps(reduceMotion)}
+                  className="max-w-[660px] space-y-6"
+                >
+                  <div className="space-y-2">
+                    <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      Appearance
+                    </h2>
+                    <MacCard>
+                      <MacRow
+                        title="Theme mode"
+                        description="Updates Day or Night mode across Sodium."
+                      >
+                        <div className="inline-flex items-center p-[3px] rounded-full bg-black/[0.06] dark:bg-white/[0.1]">
+                          {(
+                            [
+                              { value: "light", label: "Day" },
+                              { value: "dark", label: "Night" },
+                            ] as const
+                          ).map((opt) => {
+                            const active = settings.theme === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => updateSetting("theme", opt.value)}
+                                className={`h-[26px] px-3.5 rounded-full text-[12px] font-medium border-0 cursor-pointer transition-all ${
+                                  active
+                                    ? "bg-white dark:bg-[#3a3c42] text-[#1d1d1f] dark:text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                                    : "bg-transparent text-black/60 dark:text-white/60"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </MacRow>
+                    </MacCard>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      Defaults
+                    </h2>
+                    <MacCard>
+                      <MacRow
+                        title="Share feedback publicly by default"
+                        description="Automatically publish new submissions to Community."
+                      >
+                        <MacToggle
+                          checked={feedbackPrefs.sharePubliclyByDefault}
+                          onChange={(val) =>
+                            updateAppPreferenceSection("feedback", (prev) => ({
+                              ...prev,
+                              sharePubliclyByDefault: val,
+                            }))
+                          }
+                          label="Share feedback publicly by default"
+                        />
+                      </MacRow>
+                      <MacRow
+                        title="Save diagnostics copy by default"
+                        description="Keep a local diagnostics snapshot when submitting feedback."
+                      >
+                        <MacToggle
+                          checked={feedbackPrefs.defaultSaveDiagnostics}
+                          onChange={(val) =>
+                            updateAppPreferenceSection("feedback", (prev) => ({
+                              ...prev,
+                              defaultSaveDiagnostics: val,
+                            }))
+                          }
+                          label="Save diagnostics copy by default"
+                        />
+                      </MacRow>
+                    </MacCard>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      Local Data
+                    </h2>
+                    <MacCard>
+                      <MacRow
+                        title="Saved feedback & diagnostics"
+                        description={`${userFeedbacks.length} submission(s) · ${localDiagnosticsCount} diagnostics copy(ies)`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserFeedbacks([]);
+                              try {
+                                localStorage.removeItem(USER_FEEDBACKS_KEY);
+                                localStorage.removeItem(LOCAL_DIAGNOSTICS_KEY);
+                              } catch {
+                                // ignore storage errors
+                              }
+                              setLocalDiagnosticsCount(0);
+                              showAppToast("Cleared local submissions and diagnostics", {
+                                appName: "Feedback",
+                              });
+                            }}
+                            className="h-[28px] px-3 rounded-full bg-[#ff3b30]/12 hover:bg-[#ff3b30]/20 text-[#ff3b30] text-[12px] font-semibold border-0 cursor-pointer transition-colors"
+                          >
+                            Clear data
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetAppPreferenceSection("feedback");
+                              showAppToast("Feedback options restored to defaults", {
+                                appName: "Feedback",
+                              });
+                            }}
+                            className="h-[28px] px-3 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] dark:hover:bg-white/[0.16] text-[#1d1d1f] dark:text-white text-[12px] font-medium border-0 cursor-pointer transition-colors"
+                          >
+                            Reset defaults
+                          </button>
+                        </div>
+                      </MacRow>
+                    </MacCard>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
+                      About
+                    </h2>
+                    <MacCard>
+                      <button
+                        type="button"
+                        onClick={() => setAboutExpanded((v) => !v)}
+                        className="w-full px-4 py-3 flex items-center justify-between gap-4 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-0 bg-transparent text-left"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-8 h-8 rounded-[9px] bg-[#007aff] text-white flex items-center justify-center shrink-0">
+                            <Info className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-[13.5px] font-semibold text-[#1d1d1f] dark:text-white">
+                              Feedback
+                            </div>
+                            <div className="text-[11.5px] text-black/45 dark:text-white/45 tabular-nums">
+                              Version 27.27004.0
+                            </div>
+                          </div>
+                        </div>
+                        {aboutExpanded ? (
+                          <ChevronUp className="w-4 h-4 opacity-60 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 opacity-60 shrink-0" />
+                        )}
+                      </button>
+
+                      {aboutExpanded && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => navigate?.("/system-settings")}
+                            className="w-full px-4 pl-[60px] py-2.5 flex items-center justify-between text-[12.5px] text-[#1d1d1f] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-0 bg-transparent text-left"
+                          >
+                            <span>Open System Preferences</span>
+                            <ExternalLink className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetAppPreferenceSection("feedback");
+                              showAppToast("Feedback options restored to defaults", {
+                                appName: "Feedback",
+                              });
+                            }}
+                            className="w-full px-4 pl-[60px] py-2.5 flex items-center justify-between text-[12.5px] text-[#1d1d1f] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer border-0 bg-transparent text-left"
+                          >
+                            <span>Restore default options</span>
+                            <RotateCcw className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                          </button>
+                        </>
+                      )}
+                    </MacCard>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
 
-interface PaletteTokens {
-  canvasBg: string;
-  surface: string;
-  surfaceHover: string;
-  surfaceSubtle: string;
-  inputBg: string;
-  inputBorder: string;
-  border: string;
-  divider: string;
-  text: string;
-  textSecondary: string;
-  textMuted: string;
-  accent: string;
-  accentHover: string;
-  accentText: string;
-  accentLink: string;
-  accentChipBg: string;
-  chipBg: string;
-  buttonBg: string;
-  buttonHover: string;
-  buttonBorder: string;
-  menuBg: string;
-  danger: string;
-  success: string;
-}
-
-const FluentCheckbox: React.FC<{
-  checked: boolean;
-  onChange: () => void;
-  label: string;
-  palette: PaletteTokens;
-}> = ({ checked, onChange, label, palette }) => (
-  <button
-    type="button"
-    role="checkbox"
-    aria-checked={checked}
-    onClick={onChange}
-    className="flex items-start gap-2.5 bg-transparent border-none p-0 cursor-pointer text-left"
-  >
-    <span
-      data-checked={checked ? "true" : "false"}
-      style={{
-        backgroundColor: checked ? palette.accent : "transparent",
-        borderColor: checked ? palette.accent : palette.textMuted,
-        color: palette.accentText,
-      }}
-      className="feedback-checkbox-box mt-0.5 w-[18px] h-[18px] rounded-[4px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors"
-    >
-      {checked && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
-    </span>
-    <span style={{ color: palette.text }} className="text-[13px] leading-snug">
-      {label}
-    </span>
-  </button>
-);
-
 interface FeedbackCollectionViewProps {
   heading: string;
   items: FeedbackEntry[];
   isMineView: boolean;
-  palette: PaletteTokens;
-  isDark: boolean;
-  reduceAllMotion?: boolean;
-  animateContextualMenus?: boolean;
+  searchQuery: string;
+  onSearchChange: (next: string) => void;
+  reduceMotion: boolean;
+  animateContextualMenus: boolean;
   reportedIds: string[];
   onNewFeedback: (kind?: FeedbackKind) => void;
   onToggleVote: (entry: FeedbackEntry) => void;
@@ -2044,10 +2023,10 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
   heading,
   items,
   isMineView,
-  palette,
-  isDark,
-  reduceAllMotion = false,
-  animateContextualMenus = true,
+  searchQuery,
+  onSearchChange,
+  reduceMotion,
+  animateContextualMenus,
   reportedIds,
   onNewFeedback,
   onToggleVote,
@@ -2057,11 +2036,9 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
   onDelete,
   onToggleVisibility,
 }) => {
-  const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("upvotes");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
 
   const [typeFilter, setTypeFilter] = useState<"all" | FeedbackKind>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | FeedbackStatus>("all");
@@ -2072,14 +2049,12 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
 
   const sortRef = useRef<HTMLDivElement | null>(null);
   const filtersRef = useRef<HTMLDivElement | null>(null);
-  const newBtnRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (sortRef.current && !sortRef.current.contains(target)) setSortMenuOpen(false);
       if (filtersRef.current && !filtersRef.current.contains(target)) setFiltersOpen(false);
-      if (newBtnRef.current && !newBtnRef.current.contains(target)) setNewMenuOpen(false);
     };
     document.addEventListener("mousedown", onMouseDown);
     return () => document.removeEventListener("mousedown", onMouseDown);
@@ -2119,329 +2094,192 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
   };
 
   return (
-    <motion.div
-      initial={reduceAllMotion ? false : { opacity: 0, y: 52 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={
-        reduceAllMotion
-          ? undefined
-          : {
-              opacity: 0,
-              y: -10,
-              transition: { duration: 0.11, ease: FEEDBACK_EXIT_EASE },
-            }
-      }
-      transition={reduceAllMotion ? { duration: 0 } : { duration: 0.34, ease: FEEDBACK_EASE }}
-      className="space-y-4"
-    >
-      {/* Header Row: Title + Split "New feedback" button */}
-      <div className="flex items-center justify-between gap-4">
-        <h1
-          style={{ color: palette.text }}
-          className="text-[26px] sm:text-[28px] font-semibold tracking-tight"
-        >
-          {heading}
-        </h1>
-
-        <div className="relative inline-flex shrink-0" ref={newBtnRef}>
-          <button
-            type="button"
-            onClick={() => onNewFeedback()}
-            style={{
-              backgroundColor: palette.accent,
-              color: palette.accentText,
-            }}
-            className="fluent-btn-primary feedback-split-left inline-flex items-center gap-2 px-3.5 h-[32px] rounded-l-[5px] text-[12.5px] font-semibold border-none cursor-pointer transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
-          >
-            <SquarePen className="w-3.5 h-3.5" />
-            <span>New feedback</span>
-          </button>
-          <button
-            type="button"
-            aria-label="New feedback options"
-            onClick={() => setNewMenuOpen((v) => !v)}
-            style={{
-              backgroundColor: palette.accent,
-              color: palette.accentText,
-              borderLeft: isDark
-                ? "1px solid rgba(0,0,0,0.22)"
-                : "1px solid rgba(255,255,255,0.28)",
-            }}
-            className="fluent-btn-primary feedback-split-right inline-flex items-center justify-center w-[28px] h-[32px] rounded-r-[5px] border-none cursor-pointer transition-opacity hover:opacity-90"
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-
-          <AnimatePresence>
-            {newMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-30 pointer-events-auto">
-                <motion.div
-                  {...getContextMenuMotionProps(animateContextualMenus)}
-                  style={{
-                    border: `1px solid ${palette.inputBorder}`,
-                    color: palette.text,
-                  }}
-                  className="winui-flyout-surface w-48 rounded-[6px] shadow-xl py-1"
-                >
-                  {(
-                    [
-                      { id: "suggestion", label: "Make a suggestion", icon: Lightbulb },
-                      { id: "problem", label: "Report a problem", icon: AlertCircle },
-                      { id: "compliment", label: "Give a compliment", icon: Star },
-                    ] as const
-                  ).map((opt) => {
-                    const Icon = opt.icon;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setNewMenuOpen(false);
-                          onNewFeedback(opt.id);
-                        }}
-                        style={{ color: palette.text }}
-                        className="w-full px-3 py-1.5 text-left text-[12.5px] flex items-center gap-2 bg-transparent border-none cursor-pointer hover:opacity-80"
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>
+    <motion.div {...getTabSlideMotionProps(reduceMotion)} className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
+            {heading}
+          </h2>
+          <p className="text-[12px] text-black/45 dark:text-white/45 tabular-nums">
+            {filteredItems.length} item{filteredItems.length === 1 ? "" : "s"}
+          </p>
         </div>
       </div>
 
-      {/* Search + Sort by + Filters Row */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/* Search Input */}
-        <div
-          className={`app-search-box ${
-            isDark ? "app-search-box--dark" : "app-search-box--light"
-          } relative flex-1 min-w-[200px] h-[34px] px-3 rounded-[6px] flex items-center gap-2 transition-colors`}
-        >
-          <FluentSearchIcon className="w-[15px] h-[15px] shrink-0 pointer-events-none" />
+      {/* Search + Sort + Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex-1 min-w-[200px] h-[34px] px-3 rounded-full bg-black/[0.05] dark:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2">
+          <Search className="w-3.5 h-3.5 opacity-50 shrink-0" />
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search"
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search feedback"
             aria-label={`Search ${heading}`}
-            style={{ color: palette.text }}
-            className="flex-1 min-w-0 !bg-transparent text-[13px] !outline-none !border-none !border-b-0 !shadow-none"
+            className="flex-1 min-w-0 !bg-transparent text-[12.5px] !outline-none !border-0 p-0 text-[#1d1d1f] dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
           />
           {searchQuery && (
             <button
               type="button"
               aria-label="Clear search"
-              onClick={() => setSearchQuery("")}
-              style={{ color: palette.textMuted }}
-              className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 bg-transparent border-none cursor-pointer"
+              onClick={() => onSearchChange("")}
+              className="w-4 h-4 rounded-full bg-black/15 dark:bg-white/20 flex items-center justify-center border-0 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-2.5 h-2.5" />
             </button>
           )}
         </div>
 
-        {/* Sort by */}
-        <div className="flex items-center gap-2 relative" ref={sortRef}>
-          <span
-            style={{ color: palette.textSecondary }}
-            className="text-[12.5px] whitespace-nowrap"
-          >
-            Sort by:
-          </span>
+        {/* Sort pill */}
+        <div className="relative" ref={sortRef}>
           <button
             type="button"
             onClick={() => setSortMenuOpen((v) => !v)}
-            style={{
-              backgroundColor: palette.buttonBg,
-              border: `1px solid ${palette.buttonBorder}`,
-              color: palette.text,
-            }}
-            className="h-[34px] px-3 rounded-[4px] text-[12.5px] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="h-[34px] px-3.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.13] border border-black/[0.06] dark:border-white/[0.08] text-[12px] font-medium text-[#1d1d1f] dark:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
+            <span className="text-black/50 dark:text-white/50">Sort:</span>
             <span>{sortLabel}</span>
-            <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+            <ChevronDown className="w-3.5 h-3.5 opacity-60" />
           </button>
 
           <AnimatePresence>
             {sortMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-30 pointer-events-auto">
-                <motion.div
-                  {...getContextMenuMotionProps(animateContextualMenus)}
-                  style={{
-                    border: `1px solid ${palette.inputBorder}`,
-                    color: palette.text,
-                  }}
-                  className="winui-flyout-surface w-40 rounded-[6px] shadow-xl py-1"
-                >
-                  {(
-                    [
-                      { id: "upvotes", label: "Upvotes" },
-                      { id: "recent", label: "Most recent" },
-                      { id: "comments", label: "Most comments" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-winui-dropdown-item="true"
-                      data-selected={sortBy === opt.id}
-                      onClick={() => {
-                        setSortBy(opt.id);
-                        setSortMenuOpen(false);
-                      }}
-                      style={{
-                        backgroundColor: sortBy === opt.id ? palette.accentChipBg : "transparent",
-                        color: palette.text,
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-[12.5px] flex items-center justify-between bg-transparent border-none cursor-pointer"
-                    >
-                      <span>{opt.label}</span>
-                      {sortBy === opt.id && (
-                        <Check
-                          className="w-3.5 h-3.5 winui-classic-check"
-                          style={{ color: palette.accentLink }}
-                        />
-                      )}
-                    </button>
-                  ))}
-                </motion.div>
-              </div>
+              <motion.div
+                {...getContextMenuMotionProps(animateContextualMenus)}
+                className="absolute right-0 top-full mt-1.5 w-44 rounded-[12px] bg-white/95 dark:bg-[#2a2c32]/95 backdrop-blur-xl border border-black/[0.1] dark:border-white/[0.14] shadow-2xl p-1 z-30"
+              >
+                {(
+                  [
+                    { id: "upvotes", label: "Upvotes" },
+                    { id: "recent", label: "Most recent" },
+                    { id: "comments", label: "Most comments" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSortBy(opt.id);
+                      setSortMenuOpen(false);
+                    }}
+                    className={`w-full px-3 py-1.5 rounded-[8px] text-left text-[12.5px] flex items-center justify-between border-0 cursor-pointer transition-colors ${
+                      sortBy === opt.id
+                        ? "bg-[#007aff]/12 text-[#007aff] dark:text-[#64b5ff] font-medium"
+                        : "bg-transparent text-[#1d1d1f] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {sortBy === opt.id && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                ))}
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Filters */}
+        {/* Filter pill */}
         <div className="relative" ref={filtersRef}>
           <button
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
-            style={{
-              backgroundColor: activeFilterCount > 0 ? palette.accentChipBg : palette.buttonBg,
-              border: `1px solid ${activeFilterCount > 0 ? palette.accent : palette.buttonBorder}`,
-              color: palette.text,
-            }}
-            className="h-[34px] px-3 rounded-[4px] text-[12.5px] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className={`h-[34px] px-3.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap border transition-colors ${
+              activeFilterCount > 0
+                ? "bg-[#007aff]/12 border-[#007aff]/30 text-[#007aff] dark:text-[#64b5ff]"
+                : "bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.13] border-black/[0.06] dark:border-white/[0.08] text-[#1d1d1f] dark:text-white"
+            }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 opacity-80" />
-            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
-            <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+            <SlidersHorizontal className="w-3.5 h-3.5 opacity-75" />
+            <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
           </button>
 
           <AnimatePresence>
             {filtersOpen && (
-              <div className="absolute right-0 top-full mt-1 z-30 pointer-events-auto">
-                <motion.div
-                  {...getContextMenuMotionProps(animateContextualMenus)}
-                  style={{
-                    border: `1px solid ${palette.inputBorder}`,
-                    color: palette.text,
-                  }}
-                  className="winui-flyout-surface w-64 rounded-[6px] shadow-xl p-3 space-y-3"
-                >
-                  <div className="space-y-1">
-                    <label
-                      style={{ color: palette.textMuted }}
-                      className="block text-[11px] font-medium"
-                    >
-                      Feedback type
-                    </label>
-                    <WinUISelect
-                      aria-label="Feedback type"
-                      value={typeFilter}
-                      onChange={(e) => setTypeFilter(e.target.value as "all" | FeedbackKind)}
-                      className="w-full h-8 text-[12.5px] outline-none cursor-pointer"
-                    >
-                      <option value="all">All types</option>
-                      <option value="suggestion">Suggestion</option>
-                      <option value="problem">Problem</option>
-                      <option value="compliment">Compliment</option>
-                    </WinUISelect>
-                  </div>
+              <motion.div
+                {...getContextMenuMotionProps(animateContextualMenus)}
+                className="absolute right-0 top-full mt-1.5 w-64 rounded-[14px] bg-white/95 dark:bg-[#2a2c32]/95 backdrop-blur-xl border border-black/[0.1] dark:border-white/[0.14] shadow-2xl p-3.5 space-y-3 z-30"
+              >
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-black/50 dark:text-white/50">
+                    Type
+                  </label>
+                  <select
+                    aria-label="Feedback type"
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value as "all" | FeedbackKind)}
+                    className="w-full h-8 px-2.5 rounded-[8px] text-[12.5px] bg-black/[0.05] dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white outline-none cursor-pointer"
+                  >
+                    <option value="all">All types</option>
+                    <option value="suggestion">Suggestion</option>
+                    <option value="problem">Problem</option>
+                    <option value="compliment">Compliment</option>
+                  </select>
+                </div>
 
-                  <div className="space-y-1">
-                    <label
-                      style={{ color: palette.textMuted }}
-                      className="block text-[11px] font-medium"
-                    >
-                      Status
-                    </label>
-                    <WinUISelect
-                      aria-label="Status"
-                      value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value as "all" | FeedbackStatus)}
-                      className="w-full h-8 text-[12.5px] outline-none cursor-pointer"
-                    >
-                      <option value="all">All statuses</option>
-                      <option value="We've got it">We&apos;ve got it</option>
-                      <option value="We're working on this">We&apos;re working on this</option>
-                      <option value="We've made improvements">We&apos;ve made improvements</option>
-                    </WinUISelect>
-                  </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-black/50 dark:text-white/50">
+                    Status
+                  </label>
+                  <select
+                    aria-label="Status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as "all" | FeedbackStatus)}
+                    className="w-full h-8 px-2.5 rounded-[8px] text-[12.5px] bg-black/[0.05] dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white outline-none cursor-pointer"
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="We've got it">We&apos;ve got it</option>
+                    <option value="We're working on this">We&apos;re working on this</option>
+                    <option value="We've made improvements">We&apos;ve made improvements</option>
+                  </select>
+                </div>
 
-                  <div className="space-y-1">
-                    <label
-                      style={{ color: palette.textMuted }}
-                      className="block text-[11px] font-medium"
-                    >
-                      Category
-                    </label>
-                    <WinUISelect
-                      aria-label="Category"
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="w-full h-8 text-[12.5px] outline-none cursor-pointer"
-                    >
-                      <option value="all">All categories</option>
-                      {FEEDBACK_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </WinUISelect>
-                  </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-black/50 dark:text-white/50">
+                    Category
+                  </label>
+                  <select
+                    aria-label="Category"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="w-full h-8 px-2.5 rounded-[8px] text-[12.5px] bg-black/[0.05] dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white outline-none cursor-pointer"
+                  >
+                    <option value="all">All categories</option>
+                    {FEEDBACK_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                  {activeFilterCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTypeFilter("all");
-                        setStatusFilter("all");
-                        setCategoryFilter("all");
-                      }}
-                      style={{ color: palette.accentLink }}
-                      className="text-[12px] font-medium bg-transparent border-none p-0 cursor-pointer hover:underline"
-                    >
-                      Reset filters
-                    </button>
-                  )}
-                </motion.div>
-              </div>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter("all");
+                      setStatusFilter("all");
+                      setCategoryFilter("all");
+                    }}
+                    className="text-[12px] font-semibold text-[#007aff] dark:text-[#64b5ff] bg-transparent border-0 p-0 cursor-pointer hover:underline"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
 
-      {/* Feedback Cards List */}
-      <div className="space-y-3 pt-1">
+      {/* Cards List */}
+      <div className="space-y-3 pt-0.5">
         {filteredItems.length === 0 ? (
-          <div
-            style={{
-              backgroundColor: palette.surface,
-              border: `1px solid ${palette.border}`,
-            }}
-            className="rounded-[6px] p-8 text-center space-y-3"
-          >
-            <p style={{ color: palette.text }} className="text-[14px] font-semibold">
+          <div className="mac-feedback-card rounded-[16px] p-10 text-center space-y-3">
+            <p className="text-[14.5px] font-semibold text-[#1d1d1f] dark:text-white">
               {isMineView && items.length === 0
                 ? "You haven't submitted any feedback yet"
                 : "No feedback matches your search or filters"}
             </p>
-            <p style={{ color: palette.textMuted }} className="text-[12.5px]">
+            <p className="text-[12.5px] text-black/50 dark:text-white/50">
               {isMineView && items.length === 0
                 ? "Create new feedback to share a suggestion, report a problem, or send a compliment."
                 : "Try clearing your search terms or resetting active filters."}
@@ -2449,14 +2287,10 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
             <button
               type="button"
               onClick={() => onNewFeedback()}
-              style={{
-                backgroundColor: palette.accent,
-                color: palette.accentText,
-              }}
-              className="fluent-btn-primary inline-flex items-center gap-2 px-4 h-[32px] rounded-[5px] text-[12.5px] font-semibold border-none cursor-pointer"
+              className="h-[32px] px-4 rounded-full bg-[#007aff] hover:bg-[#006be0] text-white text-[12.5px] font-semibold border-0 cursor-pointer inline-flex items-center gap-1.5"
             >
-              <SquarePen className="w-3.5 h-3.5" />
-              <span>Create new feedback</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Feedback</span>
             </button>
           </div>
         ) : (
@@ -2466,24 +2300,12 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
             const draft = commentDrafts[item.id] || "";
 
             return (
-              <div
-                key={item.id}
-                style={{
-                  backgroundColor: palette.surface,
-                  border: `1px solid ${palette.border}`,
-                }}
-                className="rounded-[6px] px-5 py-4 space-y-2.5 transition-colors"
-              >
-                {/* Metadata line */}
-                <div
-                  style={{ color: palette.textMuted }}
-                  className="flex flex-wrap items-center gap-1.5 text-[11.5px]"
-                >
-                  <span>Feedback collection</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Submitted {formatRelativeTime(item.createdAt)}</span>
-                  <span aria-hidden="true">·</span>
+              <div key={item.id} className="mac-feedback-card rounded-[14px] px-5 py-4 space-y-2.5">
+                {/* Metadata */}
+                <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-black/45 dark:text-white/45">
                   <span>{formatKindLabel(item.type)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatRelativeTime(item.createdAt)}</span>
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1">
                     {item.isPublic ? (
@@ -2504,137 +2326,90 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                 <button
                   type="button"
                   onClick={() => toggleExpand(item.id)}
-                  style={{ color: palette.text }}
-                  className="block w-full text-left text-[15px] font-semibold leading-snug bg-transparent border-none p-0 cursor-pointer hover:underline"
+                  className="block w-full text-left text-[15px] font-semibold leading-snug text-[#1d1d1f] dark:text-white bg-transparent border-0 p-0 cursor-pointer hover:text-[#007aff] dark:hover:text-[#64b5ff] transition-colors"
                 >
                   {item.title}
                 </button>
 
-                {/* Status & Category Tags */}
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {/* Status & Category Pills */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span
-                    style={{
-                      border: `1px solid ${palette.accentLink}`,
-                      backgroundColor: palette.accentChipBg,
-                      color: palette.text,
-                    }}
-                    className="inline-flex items-center px-3 py-0.5 rounded-full text-[11.5px] font-medium"
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadgeClass(
+                      item.status,
+                    )}`}
                   >
                     {item.status}
                   </span>
-                  <span
-                    style={{
-                      backgroundColor: palette.chipBg,
-                      color: palette.textSecondary,
-                    }}
-                    className="inline-flex items-center px-3 py-0.5 rounded-full text-[11.5px]"
-                  >
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-black/[0.055] dark:bg-white/[0.08] text-black/65 dark:text-white/70">
                     {item.category}
                   </span>
                   {item.subCategory && (
-                    <span
-                      style={{
-                        backgroundColor: palette.chipBg,
-                        color: palette.textSecondary,
-                      }}
-                      className="inline-flex items-center px-3 py-0.5 rounded-full text-[11.5px]"
-                    >
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-black/[0.055] dark:bg-white/[0.08] text-black/65 dark:text-white/70">
                       {item.subCategory}
                     </span>
                   )}
                 </div>
 
-                {/* Official response indicator */}
-                {item.officialResponse && (
+                {item.officialResponse && !isExpanded && (
                   <button
                     type="button"
                     onClick={() => toggleExpand(item.id)}
-                    style={{ color: palette.textSecondary }}
-                    className="inline-flex items-center gap-1.5 text-[12px] bg-transparent border-none p-0 cursor-pointer pt-0.5 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#007aff] dark:text-[#64b5ff] bg-transparent border-0 p-0 cursor-pointer hover:underline"
                   >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>An official response has been posted</span>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Official response posted</span>
                   </button>
                 )}
 
-                {/* Expanded description, attachments, official response & comments */}
                 {isExpanded && (
-                  <div
-                    style={{
-                      borderTop: `1px solid ${palette.border}`,
-                      borderBottom: `1px solid ${palette.border}`,
-                    }}
-                    className="py-3 my-1 space-y-3"
-                  >
-                    <p
-                      style={{ color: palette.textSecondary }}
-                      className="text-[13px] leading-relaxed whitespace-pre-wrap"
-                    >
+                  <div className="pt-3 mt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <p className="text-[13px] leading-relaxed text-black/75 dark:text-white/80 whitespace-pre-wrap">
                       {item.description}
                     </p>
 
                     {(item.attachmentCount || 0) > 0 && (
-                      <div
-                        style={{ color: palette.textMuted }}
-                        className="flex flex-wrap items-center gap-2 text-[11.5px]"
-                      >
+                      <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-black/50 dark:text-white/50">
                         <Paperclip className="w-3.5 h-3.5" />
                         <span>
                           {item.attachmentNames?.length
                             ? item.attachmentNames.join(", ")
-                            : `${item.attachmentCount} attachment(s) included`}
+                            : `${item.attachmentCount} attachment(s)`}
                         </span>
-                        {item.savedDiagnostics && <span>· Diagnostics copy saved locally</span>}
+                        {item.savedDiagnostics && <span>· Diagnostics saved locally</span>}
                       </div>
                     )}
 
                     {item.officialResponse && (
-                      <div
-                        style={{
-                          backgroundColor: palette.surfaceSubtle,
-                          border: `1px solid ${palette.border}`,
-                        }}
-                        className="rounded-[5px] p-3 space-y-1"
-                      >
-                        <div
-                          style={{ color: palette.accentLink }}
-                          className="text-[11.5px] font-semibold"
-                        >
+                      <div className="rounded-[10px] p-3 bg-[#007aff]/[0.07] dark:bg-[#007aff]/[0.14] border border-[#007aff]/20 space-y-1">
+                        <div className="text-[11.5px] font-semibold text-[#0066d6] dark:text-[#64b5ff]">
                           Official Sodium Response
                         </div>
-                        <p
-                          style={{ color: palette.textSecondary }}
-                          className="text-[12.5px] leading-relaxed"
-                        >
+                        <p className="text-[12.5px] leading-relaxed text-[#1d1d1f]/85 dark:text-white/85">
                           {item.officialResponse}
                         </p>
                       </div>
                     )}
 
                     {/* Comments */}
-                    <div className="space-y-2.5 pt-1">
-                      <div style={{ color: palette.text }} className="text-[12px] font-semibold">
+                    <div className="space-y-2 pt-1">
+                      <div className="text-[12px] font-semibold text-[#1d1d1f] dark:text-white">
                         Comments ({item.comments.length})
                       </div>
 
                       {item.comments.map((cmt) => (
                         <div
                           key={cmt.id}
-                          style={{
-                            backgroundColor: palette.surfaceSubtle,
-                            border: `1px solid ${palette.border}`,
-                          }}
-                          className="rounded-[5px] px-3 py-2 space-y-0.5"
+                          className="rounded-[10px] px-3 py-2 bg-black/[0.04] dark:bg-white/[0.06] space-y-0.5"
                         >
                           <div className="flex items-center gap-2 text-[11px]">
-                            <span style={{ color: palette.text }} className="font-semibold">
+                            <span className="font-semibold text-[#1d1d1f] dark:text-white">
                               {cmt.author}
                             </span>
-                            <span style={{ color: palette.textMuted }}>
+                            <span className="text-black/45 dark:text-white/45">
                               {formatRelativeTime(cmt.createdAt)}
                             </span>
                           </div>
-                          <p style={{ color: palette.textSecondary }} className="text-[12.5px]">
+                          <p className="text-[12.5px] text-black/75 dark:text-white/80">
                             {cmt.text}
                           </p>
                         </div>
@@ -2647,7 +2422,7 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                           onAddComment(item, draft);
                           setCommentDrafts((prev) => ({ ...prev, [item.id]: "" }));
                         }}
-                        className="flex items-center gap-2"
+                        className="flex items-center gap-2 pt-1"
                       >
                         <input
                           type="text"
@@ -2656,21 +2431,12 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                             setCommentDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
                           placeholder="Add a comment..."
-                          style={{
-                            backgroundColor: palette.inputBg,
-                            border: `1px solid ${palette.inputBorder}`,
-                            color: palette.text,
-                          }}
-                          className="flex-1 h-[30px] px-2.5 rounded-[4px] text-[12px] outline-none"
+                          className="flex-1 h-[30px] px-3 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] text-[#1d1d1f] dark:text-white outline-none focus:ring-2 focus:ring-[#007aff]/40"
                         />
                         <button
                           type="submit"
                           disabled={!draft.trim()}
-                          style={{
-                            backgroundColor: palette.accent,
-                            color: palette.accentText,
-                          }}
-                          className="fluent-btn-primary px-3 h-[30px] rounded-[4px] text-[12px] font-semibold border-none cursor-pointer disabled:opacity-40"
+                          className="h-[30px] px-3.5 rounded-full bg-[#007aff] text-white text-[12px] font-semibold border-0 cursor-pointer disabled:opacity-40"
                         >
                           Post
                         </button>
@@ -2679,37 +2445,36 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                   </div>
                 )}
 
-                {/* Bottom Action Row */}
-                <div className="flex flex-wrap items-center gap-5 pt-1 text-[12px]">
+                {/* Action Row */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => onToggleVote(item)}
-                    style={{
-                      color: item.upvotedByMe ? palette.accentLink : palette.textSecondary,
-                    }}
-                    className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer font-medium tabular-nums hover:opacity-80"
+                    className={`h-[26px] px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 border-0 cursor-pointer tabular-nums transition-colors ${
+                      item.upvotedByMe
+                        ? "bg-[#007aff] text-white"
+                        : "bg-black/[0.055] dark:bg-white/[0.08] text-black/75 dark:text-white/80 hover:bg-black/[0.1] dark:hover:bg-white/[0.14]"
+                    }`}
                   >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                    <span>{item.votes} votes</span>
+                    <ArrowUp className="w-3 h-3" />
+                    <span>{item.votes}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => toggleExpand(item.id)}
-                    style={{ color: palette.textSecondary }}
-                    className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer tabular-nums hover:opacity-80"
+                    className="h-[26px] px-2.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-[11.5px] text-black/65 dark:text-white/70 inline-flex items-center gap-1 border-0 cursor-pointer tabular-nums transition-colors"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>{item.comments.length} comments</span>
+                    <MessageSquare className="w-3 h-3" />
+                    <span>{item.comments.length}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onShare(item)}
-                    style={{ color: palette.textSecondary }}
-                    className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer hover:opacity-80"
+                    className="h-[26px] px-2.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-[11.5px] text-black/65 dark:text-white/70 inline-flex items-center gap-1 border-0 cursor-pointer transition-colors"
                   >
-                    <Share2 className="w-3.5 h-3.5" />
+                    <Share2 className="w-3 h-3" />
                     <span>Share</span>
                   </button>
 
@@ -2719,13 +2484,12 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onToggleVisibility(item.id)}
-                          style={{ color: palette.textSecondary }}
-                          className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer hover:opacity-80"
+                          className="h-[26px] px-2.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] text-[11.5px] text-black/65 dark:text-white/70 inline-flex items-center gap-1 border-0 cursor-pointer transition-colors"
                         >
                           {item.isPublic ? (
-                            <Lock className="w-3.5 h-3.5" />
+                            <Lock className="w-3 h-3" />
                           ) : (
-                            <Globe className="w-3.5 h-3.5" />
+                            <Globe className="w-3 h-3" />
                           )}
                           <span>{item.isPublic ? "Make private" : "Share publicly"}</span>
                         </button>
@@ -2734,10 +2498,9 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onDelete(item.id)}
-                          style={{ color: palette.danger }}
-                          className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer hover:opacity-80 ml-auto"
+                          className="h-[26px] px-2.5 rounded-full bg-[#ff3b30]/10 hover:bg-[#ff3b30]/20 text-[11.5px] text-[#ff3b30] font-medium inline-flex items-center gap-1 border-0 cursor-pointer ml-auto transition-colors"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3" />
                           <span>Delete</span>
                         </button>
                       )}
@@ -2748,11 +2511,10 @@ const FeedbackCollectionView: React.FC<FeedbackCollectionViewProps> = ({
                         type="button"
                         disabled={isReported}
                         onClick={() => onReportAbuse(item.id)}
-                        style={{ color: palette.textMuted }}
-                        className="inline-flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer hover:opacity-80 disabled:opacity-60"
+                        className="h-[26px] px-2.5 rounded-full bg-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[11.5px] text-black/45 dark:text-white/45 inline-flex items-center gap-1 border-0 cursor-pointer ml-auto disabled:opacity-60 transition-colors"
                       >
-                        <Flag className="w-3.5 h-3.5" />
-                        <span>{isReported ? "Reported" : "Report abuse"}</span>
+                        <Flag className="w-3 h-3" />
+                        <span>{isReported ? "Reported" : "Report"}</span>
                       </button>
                     )
                   )}

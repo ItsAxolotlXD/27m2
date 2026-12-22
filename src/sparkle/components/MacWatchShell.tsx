@@ -168,7 +168,7 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
           <motion.aside
             key="mac-watch-sidebar"
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 236, opacity: 1 }}
+            animate={{ width: 248, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={
               settings.reduceAllMotion

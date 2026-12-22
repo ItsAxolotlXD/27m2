@@ -2418,7 +2418,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ navigate }) => {
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 26, stiffness: 360, mass: 0.7 }}
               style={getWindowOverlaySidebarSurfaceStyle(settings.theme)}
-              className="relative z-10 w-[236px] max-w-[82%] h-full border-r border-black/10 dark:border-white/10 p-3 flex flex-col shadow-2xl"
+              className="relative z-10 w-[248px] max-w-[82%] h-full border-r border-black/10 dark:border-white/10 p-3 flex flex-col shadow-2xl"
             >
               <div className="flex items-center justify-between pb-2.5 border-b border-black/[0.08] dark:border-white/[0.1]">
                 <div className="flex items-center gap-1">

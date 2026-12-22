@@ -415,7 +415,7 @@ export const AddWidgets: React.FC<AddWidgetsProps> = ({ navigate, onClose }) => 
         aria-label="Widgets picker catalog"
         data-unified-sidebar="true"
         style={sidebarSurfaceStyle}
-        className="window-app-sidebar hidden md:flex flex-col w-[236px] h-full shrink-0 border-r border-black/[0.08] dark:border-white/[0.1]"
+        className="window-app-sidebar hidden md:flex flex-col w-[248px] h-full shrink-0 border-r border-black/[0.08] dark:border-white/[0.1]"
       >
         {renderRailContent()}
       </aside>
@@ -431,7 +431,7 @@ export const AddWidgets: React.FC<AddWidgetsProps> = ({ navigate, onClose }) => 
             aria-label="Widgets picker drawer"
             data-unified-sidebar="true"
             style={overlaySidebarStyle}
-            className="window-app-sidebar relative z-10 w-[236px] max-w-[85%] h-full border-r border-black/[0.08] dark:border-white/[0.1]"
+            className="window-app-sidebar relative z-10 w-[248px] max-w-[85%] h-full border-r border-black/[0.08] dark:border-white/[0.1]"
           >
             {renderRailContent(() => setIsMobileRailOpen(false))}
           </aside>

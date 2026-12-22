@@ -2136,7 +2136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             shouldAnimateSidebar
               ? "transition-[width,box-shadow] duration-[160ms] ease-[cubic-bezier(0.34,1.45,0.64,1)]"
               : "transition-none"
-          } ${effectiveCollapsed ? "w-[48px]" : "w-[260px]"} ${
+          } ${effectiveCollapsed ? "w-[48px]" : "w-[248px]"} ${
             isHoverToExpandActive && isExpandedOnHover
               ? settings.sidebarPosition === "right"
                 ? "!z-50 shadow-[-8px_0_32px_rgba(0,0,0,0.18)] dark:shadow-[-8px_0_32px_rgba(0,0,0,0.6)]"
@@ -2812,7 +2812,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onTouchMove={handleDrawerTouchMove}
                   onTouchEnd={handleDrawerTouchEnd}
                   className={`relative ${
-                    embedded ? "w-[260px] max-w-[85%]" : "w-[285px] max-w-[85vw]"
+                    embedded ? "w-[248px] max-w-[85%]" : "w-[285px] max-w-[85vw]"
                   } h-full bg-[#f3f3f3]/95 dark:bg-[#1b1f24]/95 text-[#111827] dark:text-white shadow-none flex flex-col z-10 border-r border-[#e5e5e5] dark:border-[#333333] backdrop-blur-2xl`}
                   style={{
                     backdropFilter: "blur(24px)",
