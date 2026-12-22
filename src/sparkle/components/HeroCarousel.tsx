@@ -12,22 +12,33 @@ interface HeroCarouselProps {
   onSelectChannel?: (channel: Channel) => void;
   channels?: Channel[];
   flipActiveSlide?: boolean;
+  instantLoad?: boolean;
+  variant?: "default" | "explore";
 }
 
-export const HeroCarousel: React.FC<HeroCarouselProps> = ({ flipActiveSlide = false }) => {
+export const HeroCarousel: React.FC<HeroCarouselProps> = ({
+  flipActiveSlide = false,
+  instantLoad = false,
+  variant = "default",
+}) => {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const { settings, draftSettings } = useSettings();
   const isLightMode = (draftSettings?.theme ?? settings.theme) === "light";
+  const isExplore = variant === "explore";
 
-  // 3-second loading state on tab load before displaying banner images
-  const [isLoadingBanner, setIsLoadingBanner] = useState(true);
+  // 3-second loading state on tab load before displaying banner images (skipped in instantLoad mode)
+  const [isLoadingBanner, setIsLoadingBanner] = useState(!instantLoad);
 
   useEffect(() => {
+    if (instantLoad) {
+      setIsLoadingBanner(false);
+      return;
+    }
     const timer = setTimeout(() => {
       setIsLoadingBanner(false);
     }, 3000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [instantLoad]);
 
   // Danh sách slide gồm các banner chất lượng cao
   const allSlides = HERO_SLIDES;
@@ -182,7 +193,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ flipActiveSlide = fa
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       style={{ touchAction: "pan-y" }}
-      className="relative w-full overflow-hidden select-none pt-1 sm:pt-2 pb-1"
+      className={`relative w-full overflow-hidden select-none ${
+        isExplore ? "pt-0.5 pb-1" : "pt-1 sm:pt-2 pb-1"
+      }`}
     >
       {/* 3D Stage Container */}
       <div
@@ -299,7 +312,9 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ flipActiveSlide = fa
               key={slide.id}
               id={`hero-carousel-slide-${slide.id}`}
               style={transformStyle}
-              className={`hero-carousel-slide fluent-reveal-item banner-card absolute inset-0 m-auto w-[88%] sm:w-[76%] md:w-[66%] lg:w-[62%] max-w-[860px] aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden cursor-default select-none transition-shadow duration-500 ${
+              className={`hero-carousel-slide fluent-reveal-item banner-card absolute inset-0 m-auto w-[88%] sm:w-[76%] md:w-[66%] lg:w-[62%] max-w-[860px] aspect-[16/9] ${
+                isExplore ? "rounded-[18px] sm:rounded-[20px]" : "rounded-lg sm:rounded-xl"
+              } overflow-hidden cursor-default select-none transition-shadow duration-500 ${
                 isCenter
                   ? "is-center shadow-2xl pointer-events-auto"
                   : "shadow-lg pointer-events-none"
@@ -335,27 +350,43 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ flipActiveSlide = fa
           );
         })}
 
-        {/* Nút mũi tên Chevron trái (<) - Bỏ nền nút, căn vị trí chuẩn 2 bên banner */}
+        {/* Nút mũi tên Chevron trái (<) */}
         {totalSlides > 1 && (
           <button
             id="btn-coverflow-prev"
             onClick={() => prevSlide(true)}
             aria-label="Slide trước"
-            className="absolute left-2 sm:left-4 md:left-6 top-1/2 -translate-y-1/2 z-40 p-1.5 sm:p-2 text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white transition-all transform active:scale-95 cursor-default select-none outline-none filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] bg-transparent border-0"
+            className={
+              isExplore
+                ? "absolute left-4 sm:left-[10%] md:left-[12%] top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full flex items-center justify-center bg-black/38 hover:bg-black/58 text-white border border-white/22 backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.32)] transition-all cursor-pointer select-none outline-none"
+                : "absolute left-2 sm:left-4 md:left-6 top-1/2 -translate-y-1/2 z-40 p-1.5 sm:p-2 text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white transition-all transform active:scale-95 cursor-default select-none outline-none filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] bg-transparent border-0"
+            }
           >
-            <ChevronLeft className="w-8 h-8 sm:w-9 sm:h-9 stroke-[2.25]" />
+            <ChevronLeft
+              className={
+                isExplore ? "w-4.5 h-4.5 stroke-[2.4]" : "w-8 h-8 sm:w-9 sm:h-9 stroke-[2.25]"
+              }
+            />
           </button>
         )}
 
-        {/* Nút mũi tên Chevron phải (>) - Bỏ nền nút, căn vị trí chuẩn 2 bên banner */}
+        {/* Nút mũi tên Chevron phải (>) */}
         {totalSlides > 1 && (
           <button
             id="btn-coverflow-next"
             onClick={() => nextSlide(true)}
             aria-label="Slide tiếp theo"
-            className="absolute right-2 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 z-40 p-1.5 sm:p-2 text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white transition-all transform active:scale-95 cursor-default select-none outline-none filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] bg-transparent border-0"
+            className={
+              isExplore
+                ? "absolute right-4 sm:right-[10%] md:right-[12%] top-1/2 -translate-y-1/2 z-40 w-9 h-9 rounded-full flex items-center justify-center bg-black/38 hover:bg-black/58 text-white border border-white/22 backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.32)] transition-all cursor-pointer select-none outline-none"
+                : "absolute right-2 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 z-40 p-1.5 sm:p-2 text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white transition-all transform active:scale-95 cursor-default select-none outline-none filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] bg-transparent border-0"
+            }
           >
-            <ChevronRight className="w-8 h-8 sm:w-9 sm:h-9 stroke-[2.25]" />
+            <ChevronRight
+              className={
+                isExplore ? "w-4.5 h-4.5 stroke-[2.4]" : "w-8 h-8 sm:w-9 sm:h-9 stroke-[2.25]"
+              }
+            />
           </button>
         )}
       </div>

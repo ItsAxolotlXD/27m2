@@ -4,6 +4,7 @@ import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Calendar,
   ChevronLeft,
+  Compass,
   Heart,
   LayoutGrid,
   PanelLeft,
@@ -18,7 +19,7 @@ import { WatchSettingsView } from "./WatchSettingsView";
 import { useSettings } from "../hooks/useSettings";
 import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 
-export type WatchSectionId = "live-tv" | "channels" | "favorites";
+export type WatchSectionId = "explore" | "live-tv" | "channels" | "favorites";
 
 interface MacWatchShellProps {
   activeSection: WatchSectionId;
@@ -40,6 +41,10 @@ interface MacWatchShellProps {
   toolbarActions?: React.ReactNode;
   overlay?: React.ReactNode;
   contentClassName?: string | undefined;
+  isExploreActive?: boolean | undefined;
+  onSelectExplore?: (() => void) | undefined;
+  onSelectLiveTv?: (() => void) | undefined;
+  exploreContent?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -63,6 +68,10 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
   toolbarActions,
   overlay,
   contentClassName = "px-4 sm:px-6 pb-10 pt-2",
+  isExploreActive = false,
+  onSelectExplore,
+  onSelectLiveTv,
+  exploreContent,
   children,
 }) => {
   const { settings } = useSettings();
@@ -238,13 +247,31 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
                     Library
                   </div>
                   {renderNavItem({
+                    id: "nav-explore",
+                    label: "Explore",
+                    icon: <Compass className="w-[15px] h-[15px]" />,
+                    active: !isSettingsView && (isExploreActive || activeSection === "explore"),
+                    onClick: () => {
+                      setIsSettingsView(false);
+                      if (onSelectExplore) {
+                        onSelectExplore();
+                      } else {
+                        navigate("/live-tv", { openExplore: true, sectionNonce: Date.now() });
+                      }
+                    },
+                  })}
+                  {renderNavItem({
                     id: "nav-live-tv",
                     label: "Live TV",
                     icon: <Tv className="w-[15px] h-[15px]" />,
-                    active: !isSettingsView && activeSection === "live-tv",
+                    active: !isSettingsView && !isExploreActive && activeSection === "live-tv",
                     onClick: () => {
                       setIsSettingsView(false);
-                      if (activeSection !== "live-tv") navigate("/live-tv");
+                      if (onSelectLiveTv) {
+                        onSelectLiveTv();
+                      } else if (activeSection !== "live-tv") {
+                        navigate("/live-tv", { openLivePlayer: true, sectionNonce: Date.now() });
+                      }
                     },
                   })}
                   {renderNavItem({
@@ -403,12 +430,24 @@ export const MacWatchShell: React.FC<MacWatchShellProps> = ({
           >
             <AnimatePresence mode="wait">
               <motion.div
-                key={isSettingsView ? "settings" : `${activeSection}:${selectedCategory ?? "all"}`}
+                key={
+                  isSettingsView
+                    ? "settings"
+                    : isExploreActive
+                      ? "explore"
+                      : `${activeSection}:${selectedCategory ?? "all"}`
+                }
                 {...getTabSlideMotionProps(
                   settings.reduceAllMotion || settings.animateControls === false,
                 )}
               >
-                {isSettingsView ? <WatchSettingsView navigate={navigate} /> : children}
+                {isSettingsView ? (
+                  <WatchSettingsView navigate={navigate} />
+                ) : isExploreActive && exploreContent ? (
+                  exploreContent
+                ) : (
+                  children
+                )}
               </motion.div>
             </AnimatePresence>
           </div>

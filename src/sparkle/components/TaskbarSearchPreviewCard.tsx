@@ -605,10 +605,10 @@ const ActionPreviewCard: React.FC<{
               <div
                 aria-hidden="true"
                 data-testid="search-action-odion-slider-thumb"
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-white dark:bg-[#2b2f37] border border-black/20 dark:border-white/30 shadow-sm flex items-center justify-center pointer-events-none transition-[left] duration-75"
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[28px] h-[17px] rounded-full bg-white dark:bg-[#2b2f37] border border-black/20 dark:border-white/30 shadow-sm flex items-center justify-center pointer-events-none transition-[left] duration-75"
                 style={{ left: `${pct}%` }}
               >
-                <span className="w-[10px] h-[10px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
+                <span className="w-[16px] h-[9px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
               </div>
               <input
                 type="range"
@@ -683,10 +683,10 @@ const ActionPreviewCard: React.FC<{
                       <div
                         aria-hidden="true"
                         data-testid="search-action-odion-slider-thumb"
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-white dark:bg-[#2b2f37] border border-black/20 dark:border-white/30 shadow-sm flex items-center justify-center pointer-events-none transition-[left] duration-75"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[28px] h-[17px] rounded-full bg-white dark:bg-[#2b2f37] border border-black/20 dark:border-white/30 shadow-sm flex items-center justify-center pointer-events-none transition-[left] duration-75"
                         style={{ left: `${secPct}%` }}
                       >
-                        <span className="w-[10px] h-[10px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
+                        <span className="w-[16px] h-[9px] rounded-full bg-[#0067b8] dark:bg-[#4cc2ff]" />
                       </div>
                       <input
                         type="range"

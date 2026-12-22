@@ -10,6 +10,14 @@ import {
 } from "@/sparkle/components/FluentRegularIcons";
 import { useSettings, type SystemSettings } from "../hooks/useSettings";
 import { getViveFeatures, findViveFeatureById } from "../utils/viveFeatures";
+import {
+  getOsAppCatalog,
+  isAppUninstallable,
+  isAppUninstalled,
+  reinstallApp,
+  uninstallApp,
+} from "../services/appInstallStore";
+import { type StartAppDef } from "../data/startApps";
 import { showAppToast } from "../utils/toast";
 import { useRubberBandBounce } from "../hooks/useRubberBandBounce";
 import { WindowTitleBarPortalContext } from "../components/WindowFrame";
@@ -50,87 +58,103 @@ interface CommandSuggestion {
 }
 
 const COMMAND_SUGGESTIONS: CommandSuggestion[] = [
-  { syntax: "/help", insertText: "/help", description: "List all available commands" },
   {
-    syntax: "/ui /si /small|default|large",
-    insertText: "/ui /si /",
-    description: "Change SodiumOS Mode UI scale",
-  },
-  { syntax: "/theme /light|dark", insertText: "/theme /", description: "Switch Day / Night theme" },
-  {
-    syntax: "/search /appearance /box|button",
-    insertText: "/search /appearance /",
-    description: "Change Dockbar search style",
+    syntax: "force enable/disable liquid glass",
+    insertText: "force ",
+    description: "Force enable or disable Liquid Glass",
   },
   {
-    syntax: "/taskbar /si /small|default|large",
-    insertText: "/taskbar /si /",
-    description: "Change Dockbar scale",
+    syntax: "install package <app name>",
+    insertText: "install package ",
+    description: "Install or reinstall an app package",
   },
   {
-    syntax: "/taskbar /alignment /center|left",
-    insertText: "/taskbar /alignment /",
-    description: "Adjust Dockbar alignment",
+    syntax: "lock",
+    insertText: "lock",
+    description: "Lock the current session",
   },
   {
-    syntax: "/taskbar /location /bottom|top|left|right",
-    insertText: "/taskbar /location /",
-    description: "Change Dockbar screen location",
+    syntax: "monitor info",
+    insertText: "monitor info",
+    description: "Display monitor and viewport details",
   },
   {
-    syntax: "/vivetool /list",
-    insertText: "/vivetool /list",
-    description: "Show available Vive features",
+    syntax: "remove package <app name>",
+    insertText: "remove package ",
+    description: "Uninstall a removable app package",
   },
   {
-    syntax: "/vivetool /enable /id:<ID>",
-    insertText: "/vivetool /enable /id:",
-    description: "Force enable a Vive feature by 8-digit ID",
+    syntax: "restart",
+    insertText: "restart",
+    description: "Restart SodiumOS",
   },
   {
-    syntax: "/vivetool /disable /id:<ID>",
-    insertText: "/vivetool /disable /id:",
-    description: "Force disable a Vive feature by 8-digit ID",
+    syntax: "run <app name>",
+    insertText: "run ",
+    description: "Launch an installed app by name",
   },
   {
-    syntax: "force disable liquid-glass",
-    insertText: "force disable liquid-glass",
-    description: "Force disable Liquid Glass Vive feature",
-  },
-  { syntax: "/sodver", insertText: "/sodver", description: "Open About Sodium window" },
-  {
-    syntax: "/screensight",
-    insertText: "/screensight",
-    description: "Launch Screensight floating text detector",
+    syntax: "shutdown",
+    insertText: "shutdown",
+    description: "Shut down SodiumOS",
   },
   {
-    syntax: "/taskmgr",
-    insertText: "/taskmgr",
-    description: "Open Activity Monitor",
+    syntax: "sleep",
+    insertText: "sleep",
+    description: "Put SodiumOS to sleep",
   },
   {
-    syntax: "/launch-legacy photos",
-    insertText: "/launch-legacy photos",
-    description: "Launch Photos (Legacy)",
+    syntax: "sodver",
+    insertText: "sodver",
+    description: "Open About Sodium window",
   },
   {
-    syntax: "/launch-legacy spotlight",
-    insertText: "/launch-legacy spotlight",
-    description: "Launch Spotlight Search",
+    syntax: "vivetool enable/disable id:",
+    insertText: "vivetool enable id:",
+    description: "Toggle a Vive feature by 8-digit ID",
   },
-  {
-    syntax: "/launch-legacy discord",
-    insertText: "/launch-legacy discord",
-    description: "Launch Discord community",
-  },
-  { syntax: "ver", insertText: "ver", description: "Display SodiumOS version info" },
-  { syntax: "date", insertText: "date", description: "Show current local date and time" },
-  { syntax: "whoami", insertText: "whoami", description: "Display current user profile" },
-  { syntax: "echo <text>", insertText: "echo ", description: "Print text to console" },
-  { syntax: "history", insertText: "history", description: "Show command history" },
-  { syntax: "cls", insertText: "cls", description: "Clear console output" },
-  { syntax: "exit", insertText: "exit", description: "Close current session tab" },
 ];
+
+function buildCommandListLines(): ConsoleLine[] {
+  return [
+    { text: "Console Direct — Available Commands (A–Z):", tone: "accent" },
+    ...COMMAND_SUGGESTIONS.map((s) => ({
+      text: `  ${s.syntax.padEnd(36, " ")} ${s.description}`,
+      prefillCommand: s.insertText,
+    })),
+  ];
+}
+
+function matchAppFromCatalog(rawQuery: string, catalog: StartAppDef[]): StartAppDef | null {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return null;
+  const compactQ = q.replace(/[^a-z0-9]/g, "");
+
+  return (
+    catalog.find((app) => {
+      const label = app.label.toLowerCase();
+      const id = app.id.toLowerCase();
+      const shortId = id.replace(/^app-/, "");
+      const route = (app.route ?? "").toLowerCase().replace(/^\/+/, "");
+      return label === q || id === q || shortId === q || route === q;
+    }) ??
+    catalog.find((app) => {
+      const compactLabel = app.label.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const compactId = app.id
+        .toLowerCase()
+        .replace(/^app-/, "")
+        .replace(/[^a-z0-9]/g, "");
+      return compactLabel === compactQ || compactId === compactQ;
+    }) ??
+    catalog.find((app) => {
+      const label = app.label.toLowerCase();
+      const shortId = app.id.toLowerCase().replace(/^app-/, "");
+      const keywords = app.keywords.toLowerCase();
+      return label.includes(q) || shortId.includes(q) || keywords.split(/\s+/).includes(q);
+    }) ??
+    null
+  );
+}
 
 export type LegacyLaunchTarget =
   | { kind: "route"; route: string; label: string }
@@ -176,8 +200,8 @@ function createWelcomeEntry(shell: "cmd" | "sh"): ConsoleEntry {
       {
         text:
           shell === "cmd"
-            ? "SodiumOS Command Shell — Type /help for commands, Tab to autocomplete."
-            : "sodium@macOS ~ — Interactive shell ready. Type /help for commands.",
+            ? "SodiumOS Command Shell — Click ? to view commands, Tab to autocomplete."
+            : "sodium@macOS ~ — Interactive shell ready. Click ? to view commands.",
         tone: "muted",
       },
     ],
@@ -340,7 +364,7 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
     return COMMAND_SUGGESTIONS.filter((s) => {
       const lowerSyntax = s.syntax.toLowerCase();
       return tokens.every((tok) => lowerSyntax.includes(tok));
-    }).slice(0, 6);
+    }).slice(0, 11);
   }, [activeTab?.input]);
 
   const appendEntry = useCallback(
@@ -391,32 +415,26 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
       }));
 
       const normalized = trimmed.replace(/\s+/g, " ");
+      const lowerNormalized = normalized.toLowerCase();
       const tokens = normalized.split(" ");
       const lowerTokens = tokens.map((t) => t.toLowerCase());
       const cmd = lowerTokens[0] ?? "";
+      const catalog = getOsAppCatalog({ includeDevOnly: Boolean(settings.developerMode) });
 
-      // Clear screen aliases
-      if (cmd === "cls" || cmd === "/clear" || cmd === "clear") {
-        updateActiveTab((tab) => ({ ...tab, entries: [] }));
-        return;
-      }
-
-      // exit / quit
-      if (cmd === "exit" || cmd === "quit") {
-        handleCloseTab(activeTab.id);
-        return;
-      }
-
-      // ver / uname
-      if (cmd === "ver" || cmd === "uname") {
+      // 1. force enable/disable liquid glass
+      const forceMatch = /^force\s+(enable|disable)\s+liquid[\s-]+glass$/i.exec(normalized);
+      if (forceMatch) {
+        const enable = forceMatch[1]?.toLowerCase() === "enable";
+        updateSetting("liquidGlass", enable);
+        showAppToast(`Liquid Glass force ${enable ? "enabled" : "disabled"}`, {
+          source: "settings",
+        });
         appendEntry(
           trimmed,
           [
-            { text: "Console Direct — SodiumOS [Version 27004.Milestone 2]", tone: "accent" },
-            { text: `Theme: ${settings.theme === "light" ? "Light" : "Dark"}`, tone: "muted" },
             {
-              text: `Viewport: ${typeof window !== "undefined" ? `${window.innerWidth}×${window.innerHeight}` : "unknown"}`,
-              tone: "muted",
+              text: `Liquid Glass has been force ${enable ? "enabled" : "disabled"}.`,
+              tone: "success",
             },
           ],
           currentPrompt,
@@ -424,384 +442,301 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
         return;
       }
 
-      // date / time
-      if (cmd === "date" || cmd === "time") {
-        const now = new Date();
-        appendEntry(
-          trimmed,
-          [{ text: now.toLocaleString("vi-VN", { dateStyle: "full", timeStyle: "medium" }) }],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // whoami
-      if (cmd === "whoami") {
-        appendEntry(trimmed, [{ text: "sodium\\local-user" }], currentPrompt);
-        return;
-      }
-
-      // echo
-      if (cmd === "echo") {
-        const text = trimmed.slice(4).trim();
-        appendEntry(trimmed, [{ text: text || "" }], currentPrompt);
-        return;
-      }
-
-      // history
-      if (cmd === "history") {
-        if (activeTab.history.length === 0) {
-          appendEntry(
-            trimmed,
-            [{ text: "No commands in history yet.", tone: "muted" }],
-            currentPrompt,
-          );
-          return;
-        }
-        appendEntry(
-          trimmed,
-          [
-            { text: "Command history (click to prefill):", tone: "accent" },
-            ...activeTab.history.slice(0, 20).map((item, idx) => ({
-              text: `  ${String(idx + 1).padStart(2, " ")}  ${item}`,
-              prefillCommand: item,
-            })),
-          ],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // /help
-      if (cmd === "/help" || cmd === "help" || cmd === "/?") {
-        appendEntry(
-          trimmed,
-          [
-            { text: "Console Direct — Available Commands:", tone: "accent" },
-            {
-              text: "  /help                                     Show all commands",
-              prefillCommand: "/help",
-            },
-            {
-              text: "  /ui /si /small|default|large              Modifies UI scale of SodiumOS Mode",
-              prefillCommand: "/ui /si /",
-            },
-            {
-              text: "  /theme /light|dark                        Change the overall theme",
-              prefillCommand: "/theme /",
-            },
-            {
-              text: "  /search /appearance /box|button           Change Dockbar search style",
-              prefillCommand: "/search /appearance /",
-            },
-            {
-              text: "  /taskbar /si /small|default|large         Modifies the Dockbar scale",
-              prefillCommand: "/taskbar /si /",
-            },
-            {
-              text: "  /taskbar /alignment /center|left          Adjust Dockbar alignment",
-              prefillCommand: "/taskbar /alignment /",
-            },
-            {
-              text: "  /taskbar /location /bottom|top|left|right Change Dockbar location",
-              prefillCommand: "/taskbar /location /",
-            },
-            {
-              text: "  /vivetool /list                           List available Vive features",
-              prefillCommand: "/vivetool /list",
-            },
-            {
-              text: "  /vivetool /enable|disable /id:<ID>        Toggle Vive feature by 8-digit ID",
-              prefillCommand: "/vivetool /enable /id:",
-            },
-            {
-              text: "  force disable liquid-glass                Force disable Liquid Glass",
-              prefillCommand: "force disable liquid-glass",
-            },
-            {
-              text: "  /launch-legacy <photos|spotlight|discord> Launch legacy apps",
-              prefillCommand: "/launch-legacy ",
-            },
-            {
-              text: "  sodver / taskmgr / screensight            Launch system apps",
-              prefillCommand: "sodver",
-            },
-            {
-              text: "  ver | date | whoami | echo | history      Shell utilities",
-              prefillCommand: "ver",
-            },
-            { text: "  cls | clear                               Clear output", tone: "muted" },
-            { text: "  exit                                      Close tab/window", tone: "muted" },
-          ],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // /launch-legacy <photos|spotlight|discord>
-      if (cmd === "/launch-legacy") {
-        const targetArg = tokens.slice(1).join(" ");
-        const resolved = resolveLegacyLaunchTarget(targetArg);
-        if (!resolved) {
+      // 2. install package <app name>
+      if (lowerTokens[0] === "install" && lowerTokens[1] === "package") {
+        const appName = tokens.slice(2).join(" ").trim();
+        if (!appName) {
           appendEntry(
             trimmed,
             [
+              { text: "Missing package name.", tone: "error" },
               {
-                text: targetArg
-                  ? `Unknown legacy app "${targetArg}".`
-                  : "Missing legacy app target.",
-                tone: "error",
-              },
-              {
-                text: "Usage: /launch-legacy photos | spotlight | discord",
+                text: "Usage: install package <app name>",
                 tone: "muted",
-                prefillCommand: "/launch-legacy photos",
+                prefillCommand: "install package ",
               },
             ],
             currentPrompt,
           );
           return;
         }
-        if (resolved.kind === "external") {
-          window.open(resolved.url, "_blank", "noopener,noreferrer");
-          showAppToast(`Launched ${resolved.label}`, { source: "settings" });
+        const app = matchAppFromCatalog(appName, catalog);
+        if (!app) {
           appendEntry(
             trimmed,
-            [{ text: `Launched ${resolved.label}.`, tone: "success" }],
+            [
+              { text: `Package "${appName}" was not found.`, tone: "error" },
+              {
+                text: `Available packages: ${catalog.map((a) => a.label).join(", ")}`,
+                tone: "muted",
+              },
+            ],
             currentPrompt,
           );
           return;
         }
-        launchRoute(resolved.route);
-        showAppToast(`Launched ${resolved.label}`, { source: "settings" });
+        if (!isAppUninstalled(app.id)) {
+          appendEntry(
+            trimmed,
+            [
+              {
+                text: `Package "${app.label}" is already installed.`,
+                tone: "warning",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        reinstallApp(app.id);
+        showAppToast(`Installed ${app.label}`, { source: "settings" });
         appendEntry(
           trimmed,
-          [{ text: `Launched ${resolved.label} (${resolved.route}).`, tone: "success" }],
+          [{ text: `Successfully installed package "${app.label}".`, tone: "success" }],
           currentPrompt,
         );
         return;
       }
 
-      // sodver / /sodver / winver
-      if (cmd === "sodver" || cmd === "/sodver" || cmd === "winver" || cmd === "/winver") {
+      // 3. lock
+      if (lowerNormalized === "lock") {
+        appendEntry(
+          trimmed,
+          [{ text: "Locking SodiumOS session...", tone: "accent" }],
+          currentPrompt,
+        );
+        window.dispatchEvent(new CustomEvent("vplay:power-action", { detail: { action: "lock" } }));
+        return;
+      }
+
+      // 4. monitor info
+      if (lowerNormalized === "monitor info") {
+        const scr = typeof window !== "undefined" ? window.screen : null;
+        const winW = typeof window !== "undefined" ? window.innerWidth : 0;
+        const winH = typeof window !== "undefined" ? window.innerHeight : 0;
+        const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+        const orientation = scr?.orientation?.type ?? "unknown";
+        appendEntry(
+          trimmed,
+          [
+            { text: "Monitor Information:", tone: "accent" },
+            {
+              text: `  Screen Resolution   : ${scr ? `${scr.width} × ${scr.height} px` : "unknown"}`,
+            },
+            {
+              text: `  Available Work Area : ${scr ? `${scr.availWidth} × ${scr.availHeight} px` : "unknown"}`,
+            },
+            { text: `  Viewport Size       : ${winW} × ${winH} px` },
+            { text: `  Pixel Ratio (DPR)   : ${dpr.toFixed(2)}x` },
+            { text: `  Color Depth         : ${scr ? `${scr.colorDepth}-bit` : "unknown"}` },
+            { text: `  Orientation         : ${orientation}` },
+            {
+              text: `  Theme               : ${settings.theme === "light" ? "Day (Light)" : "Night (Dark)"}`,
+            },
+            { text: `  UI Scale            : ${settings.windowsUiScale ?? "default"}` },
+          ],
+          currentPrompt,
+        );
+        return;
+      }
+
+      // 5. remove package <app name>
+      if (lowerTokens[0] === "remove" && lowerTokens[1] === "package") {
+        const appName = tokens.slice(2).join(" ").trim();
+        if (!appName) {
+          appendEntry(
+            trimmed,
+            [
+              { text: "Missing package name.", tone: "error" },
+              {
+                text: "Usage: remove package <app name>",
+                tone: "muted",
+                prefillCommand: "remove package ",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        const app = matchAppFromCatalog(appName, catalog);
+        if (!app) {
+          appendEntry(
+            trimmed,
+            [
+              { text: `Package "${appName}" was not found.`, tone: "error" },
+              {
+                text: `Available packages: ${catalog.map((a) => a.label).join(", ")}`,
+                tone: "muted",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        if (!isAppUninstallable(app)) {
+          appendEntry(
+            trimmed,
+            [
+              {
+                text: `Package "${app.label}" is a protected core OS app and cannot be removed.`,
+                tone: "error",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        if (isAppUninstalled(app.id)) {
+          appendEntry(
+            trimmed,
+            [{ text: `Package "${app.label}" is already removed.`, tone: "warning" }],
+            currentPrompt,
+          );
+          return;
+        }
+        uninstallApp(app.id);
+        showAppToast(`Removed ${app.label}`, { source: "settings" });
+        appendEntry(
+          trimmed,
+          [{ text: `Successfully removed package "${app.label}".`, tone: "success" }],
+          currentPrompt,
+        );
+        return;
+      }
+
+      // 6. restart
+      if (lowerNormalized === "restart") {
+        appendEntry(trimmed, [{ text: "Restarting SodiumOS...", tone: "accent" }], currentPrompt);
+        window.dispatchEvent(
+          new CustomEvent("vplay:power-action", { detail: { action: "restart" } }),
+        );
+        return;
+      }
+
+      // 7. run <app name>
+      if (cmd === "run") {
+        const appName = tokens.slice(1).join(" ").trim();
+        if (!appName) {
+          appendEntry(
+            trimmed,
+            [
+              { text: "Missing app name.", tone: "error" },
+              {
+                text: "Usage: run <app name>",
+                tone: "muted",
+                prefillCommand: "run ",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        const app = matchAppFromCatalog(appName, catalog);
+        if (!app || !app.route) {
+          appendEntry(
+            trimmed,
+            [
+              { text: `App "${appName}" was not found.`, tone: "error" },
+              {
+                text: `Available apps: ${catalog.map((a) => a.label).join(", ")}`,
+                tone: "muted",
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        if (isAppUninstalled(app.id)) {
+          appendEntry(
+            trimmed,
+            [
+              { text: `"${app.label}" is currently uninstalled.`, tone: "warning" },
+              {
+                text: `Run "install package ${app.label}" to reinstall it first.`,
+                tone: "muted",
+                prefillCommand: `install package ${app.label}`,
+              },
+            ],
+            currentPrompt,
+          );
+          return;
+        }
+        launchRoute(app.route);
+        appendEntry(
+          trimmed,
+          [{ text: `Launched "${app.label}" (${app.route}).`, tone: "success" }],
+          currentPrompt,
+        );
+        return;
+      }
+
+      // 8. shutdown
+      if (lowerNormalized === "shutdown") {
+        appendEntry(
+          trimmed,
+          [{ text: "Shutting down SodiumOS...", tone: "accent" }],
+          currentPrompt,
+        );
+        window.dispatchEvent(
+          new CustomEvent("vplay:power-action", { detail: { action: "shutdown" } }),
+        );
+        return;
+      }
+
+      // 9. sleep
+      if (lowerNormalized === "sleep") {
+        appendEntry(
+          trimmed,
+          [{ text: "Putting SodiumOS to sleep...", tone: "accent" }],
+          currentPrompt,
+        );
+        window.dispatchEvent(
+          new CustomEvent("vplay:power-action", { detail: { action: "sleep" } }),
+        );
+        return;
+      }
+
+      // 10. sodver
+      if (lowerNormalized === "sodver") {
         window.dispatchEvent(new CustomEvent("vplay:open-sodver"));
         appendEntry(
           trimmed,
-          [{ text: "Opened About Sodium (Version 27M2).", tone: "success" }],
+          [{ text: "Opened About Sodium (Build 27004).", tone: "success" }],
           currentPrompt,
         );
         return;
       }
 
-      // screensight / /screensight
-      if (cmd === "screensight" || cmd === "/screensight") {
-        launchRoute("/screensight");
-        appendEntry(
-          trimmed,
-          [{ text: "Launched Screensight toolbar.", tone: "success" }],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // taskmgr / /taskmgr / activity-monitor
-      if (
-        cmd === "taskmgr" ||
-        cmd === "/taskmgr" ||
-        cmd === "task-manager" ||
-        cmd === "/task-manager" ||
-        cmd === "activity-monitor" ||
-        cmd === "/activity-monitor"
-      ) {
-        launchRoute("/activity-monitor");
-        appendEntry(
-          trimmed,
-          [{ text: "Opened Activity Monitor.", tone: "success" }],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // /ui /si /small|default|large
-      if (cmd === "/ui") {
+      // 11. vivetool enable/disable id:<ID>
+      if (cmd === "vivetool") {
         const sub = lowerTokens[1];
-        const val = lowerTokens[2];
-        if (sub === "/si" && (val === "/small" || val === "/default" || val === "/large")) {
-          const scale = val.slice(1) as "small" | "default" | "large";
-          updateSetting("windowsUiScale", scale);
-          showAppToast(`SodiumOS Mode UI scale set to ${scale}`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `SodiumOS Mode UI scale updated to "${scale}".`, tone: "success" }],
-            currentPrompt,
-          );
-        } else {
-          appendEntry(
-            trimmed,
-            [
-              { text: "Invalid syntax for /ui.", tone: "error" },
-              { text: "Usage: /ui /si /small|default|large", tone: "muted" },
-            ],
-            currentPrompt,
-          );
-        }
-        return;
-      }
+        if (sub === "enable" || sub === "disable") {
+          const shouldEnable = sub === "enable";
+          const rest = tokens.slice(2).join(" ").trim();
+          const idMatch = /^(?:id\s*[:=]\s*)?(\d{8})$/i.exec(rest);
+          const extractedId = idMatch?.[1] ?? "";
 
-      // /theme /day|night|light|dark
-      if (cmd === "/theme") {
-        const val = lowerTokens[1];
-        if (val === "/light" || val === "/dark" || val === "/day" || val === "/night") {
-          const nextTheme: "light" | "dark" = val === "/light" || val === "/day" ? "light" : "dark";
-          const modeLabel = nextTheme === "light" ? "Day" : "Night";
-          updateSetting("theme", nextTheme);
-          showAppToast(`Theme switched to ${modeLabel} mode`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `Overall theme changed to "${modeLabel}".`, tone: "success" }],
-            currentPrompt,
-          );
-        } else {
-          appendEntry(
-            trimmed,
-            [
-              { text: "Invalid syntax for /theme.", tone: "error" },
-              { text: "Usage: /theme /light|dark", tone: "muted" },
-            ],
-            currentPrompt,
-          );
-        }
-        return;
-      }
-
-      // /search /appearance /box|button
-      if (cmd === "/search") {
-        const sub = lowerTokens[1];
-        const val = lowerTokens[2];
-        if (sub === "/appearance" && (val === "/box" || val === "/button")) {
-          const style = val.slice(1) as "box" | "button";
-          updateSetting("taskbarSearchStyle", style);
-          showAppToast(`Dockbar search style set to ${style}`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `Dockbar search appearance changed to "${style}".`, tone: "success" }],
-            currentPrompt,
-          );
-        } else {
-          appendEntry(
-            trimmed,
-            [
-              { text: "Invalid syntax for /search.", tone: "error" },
-              { text: "Usage: /search /appearance /box|button", tone: "muted" },
-            ],
-            currentPrompt,
-          );
-        }
-        return;
-      }
-
-      // /taskbar
-      if (cmd === "/taskbar") {
-        const sub = lowerTokens[1];
-        const val = lowerTokens[2];
-        if (sub === "/si" && (val === "/small" || val === "/default" || val === "/large")) {
-          const scale = val.slice(1) as "small" | "default" | "large";
-          updateSetting("taskbarScale", scale);
-          showAppToast(`Dockbar scale set to ${scale}`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `Dockbar scale updated to "${scale}".`, tone: "success" }],
-            currentPrompt,
-          );
-          return;
-        }
-        if (sub === "/alignment" && (val === "/center" || val === "/left")) {
-          const alignment = val.slice(1) as "center" | "left";
-          updateSetting("taskbarAlignment", alignment);
-          showAppToast(`Dockbar alignment set to ${alignment}`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `Dockbar alignment adjusted to "${alignment}".`, tone: "success" }],
-            currentPrompt,
-          );
-          return;
-        }
-        if (
-          sub === "/location" &&
-          (val === "/bottom" || val === "/top" || val === "/left" || val === "/right")
-        ) {
-          const location = val.slice(1) as "bottom" | "top" | "left" | "right";
-          updateSetting("taskbarLocation", location);
-          showAppToast(`Dockbar location set to ${location}`, { source: "settings" });
-          appendEntry(
-            trimmed,
-            [{ text: `Dockbar location changed to "${location}".`, tone: "success" }],
-            currentPrompt,
-          );
-          return;
-        }
-        appendEntry(
-          trimmed,
-          [
-            { text: "Invalid syntax for /taskbar.", tone: "error" },
-            {
-              text: "Usage: /taskbar /si /small|default|large  |  /taskbar /alignment /center|left  |  /taskbar /location /bottom|top|left|right",
-              tone: "muted",
-            },
-          ],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // /vivetool
-      if (cmd === "/vivetool") {
-        const sub = lowerTokens[1];
-        if (sub === "/list") {
-          const features = getViveFeatures();
-          appendEntry(
-            trimmed,
-            [
-              { text: "ViVeTool v0.3.3 — Available Vive Features:", tone: "accent" },
-              { text: "  ID         State      Feature Name", tone: "muted" },
-              { text: "  --------   --------   ------------------------", tone: "muted" },
-              ...features.map((f) => {
-                const isEnabled = Boolean(settings[f.key as keyof SystemSettings]);
-                const stateLabel = isEnabled ? "Enabled " : "Disabled";
-                const nextAction = isEnabled ? "disable" : "enable";
-                return {
-                  text: `  ${f.id}   ${stateLabel}   ${f.name}`,
-                  tone: (isEnabled ? "success" : "default") as ConsoleLine["tone"],
-                  prefillCommand: `/vivetool /${nextAction} /id:${f.id}`,
-                };
-              }),
-              { text: "Tip: Click any row above to prefill its toggle command.", tone: "muted" },
-            ],
-            currentPrompt,
-          );
-          return;
-        }
-
-        if (sub === "/enable" || sub === "/disable") {
-          const shouldEnable = sub === "/enable";
-          const idArg = lowerTokens[2] ?? "";
-          let extractedId = "";
-          if (idArg.startsWith("/id:") || idArg.startsWith("/id=")) {
-            extractedId = idArg.slice(4);
-          } else if (idArg === "/id" && lowerTokens[3]) {
-            extractedId = lowerTokens[3];
-          }
-
-          if (!/^\d{8}$/.test(extractedId)) {
+          if (!extractedId) {
+            const features = getViveFeatures();
             appendEntry(
               trimmed,
               [
                 { text: "Error: Missing or invalid 8-digit feature ID.", tone: "error" },
                 {
-                  text: "Usage: /vivetool /enable|disable /id:<8-digit ID>",
+                  text: "Usage: vivetool enable/disable id:<8-digit ID>",
                   tone: "muted",
-                  prefillCommand: "/vivetool /list",
+                  prefillCommand: `vivetool ${sub} id:`,
                 },
+                { text: "Available Vive feature IDs:", tone: "accent" },
+                ...features.map((f) => {
+                  const isEnabled = Boolean(settings[f.key as keyof SystemSettings]);
+                  const nextAction = isEnabled ? "disable" : "enable";
+                  return {
+                    text: `  ${f.id}   ${isEnabled ? "Enabled " : "Disabled"}   ${f.name}`,
+                    tone: (isEnabled ? "success" : "default") as ConsoleLine["tone"],
+                    prefillCommand: `vivetool ${nextAction} id:${f.id}`,
+                  };
+                }),
               ],
               currentPrompt,
             );
@@ -816,11 +751,6 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
                 {
                   text: `Error: Vive feature with ID "${extractedId}" was not found.`,
                   tone: "error",
-                },
-                {
-                  text: "Run /vivetool /list to see valid 8-digit feature IDs.",
-                  tone: "muted",
-                  prefillCommand: "/vivetool /list",
                 },
               ],
               currentPrompt,
@@ -850,49 +780,11 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
         appendEntry(
           trimmed,
           [
-            { text: "Invalid syntax for /vivetool.", tone: "error" },
+            { text: "Invalid syntax for vivetool.", tone: "error" },
             {
-              text: "Usage: /vivetool /list  |  /vivetool /enable|disable /id:<ID number>",
+              text: "Usage: vivetool enable/disable id:<8-digit ID>",
               tone: "muted",
-            },
-          ],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // force disable liquid-glass
-      const lowerNormalized = normalized.toLowerCase();
-      if (
-        lowerNormalized === "force disable liquid-glass" ||
-        lowerNormalized === "force disable liquid glass" ||
-        lowerNormalized === "/force disable liquid-glass" ||
-        lowerNormalized === "/force disable liquid glass"
-      ) {
-        updateSetting("liquidGlass", false);
-        showAppToast("Liquid Glass force disabled", { source: "settings" });
-        appendEntry(
-          trimmed,
-          [
-            { text: "Liquid Glass has been force disabled.", tone: "success" },
-            {
-              text: "Re-enable anytime in System Preferences → Insider Program → Vive Features.",
-              tone: "muted",
-            },
-          ],
-          currentPrompt,
-        );
-        return;
-      }
-
-      // /session
-      if (cmd === "/session") {
-        appendEntry(
-          trimmed,
-          [
-            {
-              text: "App experience has been removed. SodiumOS is now the primary experience.",
-              tone: "muted",
+              prefillCommand: "vivetool enable id:",
             },
           ],
           currentPrompt,
@@ -905,19 +797,15 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
         trimmed,
         [
           {
-            text: `'${tokens[0] ?? trimmed}' is not recognized as an internal or external command.`,
+            text: `'${trimmed}' is not recognized as a valid command.`,
             tone: "error",
           },
-          {
-            text: "Type /help to see all supported commands.",
-            tone: "muted",
-            prefillCommand: "/help",
-          },
+          ...buildCommandListLines(),
         ],
         currentPrompt,
       );
     },
-    [activeTab, appendEntry, handleCloseTab, launchRoute, settings, updateActiveTab, updateSetting],
+    [activeTab, appendEntry, launchRoute, settings, updateActiveTab, updateSetting],
   );
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1034,9 +922,12 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
           <button
             type="button"
             data-console-shiny-btn="true"
-            onClick={() => executeCommand("/help")}
-            title="Help (/help)"
-            aria-label="Help"
+            onClick={() => {
+              appendEntry("Commands", buildCommandListLines(), activePrompt);
+              inputRef.current?.focus();
+            }}
+            title="Show available commands (A–Z)"
+            aria-label="Show commands"
             className="console-toolbar-pill w-[28px] h-[28px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
           >
             <HelpCircle className="w-[13.5px] h-[13.5px]" />
@@ -1059,7 +950,7 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
             type="button"
             data-console-shiny-btn="true"
             onClick={handleClear}
-            title="Clear output (cls)"
+            title="Clear output (Ctrl+L)"
             aria-label="Clear output"
             className="console-toolbar-pill w-[28px] h-[28px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
           >
@@ -1145,7 +1036,7 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
                   isLightMode ? "text-[#1d1d1f]/40" : "text-white/35"
                 }`}
               >
-                Console cleared. Type /help to list available commands.
+                Console cleared. Click ? to list available commands.
               </div>
             ) : (
               activeTab.entries.map((entry) => (
@@ -1262,7 +1153,7 @@ export const ConsoleDirect: React.FC<ConsoleDirectProps> = ({ navigate, onClose 
                   ? "text-[#1d1d1f] caret-[#0066cc] placeholder:text-[#1d1d1f]/30"
                   : "text-white caret-[#4cc2ff] placeholder:text-white/30"
               }`}
-              placeholder="Type a command (e.g. /help)"
+              placeholder="Type a command (e.g. run Notes)"
             />
           </form>
 

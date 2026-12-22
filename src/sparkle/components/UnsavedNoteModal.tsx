@@ -65,36 +65,50 @@ export const UnsavedNoteModal: React.FC<UnsavedNoteModalProps> = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            className="fluent-modal-dialog relative z-10 w-full max-w-[460px] bg-white dark:bg-[#202020] rounded-[10px] overflow-hidden shadow-[0_24px_48px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_48px_rgba(0,0,0,0.7),0_2px_6px_rgba(255,255,255,0.04)] border border-black/[0.08] dark:border-white/[0.08] text-[#111827] dark:text-[#F3F4F6]"
+            className="fluent-modal-dialog relative z-10 w-full max-w-[360px] text-[#1d1d1f] dark:text-[#f5f5f7]"
           >
             {/* Header & Body Content */}
-            <div className="p-6 pb-5">
+            <div className="p-6 pb-4">
+              <div className="w-[54px] h-[54px] rounded-[14px] bg-gradient-to-b from-[#ffd45c] to-[#f4b400] shadow-[0_6px_16px_rgba(244,180,0,0.28),inset_0_1px_0_rgba(255,255,255,0.55)] flex items-center justify-center mb-4">
+                <svg
+                  className="w-7 h-7 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="8" y1="13" x2="16" y2="13" />
+                  <line x1="8" y1="17" x2="13" y2="17" />
+                </svg>
+              </div>
+
               <h2
                 id="unsaved-note-modal-title"
-                className="text-[19px] sm:text-[20px] font-semibold text-[#111827] dark:text-[#FFFFFF] tracking-tight leading-snug font-sans"
+                className="text-[18px] font-bold text-[#1d1d1f] dark:text-white tracking-tight leading-snug"
               >
                 Save your changes?
               </h2>
 
               <p
                 id="unsaved-note-modal-description"
-                className="text-[13.5px] sm:text-[14px] text-[#4b5563] dark:text-[#a1a1aa] leading-relaxed mt-2.5 font-normal"
+                className="text-[13.5px] text-[#3a3a3c] dark:text-white/75 leading-relaxed mt-2 font-normal"
               >
                 &ldquo;{displayTitle}&rdquo; is not saved yet. Any unsaved edits will be lost if you
-                leave without saving. Do you want to save them now?
+                leave without saving.
               </p>
             </div>
 
-            {/* Subtle Divider */}
-            <div className="h-[1px] w-full bg-[#E5E5E5] dark:bg-[#2F2F2F]" />
-
-            {/* Footer Actions: Button colored (Save) & Button not colored (Discard) */}
-            <div className="fluent-modal-footer px-6 py-4 bg-[#F8F9FA] dark:bg-[#262626] flex items-center justify-end gap-3">
+            {/* Footer Actions */}
+            <div className="fluent-modal-footer">
               <button
                 type="button"
                 id="unsaved-note-discard-btn"
                 onClick={onDiscard}
-                className="fluent-btn-secondary px-5 py-2 rounded-[6px] text-[13px] font-medium text-[#1F2937] dark:text-[#E5E7EB] bg-white dark:bg-[#323232] hover:bg-[#F3F4F6] dark:hover:bg-[#3B3B3B] border border-black/15 dark:border-white/15 transition-all duration-150 cursor-pointer shadow-xs active:scale-[0.98]"
+                className="fluent-btn-secondary cursor-pointer"
               >
                 Discard
               </button>
@@ -103,11 +117,7 @@ export const UnsavedNoteModal: React.FC<UnsavedNoteModalProps> = ({
                 type="button"
                 id="unsaved-note-save-btn"
                 onClick={onSave}
-                style={{
-                  backgroundColor: settings.accentColor || "#0078d4",
-                  color: "#ffffff",
-                }}
-                className="fluent-btn-primary px-5 py-2 rounded-[6px] text-[13px] font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150 shadow-xs cursor-pointer"
+                className="fluent-btn-primary cursor-pointer"
               >
                 Save
               </button>

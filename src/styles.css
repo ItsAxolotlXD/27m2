@@ -7424,16 +7424,16 @@ html.light-mode .settings-slider-track {
   background-color: #9e9e9e !important;
 }
 
-/* Outer Thumb: 22px Dark Disc matching image.png */
+/* Outer Thumb: 28x17px Oval Capsule */
 #settings-slider-thumb,
 .settings-slider-thumb,
 [id^="settings-slider-thumb-"] {
   position: absolute !important;
   top: 50% !important;
-  width: 22px !important;
-  height: 22px !important;
-  min-width: 22px !important;
-  min-height: 22px !important;
+  width: 28px !important;
+  height: 17px !important;
+  min-width: 28px !important;
+  min-height: 17px !important;
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 9999px !important;
@@ -7452,14 +7452,14 @@ html.light-mode .settings-slider-track {
   z-index: 10 !important;
 }
 
-/* Inner Accent Dot: 11px solid #4cc2ff center circle matching image.png */
+/* Inner Accent Oval */
 #settings-slider-thumb::after,
 .settings-slider-thumb::after,
 [id^="settings-slider-thumb-"]::after {
   content: "" !important;
   display: block !important;
-  width: 11px !important;
-  height: 11px !important;
+  width: 16px !important;
+  height: 9px !important;
   border-radius: 9999px !important;
   background-color: var(--ui-accent) !important;
   transition: transform 0.12s ease-out !important;
@@ -7782,6 +7782,28 @@ input[type="checkbox"] {
 
 input[type="range"] {
   accent-color: #e6005a !important;
+}
+
+input[type="range"]:not(.opacity-0)::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 15px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+input[type="range"]:not(.opacity-0)::-moz-range-thumb {
+  width: 26px;
+  height: 15px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
 }
 
 /* Modal Dialog Zoom Ease In / Ease Out Animations */
@@ -15539,10 +15561,10 @@ html.liquid-glass
       #mac-photos-app
     ) *
   ) {
-  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: blur(36px) saturate(165%) !important;
-  backdrop-filter: blur(36px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
@@ -16027,9 +16049,9 @@ html.liquid-glass.light-mode
       #mac-photos-app
     ) *
   ) {
-  background-color: rgba(255, 255, 255, 0.6) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(165%) !important;
-  backdrop-filter: blur(36px) saturate(165%) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
@@ -16457,10 +16479,10 @@ html:not(.light-mode):not(.super-dark) #waves-desktop-sidebar,
 html:not(.light-mode):not(.super-dark) #waves-mobile-sidebar,
 #winui-weather-sidebar {
   background: none !important;
-  background-color: rgba(0, 0, 0, 0.6) !important;
+  background-color: rgba(0, 0, 0, var(--lg-sidebar-opacity, 0.5)) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
+  backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
   box-shadow: none !important;
   border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
@@ -16479,10 +16501,10 @@ html.light-mode #waves-mobile-sidebar,
 html.light-mode:not(.super-dark) #waves-desktop-sidebar,
 html.light-mode:not(.super-dark) #waves-mobile-sidebar {
   background: none !important;
-  background-color: rgba(255, 255, 255, 0.6) !important;
+  background-color: rgba(255, 255, 255, var(--lg-sidebar-opacity, 0.5)) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
+  backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
   box-shadow: none !important;
   border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
 }
@@ -16490,10 +16512,10 @@ html.light-mode:not(.super-dark) #waves-mobile-sidebar {
 /* Keep Weather sidebar dark translucent so white text stays readable over sky backdrop */
 html.light-mode #winui-weather-sidebar {
   background: none !important;
-  background-color: rgba(0, 0, 0, 0.6) !important;
+  background-color: rgba(0, 0, 0, var(--lg-sidebar-opacity, 0.5)) !important;
   background-image: none !important;
-  -webkit-backdrop-filter: blur(10px) saturate(150%) !important;
-  backdrop-filter: blur(10px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
+  backdrop-filter: blur(var(--lg-sidebar-blur, 10px)) saturate(150%) !important;
   box-shadow: none !important;
   border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
@@ -18122,3 +18144,279 @@ body
   font-family: "Barlow Condensed", "DIN Condensed", "Arial Narrow", system-ui, sans-serif !important;
 }
 
+/* ── Global Per-Element Liquid Glass Variables (Window background is ALWAYS solid) ── */
+:root {
+  --lg-btn-blur: 10px;
+  --lg-btn-opacity: 0.5;
+  --lg-dock-blur: 10px;
+  --lg-dock-opacity: 0.3;
+  --lg-menubar-blur: 10px;
+  --lg-menubar-opacity: 0.1;
+  --lg-sidebar-blur: 10px;
+  --lg-sidebar-opacity: 0.5;
+  --lg-popup-blur: 10px;
+  --lg-popup-opacity: 0.5;
+  --lg-widgets-blur: 10px;
+  --lg-widgets-opacity: 0.5;
+  --lg-blur: 10px;
+  --lg-opacity: 0.5;
+  --lg-opacity-hover: 0.58;
+  --lg-opacity-active: 0.64;
+  --lg-opacity-popup: 0.5;
+  --lg-opacity-modal: 0.705;
+}
+
+/* 1. Window backgrounds are ALWAYS solid (opaque, no backdrop blur) */
+.windows-mica-frame,
+html.dark .windows-mica-frame,
+html:not(.light-mode) .windows-mica-frame,
+html:not(.light-mode) .windows-mica-frame[data-window-active="true"],
+html:not(.light-mode) .windows-mica-frame[data-window-active="false"] {
+  background-color: #1e1f24 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.light-mode .windows-mica-frame,
+html.light-mode .windows-mica-frame[data-window-active="true"],
+html.light-mode .windows-mica-frame[data-window-active="false"] {
+  background-color: #f5f5f7 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.windows-mica-frame[data-window-minimized="true"],
+html.light-mode .windows-mica-frame[data-window-minimized="true"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 2. Dock reacts to Dock Liquid Glass sliders (default blur 20%, opacity 30%) */
+#windows-taskbar {
+  background-color: rgba(28, 30, 36, var(--lg-dock-opacity, 0.3)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-dock-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-dock-blur, 10px)) saturate(165%) !important;
+}
+
+html.light-mode #windows-taskbar {
+  background-color: rgba(255, 255, 255, var(--lg-dock-opacity, 0.3)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-dock-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-dock-blur, 10px)) saturate(165%) !important;
+}
+
+/* 3. Widgets react to Widgets Liquid Glass sliders (default blur 20%, opacity 50%) */
+.liquid-glass-widget-frame,
+[data-desktop-widget="true"] > .liquid-glass-widget-frame,
+#windows-widgets-board .liquid-glass-widget-frame {
+  background-color: rgba(28, 32, 42, var(--lg-widgets-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-widgets-blur, 10px)) saturate(160%) !important;
+  backdrop-filter: blur(var(--lg-widgets-blur, 10px)) saturate(160%) !important;
+}
+
+html.light-mode .liquid-glass-widget-frame,
+html.light-mode [data-desktop-widget="true"] > .liquid-glass-widget-frame,
+html.light-mode #windows-widgets-board .liquid-glass-widget-frame {
+  background-color: rgba(255, 255, 255, var(--lg-widgets-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-widgets-blur, 10px)) saturate(160%) !important;
+  backdrop-filter: blur(var(--lg-widgets-blur, 10px)) saturate(160%) !important;
+}
+
+/* 4. Popup menus, context menus, start menu & flyouts (default blur 20%, opacity 50%) */
+.fluent-context-menu,
+[role="menu"],
+[role="listbox"],
+#windows-taskbar-search-flyout,
+#windows-control-center,
+#windows-start-menu,
+#sodium-charms-bar {
+  background-color: rgba(30, 32, 38, var(--lg-popup-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-popup-blur, 10px)) saturate(170%) !important;
+  backdrop-filter: blur(var(--lg-popup-blur, 10px)) saturate(170%) !important;
+}
+
+html.light-mode .fluent-context-menu,
+html.light-mode [role="menu"],
+html.light-mode [role="listbox"],
+html.light-mode #windows-taskbar-search-flyout,
+html.light-mode #windows-control-center,
+html.light-mode #windows-start-menu,
+html.light-mode #sodium-charms-bar {
+  background-color: rgba(255, 255, 255, var(--lg-popup-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-popup-blur, 10px)) saturate(170%) !important;
+  backdrop-filter: blur(var(--lg-popup-blur, 10px)) saturate(170%) !important;
+}
+
+/* 5. Toolbar pill buttons react to Buttons Liquid Glass sliders (default blur 20%, opacity 50%) */
+.mac-watch-toolbar-pill,
+.mac-notes-toolbar-pill,
+.mac-clock-toolbar-pill,
+.mac-photos-toolbar-pill,
+.flower-toolbar-pill,
+.activity-toolbar-pill,
+.console-toolbar-pill,
+.epg-toolbar-pill {
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+}
+
+html:not(.light-mode) .mac-watch-toolbar-pill,
+html:not(.light-mode) .mac-notes-toolbar-pill,
+html:not(.light-mode) .mac-clock-toolbar-pill,
+html:not(.light-mode) .mac-photos-toolbar-pill,
+html:not(.light-mode) .flower-toolbar-pill,
+html:not(.light-mode) .activity-toolbar-pill,
+html:not(.light-mode) .console-toolbar-pill,
+html:not(.light-mode) .epg-toolbar-pill {
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+}
+
+/* ── Global macOS Tahoe Liquid Glass Modal / Popup Dialog Design ── */
+#welcome-modal-dialog,
+#discord-welcome-dialog,
+#under-construction-modal-dialog,
+#developer-mode-modal-dialog,
+#custom-stream-dialog,
+#help-modal-dialog,
+#news-summary-dialog,
+#add-stream-dialog,
+.fluent-modal-dialog,
+.spatial-glass-modal {
+  border-radius: 28px !important;
+  background-color: rgba(40, 42, 48, var(--lg-opacity-modal, 0.72)) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  ) !important;
+  color: #f5f5f7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  -webkit-backdrop-filter: blur(max(var(--lg-blur, 10px), 16px)) saturate(180%) !important;
+  backdrop-filter: blur(max(var(--lg-blur, 10px), 16px)) saturate(180%) !important;
+  overflow: hidden !important;
+}
+
+html.light-mode #welcome-modal-dialog,
+html.light-mode #discord-welcome-dialog,
+html.light-mode #under-construction-modal-dialog,
+html.light-mode #developer-mode-modal-dialog,
+html.light-mode #custom-stream-dialog,
+html.light-mode #help-modal-dialog,
+html.light-mode #news-summary-dialog,
+html.light-mode #spotlight-popup-card,
+html.light-mode #add-stream-dialog,
+html.light-mode .fluent-modal-dialog,
+html.light-mode .spatial-glass-modal {
+  border-radius: 28px !important;
+  background-color: rgba(238, 239, 242, var(--lg-opacity-modal, 0.84)) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.25) 100%
+  ) !important;
+  color: #1d1d1f !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.18),
+    0 4px 16px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  -webkit-backdrop-filter: blur(max(var(--lg-blur, 10px), 16px)) saturate(180%) !important;
+  backdrop-filter: blur(max(var(--lg-blur, 10px), 16px)) saturate(180%) !important;
+  overflow: hidden !important;
+}
+
+/* Remove harsh horizontal divider band above modal footers */
+.fluent-modal-dialog .fluent-modal-footer,
+html.light-mode .fluent-modal-dialog .fluent-modal-footer,
+.fluent-modal-footer,
+html.light-mode .fluent-modal-footer {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-top: none !important;
+  padding: 6px 22px 22px 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.fluent-modal-dialog > div.h-\[1px\],
+.fluent-modal-dialog > .border-b {
+  border-bottom-color: transparent !important;
+}
+
+.fluent-modal-dialog > div.h-\[1px\] {
+  display: none !important;
+}
+
+/* Full-width equal rounded-full pill buttons matching macOS Tahoe dialog */
+.fluent-modal-dialog .fluent-modal-footer button,
+.fluent-modal-footer button {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 18px !important;
+  border-radius: 9999px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  transition: filter 140ms ease, background-color 140ms ease !important;
+}
+
+.fluent-modal-dialog .fluent-btn-secondary,
+.fluent-modal-dialog .fluent-modal-footer button:not(.fluent-btn-primary):not(#btn-discord-join) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f7 !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+}
+
+.fluent-modal-dialog .fluent-btn-secondary:hover,
+.fluent-modal-dialog .fluent-modal-footer button:not(.fluent-btn-primary):not(#btn-discord-join):hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+html.light-mode .fluent-modal-dialog .fluent-btn-secondary,
+html.light-mode .fluent-modal-dialog .fluent-modal-footer button:not(.fluent-btn-primary):not(#btn-discord-join) {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+  color: #1d1d1f !important;
+}
+
+html.light-mode .fluent-modal-dialog .fluent-btn-secondary:hover,
+html.light-mode .fluent-modal-dialog .fluent-modal-footer button:not(.fluent-btn-primary):not(#btn-discord-join):hover {
+  background-color: rgba(0, 0, 0, 0.13) !important;
+}
+
+.fluent-modal-dialog .fluent-btn-primary {
+  background-color: #0a84ff !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(10, 132, 255, 0.35) !important;
+}
+
+.fluent-modal-dialog .fluent-btn-primary * {
+  color: #ffffff !important;
+}
+
+html.light-mode .fluent-modal-dialog .fluent-btn-primary {
+  background-color: #007aff !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(0, 122, 255, 0.32) !important;
+}
+
+.fluent-modal-dialog .fluent-btn-primary:hover {
+  filter: brightness(1.07) !important;
+}

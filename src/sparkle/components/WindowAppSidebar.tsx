@@ -137,34 +137,32 @@ function asSidebarState(value: unknown): WindowSidebarState {
 export function getWindowFrameSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(243, 243, 243, 0.8)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "#f5f5f7",
+        backgroundImage: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
       }
     : {
-        backgroundColor: "rgba(30, 33, 38, 0.9)",
-        backgroundImage:
-          "linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 45%)",
-        backdropFilter: "blur(40px) saturate(160%)",
-        WebkitBackdropFilter: "blur(40px) saturate(160%)",
+        backgroundColor: "#1e1f24",
+        backgroundImage: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
       };
 }
 
 export function getWindowStandaloneSidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(255, 255, 255, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(255, 255, 255, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(0, 0, 0, 0.08)",
         boxShadow: "none",
       }
     : {
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(0, 0, 0, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(255, 255, 255, 0.1)",
         boxShadow: "none",
       };
@@ -173,16 +171,16 @@ export function getWindowStandaloneSidebarSurfaceStyle(theme: string): React.CSS
 export function getWindowOverlaySidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(255, 255, 255, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(255, 255, 255, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(0, 0, 0, 0.08)",
         boxShadow: "none",
       }
     : {
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(0, 0, 0, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(255, 255, 255, 0.1)",
         boxShadow: "none",
       };
@@ -191,16 +189,16 @@ export function getWindowOverlaySidebarSurfaceStyle(theme: string): React.CSSPro
 export function getWindowSidebarSurfaceStyle(theme: string): React.CSSProperties {
   return theme === "light"
     ? {
-        backgroundColor: "rgba(255, 255, 255, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(255, 255, 255, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(0, 0, 0, 0.08)",
         boxShadow: "none",
       }
     : {
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-        backdropFilter: "blur(10px) saturate(150%)",
-        WebkitBackdropFilter: "blur(10px) saturate(150%)",
+        backgroundColor: "rgba(0, 0, 0, var(--lg-sidebar-opacity, 0.5))",
+        backdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
+        WebkitBackdropFilter: "blur(var(--lg-sidebar-blur, 10px)) saturate(150%)",
         borderRight: "1px solid rgba(255, 255, 255, 0.1)",
         boxShadow: "none",
       };

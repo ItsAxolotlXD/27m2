@@ -4,6 +4,8 @@ import { Calendar, Plus, Tv } from "@/sparkle/components/FluentRegularIcons";
 import { VideoPlayer } from "../components/VideoPlayer";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { MacWatchShell } from "../components/MacWatchShell";
+import { HeroCarousel } from "../components/HeroCarousel";
+import { OnAirSlider } from "../components/OnAirSlider";
 import type { Channel } from "../types";
 import { SequentialSection } from "../components/SequentialSection";
 import { useSettings } from "../hooks/useSettings";
@@ -32,7 +34,15 @@ interface LiveTVProps {
     | undefined;
   onRemoveChannel?: ((channelId: string) => void) | undefined;
   onAddChannel?: ((newChannel: Channel) => void) | undefined;
-  routeState?: { appCategory?: string; appSection?: string; sectionNonce?: number } | undefined;
+  routeState?:
+    | {
+        appCategory?: string;
+        appSection?: string;
+        openExplore?: boolean;
+        openLivePlayer?: boolean;
+        sectionNonce?: number;
+      }
+    | undefined;
 }
 
 export const LiveTV: React.FC<LiveTVProps> = ({
@@ -52,19 +62,49 @@ export const LiveTV: React.FC<LiveTVProps> = ({
   const { favoriteChannelIds } = useFavorites();
   const watchPrefs = useAppPreferences().watch;
 
+  const hasInitialChannelQuery =
+    typeof window !== "undefined" &&
+    Boolean(new URLSearchParams(window.location.search).get("channel"));
+
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [internalSearchQuery, setInternalSearchQuery] = useState<string>("");
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [isEpgSidebarOpen, setIsEpgSidebarOpen] = useState(false);
+  const [isExploreOpen, setIsExploreOpen] = useState<boolean>(
+    () =>
+      !hasInitialChannelQuery &&
+      !routeState?.appCategory &&
+      !routeState?.openLivePlayer &&
+      routeState?.appSection !== "settings",
+  );
 
   const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : internalSearchQuery;
   const setSearchQuery = externalOnSearchChange ?? setInternalSearchQuery;
 
   useEffect(() => {
+    if (routeState?.openExplore) {
+      setIsExploreOpen(true);
+      return;
+    }
+    if (routeState?.openLivePlayer) {
+      setIsExploreOpen(false);
+      return;
+    }
     if (routeState?.appCategory) {
       setSelectedCategory(routeState.appCategory);
+      setIsExploreOpen(false);
+      return;
     }
-  }, [routeState?.appCategory, routeState?.sectionNonce]);
+    if (routeState?.appSection === "settings") {
+      setIsExploreOpen(false);
+    }
+  }, [
+    routeState?.appCategory,
+    routeState?.appSection,
+    routeState?.openExplore,
+    routeState?.openLivePlayer,
+    routeState?.sectionNonce,
+  ]);
 
   const [contextMenu, setContextMenu] = useState<{ channel: Channel; x: number; y: number } | null>(
     null,
@@ -257,21 +297,56 @@ export const LiveTV: React.FC<LiveTVProps> = ({
     </>
   );
 
+  const handleSelectChannelFromExplore = (channel: Channel) => {
+    setIsExploreOpen(false);
+    handleSelectChannel(channel);
+  };
+
+  const exploreContent = (
+    <div id="tv-explore-view" className="flex flex-col gap-5 sm:gap-7 pb-8 pt-1">
+      <div className="w-full">
+        <HeroCarousel
+          instantLoad
+          variant="explore"
+          channels={channels}
+          onSelectChannel={handleSelectChannelFromExplore}
+          navigate={navigate}
+        />
+      </div>
+      <div className="w-full px-1 sm:px-2">
+        <OnAirSlider
+          instantLoad
+          variant="explore"
+          skipNavigate
+          channels={channels}
+          onSelectChannel={handleSelectChannelFromExplore}
+          navigate={navigate}
+        />
+      </div>
+    </div>
+  );
+
   let animIdx = 0;
 
   return (
     <MacWatchShell
-      activeSection="live-tv"
-      title={currentChannel.name}
-      subtitle={currentChannel.category}
-      isLive={true}
+      activeSection={isExploreOpen ? "explore" : "live-tv"}
+      title={isExploreOpen ? "Explore" : currentChannel.name}
+      subtitle={isExploreOpen ? "Featured" : currentChannel.category}
+      isLive={!isExploreOpen}
       totalChannels={channels.length}
       favoritesCount={favoriteChannelIds.length}
       categories={categoryTabs}
-      selectedCategory={selectedCategory}
-      onSelectCategory={setSelectedCategory}
+      selectedCategory={isExploreOpen ? undefined : selectedCategory}
+      onSelectCategory={(cat) => {
+        setIsExploreOpen(false);
+        setSelectedCategory(cat);
+      }}
       searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
+      onSearchChange={(q) => {
+        setSearchQuery(q);
+        if (q.trim().length > 0) setIsExploreOpen(false);
+      }}
       searchPlaceholder="Search channels"
       navigate={navigate}
       onOpenEpg={watchPrefs.showEpgSchedule ? () => setIsEpgSidebarOpen(true) : undefined}
@@ -279,6 +354,10 @@ export const LiveTV: React.FC<LiveTVProps> = ({
       settingsNonce={routeState?.sectionNonce}
       toolbarActions={toolbarActions}
       overlay={epgOverlay}
+      isExploreActive={isExploreOpen}
+      onSelectExplore={() => setIsExploreOpen(true)}
+      onSelectLiveTv={() => setIsExploreOpen(false)}
+      exploreContent={exploreContent}
     >
       <div className="space-y-5 sm:space-y-7 pb-10">
         {/* Video Player Section */}

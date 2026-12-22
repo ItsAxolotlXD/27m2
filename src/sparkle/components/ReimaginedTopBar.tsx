@@ -857,9 +857,15 @@ export const ReimaginedTopBar: React.FC<ReimaginedTopBarProps> = ({
           right: "0px",
           backgroundColor:
             maximizedTitlebarBg ??
-            (isLightMode ? "rgba(226, 233, 243, 0.40)" : "rgba(28, 30, 36, 0.40)"),
-          backdropFilter: maximizedTitlebarBg ? "none" : "blur(36px) saturate(165%)",
-          WebkitBackdropFilter: maximizedTitlebarBg ? "none" : "blur(36px) saturate(165%)",
+            (isLightMode
+              ? "rgba(255, 255, 255, var(--lg-menubar-opacity, 0.1))"
+              : "rgba(28, 30, 36, var(--lg-menubar-opacity, 0.1))"),
+          backdropFilter: maximizedTitlebarBg
+            ? "none"
+            : "blur(var(--lg-menubar-blur, 10px)) saturate(165%)",
+          WebkitBackdropFilter: maximizedTitlebarBg
+            ? "none"
+            : "blur(var(--lg-menubar-blur, 10px)) saturate(165%)",
           transition: "background-color 220ms ease, backdrop-filter 220ms ease",
           border: "none",
           outline: "none",

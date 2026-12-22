@@ -98,6 +98,20 @@ export interface SystemSettings {
   framedIconsVersion?: number;
   liquidGlass: boolean;
   liquidGlassVersion?: number;
+  liquidGlassBlur: number; // 0 to 100 (%) legacy fallback
+  liquidGlassOpacity: number; // 0 to 100 (%) legacy fallback
+  liquidGlassButtonsBlur: number; // default 20
+  liquidGlassButtonsOpacity: number; // default 50
+  liquidGlassDockBlur: number; // default 20
+  liquidGlassDockOpacity: number; // default 30
+  liquidGlassMenuBarBlur: number; // default 20
+  liquidGlassMenuBarOpacity: number; // default 10
+  liquidGlassSidebarBlur: number; // default 20
+  liquidGlassSidebarOpacity: number; // default 50
+  liquidGlassPopupBlur: number; // default 20
+  liquidGlassPopupOpacity: number; // default 50
+  liquidGlassWidgetsBlur: number; // default 20
+  liquidGlassWidgetsOpacity: number; // default 50
   naturalLanguageSearchIndex: boolean;
   naturalLanguageSearchIndexVersion?: number;
   dynamicSearchPreviews: boolean;
@@ -167,8 +181,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   superDarkMode: false,
   spatialGlass: true,
   spatialGlassVersion: 3,
-  spatialGlassOpacity: 43, // 43% mặc định cho Day mode
-  spatialGlassBlur: 10, // 10%
+  spatialGlassOpacity: 20, // 20% mặc định
+  spatialGlassBlur: 20, // 20% mặc định
   disableShinyOutline: false,
   dockToSidebar: true,
   fontScale: 2, // Mặc định là "Trung bình" (quy chuẩn chuẩn cho cả desktop nhỏ và mobile)
@@ -235,7 +249,21 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   framedIcons: false,
   framedIconsVersion: 1,
   liquidGlass: true,
-  liquidGlassVersion: 2,
+  liquidGlassVersion: 4,
+  liquidGlassBlur: 20,
+  liquidGlassOpacity: 20,
+  liquidGlassButtonsBlur: 20,
+  liquidGlassButtonsOpacity: 50,
+  liquidGlassDockBlur: 20,
+  liquidGlassDockOpacity: 30,
+  liquidGlassMenuBarBlur: 20,
+  liquidGlassMenuBarOpacity: 10,
+  liquidGlassSidebarBlur: 20,
+  liquidGlassSidebarOpacity: 50,
+  liquidGlassPopupBlur: 20,
+  liquidGlassPopupOpacity: 50,
+  liquidGlassWidgetsBlur: 20,
+  liquidGlassWidgetsOpacity: 50,
   naturalLanguageSearchIndex: true,
   naturalLanguageSearchIndexVersion: 1,
   dynamicSearchPreviews: true,
@@ -504,14 +532,13 @@ export const getStoredSettings = (): SystemSettings => {
             : true,
         spatialGlassVersion: 3,
         spatialGlassOpacity:
-          typeof parsed.spatialGlassOpacity === "number" &&
-          (isLatestThemeVersion || parsed.spatialGlassOpacity !== 20)
+          parsed.liquidGlassVersion === 3 && typeof parsed.spatialGlassOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.spatialGlassOpacity))
-            : 43,
+            : 20,
         spatialGlassBlur:
-          parsed.spatialGlassVersion === 3 && typeof parsed.spatialGlassBlur === "number"
+          parsed.liquidGlassVersion === 3 && typeof parsed.spatialGlassBlur === "number"
             ? Math.max(0, Math.min(100, parsed.spatialGlassBlur))
-            : 10,
+            : 20,
         disableShinyOutline: false,
         customKeybinds: {
           ...DEFAULT_KEYBINDS,
@@ -573,10 +600,66 @@ export const getStoredSettings = (): SystemSettings => {
             : DEFAULT_SETTINGS.framedIcons,
         framedIconsVersion: 1,
         liquidGlass:
-          parsed.liquidGlassVersion === 2 && typeof parsed.liquidGlass === "boolean"
+          parsed.liquidGlassVersion >= 2 && typeof parsed.liquidGlass === "boolean"
             ? parsed.liquidGlass
             : DEFAULT_SETTINGS.liquidGlass,
-        liquidGlassVersion: 2,
+        liquidGlassVersion: 4,
+        liquidGlassBlur:
+          parsed.liquidGlassVersion >= 3 && typeof parsed.liquidGlassBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassBlur))
+            : 20,
+        liquidGlassOpacity:
+          parsed.liquidGlassVersion >= 3 && typeof parsed.liquidGlassOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassOpacity))
+            : 20,
+        liquidGlassButtonsBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassButtonsBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassButtonsBlur))
+            : 20,
+        liquidGlassButtonsOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassButtonsOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassButtonsOpacity))
+            : 50,
+        liquidGlassDockBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassDockBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassDockBlur))
+            : 20,
+        liquidGlassDockOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassDockOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassDockOpacity))
+            : 30,
+        liquidGlassMenuBarBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassMenuBarBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassMenuBarBlur))
+            : 20,
+        liquidGlassMenuBarOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassMenuBarOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassMenuBarOpacity))
+            : 10,
+        liquidGlassSidebarBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassSidebarBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassSidebarBlur))
+            : 20,
+        liquidGlassSidebarOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassSidebarOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassSidebarOpacity))
+            : 50,
+        liquidGlassPopupBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassPopupBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassPopupBlur))
+            : 20,
+        liquidGlassPopupOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassPopupOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassPopupOpacity))
+            : 50,
+        liquidGlassWidgetsBlur:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassWidgetsBlur === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassWidgetsBlur))
+            : 20,
+        liquidGlassWidgetsOpacity:
+          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassWidgetsOpacity === "number"
+            ? Math.max(0, Math.min(100, parsed.liquidGlassWidgetsOpacity))
+            : 50,
         naturalLanguageSearchIndex:
           parsed.naturalLanguageSearchIndexVersion === 1
             ? typeof parsed.naturalLanguageSearchIndex === "boolean"
@@ -937,33 +1020,93 @@ export const applySystemSettings = (settings: SystemSettings) => {
     document.body?.classList.remove("super-dark");
   }
 
-  // Spatial Glass (when turned off, all borders on elements across the app disappear)
+  // Per-element Liquid Glass variables (window backgrounds are always solid)
   const isSpatialGlassActive = settings.spatialGlass !== false;
-  const opacity =
-    typeof settings.spatialGlassOpacity === "number" ? settings.spatialGlassOpacity : 43;
-  const blur = typeof settings.spatialGlassBlur === "number" ? settings.spatialGlassBlur : 10;
-  const isDarkContent = isSpatialGlassActive && opacity > 40;
-  const isUnder40 = isSpatialGlassActive && opacity < 40;
+  const clampPct = (v: unknown, fallback: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : fallback;
+  const toBlurPx = (pct: number) => `${(pct * 0.5).toFixed(1)}px`;
+  const toAlpha = (pct: number) => (pct / 100).toFixed(3);
+
+  const btnBlur = clampPct(settings.liquidGlassButtonsBlur, 20);
+  const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 50);
+  const dockBlur = clampPct(settings.liquidGlassDockBlur, 20);
+  const dockOpacity = clampPct(settings.liquidGlassDockOpacity, 30);
+  const menuBarBlur = clampPct(settings.liquidGlassMenuBarBlur, 20);
+  const menuBarOpacity = clampPct(settings.liquidGlassMenuBarOpacity, 10);
+  const sidebarBlur = clampPct(settings.liquidGlassSidebarBlur, 20);
+  const sidebarOpacity = clampPct(settings.liquidGlassSidebarOpacity, 50);
+  const popupBlur = clampPct(settings.liquidGlassPopupBlur, 20);
+  const popupOpacity = clampPct(settings.liquidGlassPopupOpacity, 50);
+  const widgetsBlur = clampPct(settings.liquidGlassWidgetsBlur, 20);
+  const widgetsOpacity = clampPct(settings.liquidGlassWidgetsOpacity, 50);
+
+  const isDarkContent = isSpatialGlassActive && sidebarOpacity > 40;
+  const isUnder40 = isSpatialGlassActive && dockOpacity < 40;
   document.documentElement.classList.toggle("spatial-glass-dark-content", isDarkContent);
   document.documentElement.classList.toggle("spatial-glass-under-40", isUnder40);
 
-  if (!isSpatialGlassActive) {
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--lg-blur-pct", String(popupBlur));
+  rootStyle.setProperty("--lg-opacity-pct", String(popupOpacity));
+
+  if (!isSpatialGlassActive && !isLiquidGlass) {
     document.documentElement.classList.add("no-spatial-glass", "no-shiny-outline");
     document.body?.classList.add("no-spatial-glass", "no-shiny-outline");
-    document.documentElement.style.setProperty("--spatial-glass-opacity", "0");
-    document.documentElement.style.setProperty("--spatial-glass-bg", "rgba(24, 24, 27, 0.85)");
-    document.documentElement.style.setProperty("--spatial-glass-blur", "0px");
+    rootStyle.setProperty("--spatial-glass-opacity", "0");
+    rootStyle.setProperty("--spatial-glass-bg", "rgba(24, 24, 27, 0.85)");
+    rootStyle.setProperty("--spatial-glass-blur", "0px");
+    rootStyle.setProperty("--lg-blur", "0px");
+    rootStyle.setProperty("--lg-opacity", "0.85");
+    rootStyle.setProperty("--lg-opacity-hover", "0.9");
+    rootStyle.setProperty("--lg-opacity-active", "0.94");
+    rootStyle.setProperty("--lg-opacity-popup", "0.95");
+    rootStyle.setProperty("--lg-opacity-modal", "0.96");
+    rootStyle.setProperty("--lg-btn-blur", "0px");
+    rootStyle.setProperty("--lg-btn-opacity", "0.85");
+    rootStyle.setProperty("--lg-dock-blur", "0px");
+    rootStyle.setProperty("--lg-dock-opacity", "0.85");
+    rootStyle.setProperty("--lg-menubar-blur", "0px");
+    rootStyle.setProperty("--lg-menubar-opacity", "0.9");
+    rootStyle.setProperty("--lg-sidebar-blur", "0px");
+    rootStyle.setProperty("--lg-sidebar-opacity", "0.95");
+    rootStyle.setProperty("--lg-popup-blur", "0px");
+    rootStyle.setProperty("--lg-popup-opacity", "0.95");
+    rootStyle.setProperty("--lg-widgets-blur", "0px");
+    rootStyle.setProperty("--lg-widgets-opacity", "0.9");
   } else {
-    document.documentElement.classList.remove("no-spatial-glass", "no-shiny-outline");
-    document.body?.classList.remove("no-spatial-glass", "no-shiny-outline");
-    const opacityVal = opacity / 100;
-    const blurPx = Math.round((blur / 100) * 40);
-    document.documentElement.style.setProperty("--spatial-glass-opacity", String(opacityVal));
-    document.documentElement.style.setProperty(
-      "--spatial-glass-bg",
-      `rgba(255, 255, 255, ${opacityVal})`,
-    );
-    document.documentElement.style.setProperty("--spatial-glass-blur", `${blurPx}px`);
+    if (!isSpatialGlassActive) {
+      document.documentElement.classList.add("no-spatial-glass", "no-shiny-outline");
+      document.body?.classList.add("no-spatial-glass", "no-shiny-outline");
+    } else {
+      document.documentElement.classList.remove("no-spatial-glass", "no-shiny-outline");
+      document.body?.classList.remove("no-spatial-glass", "no-shiny-outline");
+    }
+    const popupAlpha = popupOpacity / 100;
+    const modalOpacity = Math.min(0.96, 0.45 + popupAlpha * 0.51);
+
+    rootStyle.setProperty("--spatial-glass-opacity", toAlpha(sidebarOpacity));
+    rootStyle.setProperty("--spatial-glass-bg", `rgba(255, 255, 255, ${toAlpha(sidebarOpacity)})`);
+    rootStyle.setProperty("--spatial-glass-blur", toBlurPx(sidebarBlur));
+
+    rootStyle.setProperty("--lg-blur", toBlurPx(popupBlur));
+    rootStyle.setProperty("--lg-opacity", toAlpha(popupOpacity));
+    rootStyle.setProperty("--lg-opacity-hover", Math.min(1, popupAlpha + 0.08).toFixed(3));
+    rootStyle.setProperty("--lg-opacity-active", Math.min(1, popupAlpha + 0.14).toFixed(3));
+    rootStyle.setProperty("--lg-opacity-popup", toAlpha(popupOpacity));
+    rootStyle.setProperty("--lg-opacity-modal", modalOpacity.toFixed(3));
+
+    rootStyle.setProperty("--lg-btn-blur", toBlurPx(btnBlur));
+    rootStyle.setProperty("--lg-btn-opacity", toAlpha(btnOpacity));
+    rootStyle.setProperty("--lg-dock-blur", toBlurPx(dockBlur));
+    rootStyle.setProperty("--lg-dock-opacity", toAlpha(dockOpacity));
+    rootStyle.setProperty("--lg-menubar-blur", toBlurPx(menuBarBlur));
+    rootStyle.setProperty("--lg-menubar-opacity", toAlpha(menuBarOpacity));
+    rootStyle.setProperty("--lg-sidebar-blur", toBlurPx(sidebarBlur));
+    rootStyle.setProperty("--lg-sidebar-opacity", toAlpha(sidebarOpacity));
+    rootStyle.setProperty("--lg-popup-blur", toBlurPx(popupBlur));
+    rootStyle.setProperty("--lg-popup-opacity", toAlpha(popupOpacity));
+    rootStyle.setProperty("--lg-widgets-blur", toBlurPx(widgetsBlur));
+    rootStyle.setProperty("--lg-widgets-opacity", toAlpha(widgetsOpacity));
   }
 
   // Apply font scale
@@ -1176,9 +1319,6 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
   const extraUpdates: Partial<SystemSettings> = {};
   if (key === "theme") {
     const nextTheme = value === "light" ? "light" : "dark";
-    if (nextTheme === "light") {
-      extraUpdates.spatialGlassOpacity = 43;
-    }
     if (settingsStore.desktopWallpaperFollowsTheme !== false) {
       extraUpdates.windowsWallpaper = getWallpaperForMode(
         settingsStore.windowsWallpaper,
@@ -1253,9 +1393,6 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
     if (nextEnabled) {
       const scheduledTheme = resolveDynamicThemeForDate(nextLightTime, nextDarkTime);
       extraUpdates.theme = scheduledTheme;
-      if (scheduledTheme === "light") {
-        extraUpdates.spatialGlassOpacity = 43;
-      }
       if (settingsStore.desktopWallpaperFollowsTheme !== false) {
         extraUpdates.windowsWallpaper = getWallpaperForMode(
           settingsStore.windowsWallpaper,

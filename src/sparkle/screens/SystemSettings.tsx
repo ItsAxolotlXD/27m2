@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Droplets,
   ExternalLink,
   FlaskConical,
   Gauge,
@@ -122,6 +123,7 @@ import {
 } from "../services/odionStorage";
 
 export type SystemSettingsSection =
+  | "liquid-glass"
   | "appearance"
   | "displays"
   | "wallpaper"
@@ -178,10 +180,18 @@ const ACCENT_COLORS: readonly AccentColorOption[] = [
 
 const NAV_ITEMS: readonly NavItemDef[] = [
   {
+    id: "liquid-glass",
+    label: "Liquid Glass",
+    keywords: "liquid glass blur opacity buttons dock menu bar sidebar popup widgets transparency",
+    badgeBg: "linear-gradient(180deg, #5ac8fa 0%, #007aff 100%)",
+    group: "look",
+    icon: Droplets,
+  },
+  {
     id: "appearance",
     label: "Appearance",
     keywords:
-      "appearance light day dark night auto theme mode liquid glass spatial blur opacity colour accent font icons dock location top bottom left right size magnification auto hide smart overlay menubar menu bar search widgets window titles tray icons date time profile",
+      "appearance light day dark night auto theme mode colour accent font icons dock location top bottom left right size magnification auto hide smart overlay menubar menu bar search widgets window titles tray icons date time profile",
     badgeBg: "linear-gradient(180deg, #2c2c2e 0%, #141416 100%)",
     group: "look",
     icon: Sparkles,
@@ -291,6 +301,7 @@ const BLUETOOTH_ICONS: Record<
 function normalizeSection(raw?: string): SystemSettingsSection | null {
   if (!raw) return null;
   const s = raw.toLowerCase().trim();
+  if (s === "liquid-glass" || s === "liquidglass" || s === "glass") return "liquid-glass";
   if (
     s === "appearance" ||
     s === "personalization" ||
@@ -382,7 +393,7 @@ const MacSlider: React.FC<{
         </div>
         <div
           aria-hidden="true"
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.28),0_0_0_0.5px_rgba(0,0,0,0.08)] pointer-events-none transition-[left] duration-75"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[28px] h-[17px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.28),0_0_0_0.5px_rgba(0,0,0,0.1)] pointer-events-none transition-[left,transform] duration-75"
           style={{ left: `${pct}%` }}
         />
         <input
@@ -937,6 +948,245 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     );
   };
 
+  const renderLiquidGlass = () => {
+    const clampPct = (v: unknown, fallback: number) =>
+      typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : fallback;
+
+    const btnBlur = clampPct(settings.liquidGlassButtonsBlur, 20);
+    const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 50);
+    const dockBlur = clampPct(settings.liquidGlassDockBlur, 20);
+    const dockOpacity = clampPct(settings.liquidGlassDockOpacity, 30);
+    const menuBarBlur = clampPct(settings.liquidGlassMenuBarBlur, 20);
+    const menuBarOpacity = clampPct(settings.liquidGlassMenuBarOpacity, 10);
+    const sidebarBlur = clampPct(settings.liquidGlassSidebarBlur, 20);
+    const sidebarOpacity = clampPct(settings.liquidGlassSidebarOpacity, 50);
+    const popupBlur = clampPct(settings.liquidGlassPopupBlur, 20);
+    const popupOpacity = clampPct(settings.liquidGlassPopupOpacity, 50);
+    const widgetsBlur = clampPct(settings.liquidGlassWidgetsBlur, 20);
+    const widgetsOpacity = clampPct(settings.liquidGlassWidgetsOpacity, 50);
+
+    const glassElements = [
+      {
+        id: "buttons",
+        label: "Buttons",
+        blurKey: "liquidGlassButtonsBlur" as const,
+        opacityKey: "liquidGlassButtonsOpacity" as const,
+        blur: btnBlur,
+        opacity: btnOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 50,
+      },
+      {
+        id: "dock",
+        label: "Dock",
+        blurKey: "liquidGlassDockBlur" as const,
+        opacityKey: "liquidGlassDockOpacity" as const,
+        blur: dockBlur,
+        opacity: dockOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 30,
+      },
+      {
+        id: "menubar",
+        label: "Menu Bar",
+        blurKey: "liquidGlassMenuBarBlur" as const,
+        opacityKey: "liquidGlassMenuBarOpacity" as const,
+        blur: menuBarBlur,
+        opacity: menuBarOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 10,
+      },
+      {
+        id: "sidebar",
+        label: "App Sidebar",
+        blurKey: "liquidGlassSidebarBlur" as const,
+        opacityKey: "liquidGlassSidebarOpacity" as const,
+        blur: sidebarBlur,
+        opacity: sidebarOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 50,
+      },
+      {
+        id: "popup",
+        label: "Popup Menu",
+        blurKey: "liquidGlassPopupBlur" as const,
+        opacityKey: "liquidGlassPopupOpacity" as const,
+        blur: popupBlur,
+        opacity: popupOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 50,
+      },
+      {
+        id: "widgets",
+        label: "Widgets",
+        blurKey: "liquidGlassWidgetsBlur" as const,
+        opacityKey: "liquidGlassWidgetsOpacity" as const,
+        blur: widgetsBlur,
+        opacity: widgetsOpacity,
+        defaultBlur: 20,
+        defaultOpacity: 50,
+      },
+    ];
+
+    const resetLiquidGlassDefaults = () => {
+      glassElements.forEach((el) => {
+        updateSetting(el.blurKey, el.defaultBlur);
+        updateSetting(el.opacityKey, el.defaultOpacity);
+      });
+    };
+
+    const previewBtnBlurPx = Number((btnBlur * 0.5).toFixed(1));
+    const previewBtnAlpha = btnOpacity / 100;
+    const previewPopupBlurPx = Number((popupBlur * 0.5).toFixed(1));
+    const previewPopupAlpha = popupOpacity / 100;
+    const previewMenuBlurPx = Number((menuBarBlur * 0.5).toFixed(1));
+    const previewMenuAlpha = menuBarOpacity / 100;
+
+    return (
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white">Liquid Glass</h2>
+            <button
+              type="button"
+              onClick={resetLiquidGlassDefaults}
+              className="text-[11.5px] font-medium px-2.5 py-1 rounded-full text-black/65 dark:text-white/70 hover:text-black dark:hover:text-white bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.14] border-0 cursor-pointer transition-colors"
+            >
+              Reset defaults
+            </button>
+          </div>
+          <SettingsCard>
+            <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-1.5 sm:w-[150px] shrink-0 pt-0.5">
+                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
+                  Preview
+                </div>
+                <p className="text-[11.5px] leading-snug text-black/50 dark:text-white/50">
+                  Window backgrounds stay solid while glass elements adjust independently.
+                </p>
+              </div>
+              <div className="flex-1 min-w-0 max-w-[390px]">
+                <div className="relative h-[156px] rounded-[12px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-[#1e293b]">
+                  <img
+                    src={activeWallpaper.image}
+                    alt="Liquid Glass preview"
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Preview Menu Bar */}
+                  <div
+                    style={{
+                      backgroundColor: isLightMode
+                        ? `rgba(255, 255, 255, ${previewMenuAlpha})`
+                        : `rgba(28, 30, 36, ${previewMenuAlpha})`,
+                      backdropFilter: `blur(${previewMenuBlurPx}px) saturate(165%)`,
+                      WebkitBackdropFilter: `blur(${previewMenuBlurPx}px) saturate(165%)`,
+                    }}
+                    className="absolute top-0 inset-x-0 h-5 px-2.5 flex items-center justify-between text-[9.5px] font-semibold text-[#1d1d1f] dark:text-white border-b border-black/5 dark:border-white/10"
+                  >
+                    <span>Sodium</span>
+                    <span>9:41</span>
+                  </div>
+                  <div className="absolute top-8 inset-x-3 flex items-center gap-2">
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${previewBtnAlpha})`
+                          : `rgba(30, 32, 40, ${previewBtnAlpha})`,
+                        backdropFilter: `blur(${previewBtnBlurPx}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${previewBtnBlurPx}px) saturate(160%)`,
+                      }}
+                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2.5 text-[#1d1d1f] dark:text-white"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${previewBtnAlpha})`
+                          : `rgba(30, 32, 40, ${previewBtnAlpha})`,
+                        backdropFilter: `blur(${previewBtnBlurPx}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${previewBtnBlurPx}px) saturate(160%)`,
+                      }}
+                      className="h-9 w-9 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center text-[#1d1d1f] dark:text-white shrink-0"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: isLightMode
+                          ? `rgba(255, 255, 255, ${previewPopupAlpha})`
+                          : `rgba(30, 32, 40, ${previewPopupAlpha})`,
+                        backdropFilter: `blur(${previewPopupBlurPx}px) saturate(160%)`,
+                        WebkitBackdropFilter: `blur(${previewPopupBlurPx}px) saturate(160%)`,
+                      }}
+                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2 text-[#1d1d1f]/80 dark:text-white/85 flex-1 min-w-0"
+                    >
+                      <Search className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-[12.5px] font-medium truncate">Search</span>
+                    </div>
+                  </div>
+                  {/* Solid Window Surface Preview */}
+                  <div className="absolute inset-x-0 bottom-0 px-4 py-2 bg-[#f5f5f7] dark:bg-[#1e1f24] border-t border-black/10 dark:border-white/10">
+                    <div className="text-[12.5px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white truncate">
+                      Solid Window Surface
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {glassElements.map((el) => (
+              <div
+                key={el.id}
+                className="px-4 py-3 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
+                    {el.label}
+                  </span>
+                  <span className="text-[11px] tabular-nums text-black/45 dark:text-white/45">
+                    Blur {el.blur}% · Opacity {el.opacity}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11.5px] text-black/60 dark:text-white/60">
+                      <span>Blur</span>
+                      <span className="tabular-nums">{el.blur}%</span>
+                    </div>
+                    <MacSlider
+                      value={el.blur}
+                      min={0}
+                      max={100}
+                      label={`${el.label} blur`}
+                      accentHex={activeAccent.hex}
+                      onChange={(val) => updateSetting(el.blurKey, val)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11.5px] text-black/60 dark:text-white/60">
+                      <span>Opacity</span>
+                      <span className="tabular-nums">{el.opacity}%</span>
+                    </div>
+                    <MacSlider
+                      value={el.opacity}
+                      min={0}
+                      max={100}
+                      label={`${el.label} opacity`}
+                      accentHex={activeAccent.hex}
+                      onChange={(val) => updateSetting(el.opacityKey, val)}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </SettingsCard>
+        </div>
+      </div>
+    );
+  };
+
   const renderAppearance = () => {
     const appearanceMode: "light" | "dark" | "auto" = settings.dynamicThemesEnabled
       ? "auto"
@@ -965,153 +1215,9 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     const dockScaleLabel =
       dockScaleIndex === 0 ? "Small" : dockScaleIndex === 2 ? "Large" : "Default";
 
-    const glassPreviewOpacity = Math.max(0.18, Math.min(0.92, settings.spatialGlassOpacity / 100));
-    const glassPreviewBlur = Math.round((settings.spatialGlassBlur / 100) * 32);
-
     return (
       <div className="space-y-6">
-        {/* Block 1: Liquid Glass */}
-        <div className="space-y-2">
-          <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">
-            Liquid Glass
-          </h2>
-          <SettingsCard>
-            <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-              <div className="space-y-1.5 sm:w-[150px] shrink-0 pt-0.5">
-                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">
-                  Preview
-                </div>
-                <p className="text-[11.5px] leading-snug text-black/50 dark:text-white/50">
-                  Adjust translucency and blur across sidebars and glass surfaces.
-                </p>
-              </div>
-              <div className="flex-1 min-w-0 max-w-[390px] space-y-3">
-                <div className="relative h-[168px] rounded-[12px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-[#1e293b]">
-                  <img
-                    src={activeWallpaper.image}
-                    alt="Liquid Glass preview"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-3 inset-x-3 flex items-center gap-2">
-                    <div
-                      style={{
-                        backgroundColor: isLightMode
-                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      }}
-                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2.5 text-[#1d1d1f] dark:text-white"
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                      <MoreHorizontal className="w-3.5 h-3.5" />
-                    </div>
-                    <div
-                      style={{
-                        backgroundColor: isLightMode
-                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      }}
-                      className="h-9 w-9 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center justify-center text-[#1d1d1f] dark:text-white shrink-0"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </div>
-                    <div
-                      style={{
-                        backgroundColor: isLightMode
-                          ? `rgba(255, 255, 255, ${glassPreviewOpacity})`
-                          : `rgba(30, 32, 40, ${glassPreviewOpacity})`,
-                        backdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                        WebkitBackdropFilter: `blur(${glassPreviewBlur}px) saturate(160%)`,
-                      }}
-                      className="h-9 px-3 rounded-full border border-white/45 dark:border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.16)] flex items-center gap-2 text-[#1d1d1f]/80 dark:text-white/85 flex-1 min-w-0"
-                    >
-                      <Search className="w-3.5 h-3.5 shrink-0" />
-                      <span className="text-[12.5px] font-medium truncate">Search</span>
-                    </div>
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-[#e9e8e3]/92 dark:bg-[#1c1d22]/90 border-t border-black/10 dark:border-white/10">
-                    <div className="text-[14px] font-bold tracking-tight text-[#1d1d1f] dark:text-white truncate">
-                      Welcome to Sodium
-                    </div>
-                  </div>
-                </div>
-
-                <MacSlider
-                  value={settings.spatialGlassOpacity}
-                  min={0}
-                  max={100}
-                  label="Glass opacity"
-                  accentHex={activeAccent.hex}
-                  onChange={(val) => updateSetting("spatialGlassOpacity", val)}
-                  leftIcon={<Layers className="w-3.5 h-3.5 opacity-60" />}
-                  rightIcon={<Layers className="w-3.5 h-3.5 opacity-100" />}
-                />
-                <div className="flex items-center justify-between text-[11px] text-black/50 dark:text-white/50 tabular-nums -mt-1.5 px-6">
-                  <span>Clear</span>
-                  <span>Opacity: {settings.spatialGlassOpacity}%</span>
-                  <span>Tinted</span>
-                </div>
-              </div>
-            </div>
-
-            <SettingsRow
-              title="Glass blur intensity"
-              description={`Current backdrop blur: ${settings.spatialGlassBlur}%`}
-            >
-              <div className="w-[180px]">
-                <MacSlider
-                  value={settings.spatialGlassBlur}
-                  min={0}
-                  max={100}
-                  label="Glass blur"
-                  accentHex={activeAccent.hex}
-                  onChange={(val) => updateSetting("spatialGlassBlur", val)}
-                />
-              </div>
-            </SettingsRow>
-
-            <SettingsRow
-              title="Enable Liquid Glass"
-              description="Pill-shaped controls with luminous glass specular outlines"
-            >
-              <MacToggle
-                checked={settings.liquidGlass !== false}
-                onChange={(val) => updateSetting("liquidGlass", val)}
-                label="Enable Liquid Glass"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-
-            <SettingsRow
-              title="Enable Spatial Glass"
-              description="Apply frosted translucent surfaces across windows and flyouts"
-            >
-              <MacToggle
-                checked={settings.spatialGlass !== false}
-                onChange={(val) => updateSetting("spatialGlass", val)}
-                label="Enable Spatial Glass"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-
-            <SettingsRow
-              title="Shiny control outlines"
-              description="Show specular edge highlights on Liquid Glass buttons"
-            >
-              <MacToggle
-                checked={!settings.disableShinyOutline}
-                onChange={(val) => updateSetting("disableShinyOutline", !val)}
-                label="Shiny control outlines"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-          </SettingsCard>
-        </div>
-
-        {/* Block 2: Theme Mode (Day / Night / Auto) */}
+        {/* Theme Mode (Day / Night / Auto) */}
         <div className="space-y-2">
           <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Theme Mode</h2>
           <SettingsCard>
@@ -2798,6 +2904,8 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
 
   const renderContent = () => {
     switch (activeSection) {
+      case "liquid-glass":
+        return renderLiquidGlass();
       case "appearance":
         return renderAppearance();
       case "displays":

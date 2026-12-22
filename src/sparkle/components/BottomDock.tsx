@@ -100,14 +100,14 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 }) => {
   const { settings, draftSettings } = useSettings();
   const currentOpacity =
-    typeof draftSettings?.spatialGlassOpacity === "number"
-      ? draftSettings.spatialGlassOpacity
-      : (settings.spatialGlassOpacity ?? 20);
+    typeof draftSettings?.liquidGlassDockOpacity === "number"
+      ? draftSettings.liquidGlassDockOpacity
+      : (settings.liquidGlassDockOpacity ?? 30);
   const currentBlur =
-    typeof draftSettings?.spatialGlassBlur === "number"
-      ? draftSettings.spatialGlassBlur
-      : (settings.spatialGlassBlur ?? 10);
-  const blurPx = Math.round((currentBlur / 100) * 40);
+    typeof draftSettings?.liquidGlassDockBlur === "number"
+      ? draftSettings.liquidGlassDockBlur
+      : (settings.liquidGlassDockBlur ?? 20);
+  const blurPx = Number((currentBlur * 0.5).toFixed(1));
   const isSpatialGlassActive = (draftSettings?.spatialGlass ?? settings.spatialGlass) !== false;
   // When spatial glass opacity < 40%, user wants text & icons in tab bar / float search to be monochrome white
   const isLightMode = settings.theme === "light";

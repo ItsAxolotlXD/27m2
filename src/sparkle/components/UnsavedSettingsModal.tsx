@@ -61,49 +61,59 @@ export const UnsavedSettingsModal: React.FC<UnsavedSettingsModalProps> = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            className="fluent-modal-dialog relative z-10 w-full max-w-[480px] bg-white dark:bg-[#202020] rounded-[10px] overflow-hidden shadow-[0_24px_48px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_48px_rgba(0,0,0,0.7),0_2px_6px_rgba(255,255,255,0.04)] border border-black/[0.08] dark:border-white/[0.08] text-[#111827] dark:text-[#F3F4F6]"
+            className="fluent-modal-dialog relative z-10 w-full max-w-[360px] text-[#1d1d1f] dark:text-[#f5f5f7]"
           >
             {/* Header & Body Content */}
-            <div className="p-6 pb-5">
+            <div className="p-6 pb-4">
+              <div className="w-[54px] h-[54px] rounded-[14px] bg-gradient-to-b from-[#989aa2] to-[#6e7078] shadow-[0_6px_16px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] flex items-center justify-center mb-4">
+                <svg
+                  className="w-7 h-7 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.16.07.33.1.51.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </div>
+
               <h2
                 id="unsaved-settings-modal-title"
-                className="text-[19px] sm:text-[20px] font-semibold text-[#111827] dark:text-[#FFFFFF] tracking-tight leading-snug font-sans"
+                className="text-[18px] font-bold text-[#1d1d1f] dark:text-white tracking-tight leading-snug"
               >
-                Save your changes
+                Save your changes?
               </h2>
 
               <p
                 id="unsaved-settings-modal-description"
-                className="text-[13.5px] sm:text-[14px] text-[#4b5563] dark:text-[#a1a1aa] leading-relaxed mt-2.5 font-normal"
+                className="text-[13.5px] text-[#3a3a3c] dark:text-white/75 leading-relaxed mt-2 font-normal"
               >
-                Remember to save your changes first! If you leave now, all of your settings won't be
-                saved. Do you want to save your changes?
+                If you leave now, your recent preference changes will be discarded. Do you want to
+                save them first?
               </p>
             </div>
 
-            {/* Subtle Divider */}
-            <div className="h-[1px] w-full bg-[#E5E5E5] dark:bg-[#2F2F2F]" />
-
             {/* Actions Footer */}
-            <div className="fluent-modal-footer bg-[#F3F3F3] dark:bg-[#1C1C1C] px-6 py-3 flex items-center justify-end gap-2.5">
-              {/* Button normal: Keep current options */}
+            <div className="fluent-modal-footer">
               <button
                 type="button"
                 id="btn-unsaved-settings-keep-current"
                 onClick={onDiscard}
-                className="fluent-btn-secondary px-4 h-8 rounded-[5px] bg-white dark:bg-[#2C2C2C] hover:bg-[#F9F9F9] dark:hover:bg-[#343434] active:bg-[#EEEEEE] dark:active:bg-[#222222] text-[#111827] dark:text-[#FFFFFF] border border-[#d1d1d1] dark:border-[#3E3E3E] text-[12.5px] font-normal shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors flex items-center justify-center cursor-pointer"
+                className="fluent-btn-secondary cursor-pointer"
               >
-                Keep current options
+                Don&apos;t Save
               </button>
 
-              {/* Button colored: Save changes */}
               <button
                 type="button"
                 id="btn-unsaved-settings-save-changes"
                 onClick={onSave}
-                className="fluent-btn-primary px-4 h-8 rounded-[5px] bg-[#0078d4] dark:bg-[#4cc2ff] hover:bg-[#106ebe] dark:hover:bg-[#6bd0ff] active:bg-[#005a9e] dark:active:bg-[#3bb2ef] text-white dark:text-black font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.1)] transition-colors border border-black/20 flex items-center justify-center cursor-pointer text-[12.5px]"
+                className="fluent-btn-primary cursor-pointer"
               >
-                Save changes
+                Save Changes
               </button>
             </div>
           </motion.div>
