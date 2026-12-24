@@ -553,6 +553,30 @@ export const DesktopWidgetsLayer: React.FC<DesktopWidgetsLayerProps> = ({
                   icon: <Fluent3DPhotopeaIcon className="w-6 h-6" />,
                 },
                 {
+                  label: "VTVgo",
+                  route: "/vtvgo",
+                  icon: (
+                    <img
+                      src="/assets/vtvgo-icon.png"
+                      alt="VTVgo"
+                      className="w-6 h-6 rounded-[6px] object-cover"
+                      draggable={false}
+                    />
+                  ),
+                },
+                {
+                  label: "Wikipedia",
+                  route: "/wikipedia",
+                  icon: (
+                    <img
+                      src="/assets/wikipedia-icon.png"
+                      alt="Wikipedia"
+                      className="w-6 h-6 rounded-[6px] bg-white object-cover ring-1 ring-black/10"
+                      draggable={false}
+                    />
+                  ),
+                },
+                {
                   label: "HTML",
                   route: "/html-writer",
                   icon: <Fluent3DHtmlWriterIcon className="w-6 h-6" />,

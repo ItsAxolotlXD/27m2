@@ -17,6 +17,7 @@ export const DEFAULT_TASKBAR_PINS: readonly TaskbarPin[] = [
   { route: "/flower", title: "Searcher" },
   { route: "/photos", title: "Photos" },
   { route: "/notepad", title: "Notes" },
+  { route: "/vtvgo", title: "VTVgo" },
   { route: "/live-tv", title: "TV" },
   { route: "/weather", title: "Weather" },
   { route: "/screensight", title: "Screensight" },
@@ -35,6 +36,7 @@ const TASKBAR_PINS_MIGRATED_V7_KEY = "sparkle_taskbar_pins_migrated_v7";
 const TASKBAR_PINS_MIGRATED_V8_KEY = "sparkle_taskbar_pins_migrated_v8";
 const TASKBAR_PINS_MIGRATED_V9_KEY = "sparkle_taskbar_pins_migrated_v9";
 const TASKBAR_PINS_MIGRATED_V10_KEY = "sparkle_taskbar_pins_migrated_v10";
+const TASKBAR_PINS_MIGRATED_V11_KEY = "sparkle_taskbar_pins_migrated_v11";
 const TASKBAR_ORDER_KEY = "sparkle_taskbar_order_v1";
 const START_UNPINNED_KEY = "sparkle_start_unpinned_v1";
 
@@ -244,6 +246,36 @@ const loadState = (): PinState => {
         localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
       }
       localStorage.setItem(TASKBAR_PINS_MIGRATED_V10_KEY, "1");
+    }
+    if (!localStorage.getItem(TASKBAR_PINS_MIGRATED_V11_KEY)) {
+      if (Array.isArray(rawPins)) {
+        const withoutVtvgo = removeTaskbarPin(taskbarPins, "/vtvgo");
+        const notesIdx = withoutVtvgo.findIndex((p) => routeBelongsTo(p.route, "/notepad"));
+        const next = [...withoutVtvgo];
+        const vtvgoPin: TaskbarPin = { route: "/vtvgo", title: "VTVgo" };
+        if (notesIdx >= 0) {
+          next.splice(notesIdx + 1, 0, vtvgoPin);
+        } else {
+          next.push(vtvgoPin);
+        }
+        taskbarPins = next;
+        localStorage.setItem(TASKBAR_PINS_KEY, JSON.stringify(taskbarPins));
+
+        const rawOrder = readJson(TASKBAR_ORDER_KEY);
+        if (Array.isArray(rawOrder)) {
+          const filteredOrder = rawOrder.filter(
+            (id): id is string => typeof id === "string" && id !== "pin-vtvgo",
+          );
+          const notesOrderIdx = filteredOrder.indexOf("pin-notepad");
+          if (notesOrderIdx >= 0) {
+            filteredOrder.splice(notesOrderIdx + 1, 0, "pin-vtvgo");
+          } else {
+            filteredOrder.push("pin-vtvgo");
+          }
+          localStorage.setItem(TASKBAR_ORDER_KEY, JSON.stringify(filteredOrder));
+        }
+      }
+      localStorage.setItem(TASKBAR_PINS_MIGRATED_V11_KEY, "1");
     }
   } catch {
     // ignore storage errors

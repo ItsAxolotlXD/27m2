@@ -3,36 +3,53 @@ import { AnimatePresence, motion } from "motion/react";
 import { getTabSlideMotionProps } from "../utils/tabSlideTransition";
 import {
   Accessibility,
+  AppWindow,
   Apps,
+  Battery8,
   Bluetooth,
+  Calendar,
+  CalendarClock,
   Camera,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Clock,
+  Code,
   Copy,
   Droplets,
   ExternalLink,
+  Eye,
   FlaskConical,
   Gauge,
   Globe,
   HardDrive,
+  History,
+  Image,
   ImagePlus,
   Info,
+  KeyRound,
   Keyboard,
   Laptop,
   Layers,
   Lock,
+  Mail,
+  Maximize,
   Monitor,
   Moon,
   MoreHorizontal,
   MousePointer2,
   Paintbrush,
+  Palette,
+  PanelBottom,
   PanelLeft,
+  PanelTop,
+  PanelsTopLeft,
   Pause,
   Plane,
   Play,
+  Pointer,
   Printer,
   Radio,
   RefreshCw,
@@ -40,10 +57,19 @@ import {
   Search,
   SearchSparkle,
   Share2,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
   Smartphone,
   Sparkles,
   Sun,
+  Tag,
+  Target,
+  Timer,
   Trash2,
+  Type,
+  Unlock,
   User,
   Video,
   Volume2,
@@ -105,8 +131,11 @@ import { pinActions } from "../services/pinStore";
 import { showAppToast } from "../utils/toast";
 import { getViveFeatures } from "../utils/viveFeatures";
 import {
+  DEFAULT_LOCK_SECURITY,
   DEFAULT_ODION_BLUETOOTH_CATEGORIES,
   ODION_TIME_ZONE_OPTIONS,
+  type LockPinLength,
+  type LockSecuritySettings,
   type OdionBluetoothCategory,
   type OdionBluetoothCategoryId,
   type OdionDateFormat,
@@ -117,9 +146,13 @@ import {
   getResolvedSystemTimeZone,
   loadOdionSettings,
   readLockBackgroundId,
+  readLockSecuritySettings,
+  readPrimaryLockPassword,
   resolveAccountProfile,
   saveOdionSettings,
   writeLockBackgroundId,
+  writeLockSecuritySettings,
+  writePrimaryLockPassword,
 } from "../services/odionStorage";
 
 export type SystemSettingsSection =
@@ -191,7 +224,7 @@ const NAV_ITEMS: readonly NavItemDef[] = [
     id: "appearance",
     label: "Appearance",
     keywords:
-      "appearance light day dark night auto theme mode colour accent font icons dock location top bottom left right size magnification auto hide smart overlay menubar menu bar search widgets window titles tray icons date time profile",
+      "appearance light day dark night auto theme mode colour accent dock location top bottom left right size magnification auto hide smart overlay menubar menu bar search widgets window titles tray icons date time profile",
     badgeBg: "linear-gradient(180deg, #2c2c2e 0%, #141416 100%)",
     group: "look",
     icon: Sparkles,
@@ -199,7 +232,7 @@ const NAV_ITEMS: readonly NavItemDef[] = [
   {
     id: "displays",
     label: "Displays",
-    keywords: "display brightness night light energy saver power scale resolution aspect ratio",
+    keywords: "display brightness night light energy saver power",
     badgeBg: "linear-gradient(180deg, #35a0ff 0%, #007aff 100%)",
     group: "look",
     icon: Sun,
@@ -232,7 +265,8 @@ const NAV_ITEMS: readonly NavItemDef[] = [
   {
     id: "lock-screen",
     label: "Lock Screen",
-    keywords: "lock screen wallpaper background security clock",
+    keywords:
+      "lock screen wallpaper background security password pin hint disable sign in paired desktop clock",
     badgeBg: "linear-gradient(180deg, #3a3a3c 0%, #171719 100%)",
     group: "system",
     icon: Lock,
@@ -426,23 +460,38 @@ const SettingsCard: React.FC<{ children: React.ReactNode; className?: string }> 
 const SettingsRow: React.FC<{
   title: string;
   description?: string;
+  icon?: React.ReactNode;
   children: React.ReactNode;
   align?: "center" | "start";
-}> = ({ title, description, children, align = "center" }) => (
+}> = ({ title, description, icon, children, align = "center" }) => (
   <div
     className={`px-4 py-3 flex ${
       align === "start" ? "items-start" : "items-center"
     } justify-between gap-4`}
   >
-    <div className="min-w-0 flex-1">
-      <div className="text-[13.5px] font-medium leading-[1.35] text-[#1d1d1f] dark:text-white">
-        {title}
-      </div>
-      {description && (
-        <div className="text-[12px] leading-[1.4] text-black/55 dark:text-white/55 mt-0.5">
-          {description}
-        </div>
+    <div
+      className={`min-w-0 flex-1 flex ${align === "start" ? "items-start" : "items-center"} gap-2.5`}
+    >
+      {icon && (
+        <span
+          aria-hidden="true"
+          className={`w-[20px] h-[20px] flex items-center justify-center shrink-0 text-black/65 dark:text-white/70 [&>svg]:w-[17px] [&>svg]:h-[17px] ${
+            align === "start" ? "mt-0.5" : ""
+          }`}
+        >
+          {icon}
+        </span>
       )}
+      <div className="min-w-0 flex-1">
+        <div className="text-[13.5px] font-medium leading-[1.35] text-[#1d1d1f] dark:text-white">
+          {title}
+        </div>
+        {description && (
+          <div className="text-[12px] leading-[1.4] text-black/55 dark:text-white/55 mt-0.5">
+            {description}
+          </div>
+        )}
+      </div>
     </div>
     <div className="shrink-0 flex items-center gap-2">{children}</div>
   </div>
@@ -643,6 +692,21 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
   }, [settings.mobileMode]);
   const [odionState, setOdionState] = useState<OdionSettingsState>(() => loadOdionSettings());
   const [lockBgId, setLockBgId] = useState<string | null>(() => readLockBackgroundId());
+  const [lockSecurity, setLockSecurity] = useState<LockSecuritySettings>(() =>
+    readLockSecuritySettings(),
+  );
+  const [hasPrimaryPassword, setHasPrimaryPassword] = useState<boolean>(() =>
+    Boolean(readPrimaryLockPassword()),
+  );
+  const [lockPasswordDraft, setLockPasswordDraft] = useState("");
+  const [lockPasswordHintDraft, setLockPasswordHintDraft] = useState(
+    () => readLockSecuritySettings().passwordHint,
+  );
+  const [lockPinDraft, setLockPinDraft] = useState("");
+  const [lockPinHintDraft, setLockPinHintDraft] = useState(
+    () => readLockSecuritySettings().pinHint,
+  );
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [customWallpaper, setCustomWallpaper] = useState<CustomWallpaperRecord | null>(() =>
     readCustomWallpaper(),
   );
@@ -755,6 +819,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
       if (detail?.source === "project-odion") return;
       setOdionState(loadOdionSettings());
       setLockBgId(readLockBackgroundId());
+      const nextSec = readLockSecuritySettings();
+      setLockSecurity(nextSec);
+      setLockPasswordHintDraft(nextSec.passwordHint);
+      setLockPinHintDraft(nextSec.pinHint);
+      setHasPrimaryPassword(Boolean(readPrimaryLockPassword()));
     };
     window.addEventListener("sparkle:pc-settings-updated", syncExternal);
     window.addEventListener("storage", syncExternal);
@@ -791,6 +860,31 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
       showAppToast(`Accent colour set to ${found.label}`, { appName: "System Preferences" });
     }
   }, []);
+
+  const handleResetAllOptions = useCallback(() => {
+    updateMultipleSettings({
+      ...DEFAULT_SETTINGS,
+      windowsMode: true,
+    });
+    setAccentId("multicolour");
+    try {
+      localStorage.setItem(ACCENT_STORAGE_KEY, "multicolour");
+    } catch {
+      // ignore storage errors
+    }
+    writeLockBackgroundId(null);
+    setLockBgId(null);
+    writePrimaryLockPassword("");
+    setHasPrimaryPassword(false);
+    setLockPasswordDraft("");
+    setLockPinDraft("");
+    const resetSec = writeLockSecuritySettings({ ...DEFAULT_LOCK_SECURITY });
+    setLockSecurity(resetSec);
+    setLockPasswordHintDraft("");
+    setLockPinHintDraft("");
+    setIsResetConfirmOpen(false);
+    showAppToast("All options have been reset to defaults", { appName: "System Preferences" });
+  }, [updateMultipleSettings]);
 
   const filteredNavItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -933,9 +1027,9 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                   : "bg-transparent text-[#1f2937] dark:text-white/85 hover:bg-black/[0.045] dark:hover:bg-white/[0.08]"
               }`}
             >
-              <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0">
+              <span className="w-[21px] h-[21px] flex items-center justify-center shrink-0">
                 <Icon
-                  className={`macos-sidebar-icon w-[15px] h-[15px] shrink-0 ${
+                  className={`macos-sidebar-icon w-[18px] h-[18px] shrink-0 ${
                     isLightMode ? "text-black" : "text-white"
                   }`}
                 />
@@ -953,7 +1047,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
       typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : fallback;
 
     const btnBlur = clampPct(settings.liquidGlassButtonsBlur, 20);
-    const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 50);
+    const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 15);
     const dockBlur = clampPct(settings.liquidGlassDockBlur, 20);
     const dockOpacity = clampPct(settings.liquidGlassDockOpacity, 30);
     const menuBarBlur = clampPct(settings.liquidGlassMenuBarBlur, 20);
@@ -974,7 +1068,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         blur: btnBlur,
         opacity: btnOpacity,
         defaultBlur: 20,
-        defaultOpacity: 50,
+        defaultOpacity: 15,
       },
       {
         id: "dock",
@@ -1222,7 +1316,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white px-1">Theme Mode</h2>
           <SettingsCard>
             <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
+              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1 flex items-center gap-2.5">
+                <span className="w-[20px] h-[20px] flex items-center justify-center shrink-0 text-black/65 dark:text-white/70">
+                  <Sun className="w-[17px] h-[17px]" />
+                </span>
                 Mode
               </div>
               <div className="space-y-3">
@@ -1300,7 +1397,12 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             </div>
 
             <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white">Colour</div>
+              <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white flex items-center gap-2.5">
+                <span className="w-[20px] h-[20px] flex items-center justify-center shrink-0 text-black/65 dark:text-white/70">
+                  <Palette className="w-[17px] h-[17px]" />
+                </span>
+                Colour
+              </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 {ACCENT_COLORS.map((swatch) => {
                   const selected = accentId === swatch.id;
@@ -1335,57 +1437,6 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 })}
               </div>
             </div>
-
-            <SettingsRow
-              title="Super dark mode"
-              description="Deepen dark surfaces to pure OLED black"
-            >
-              <MacToggle
-                checked={Boolean(settings.superDarkMode)}
-                onChange={(val) => updateSetting("superDarkMode", val)}
-                label="Super dark mode"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-
-            <SettingsRow
-              title="Framed app icons"
-              description="Place app icons inside uniform rounded squircle frames"
-            >
-              <MacToggle
-                checked={Boolean(settings.framedIcons)}
-                onChange={(val) => updateSetting("framedIcons", val)}
-                label="Framed app icons"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-
-            <SettingsRow
-              title="Updated Fluent icons"
-              description="Use refreshed vector iconography throughout the system"
-            >
-              <MacToggle
-                checked={settings.updatedFluentIcons !== false}
-                onChange={(val) => updateSetting("updatedFluentIcons", val)}
-                label="Updated Fluent icons"
-                accentHex={activeAccent.hex}
-              />
-            </SettingsRow>
-
-            <SettingsRow title="Text size" description="Scale system text readability">
-              <SegmentedControl
-                ariaLabel="Text size"
-                value={String(settings.fontScale ?? 2)}
-                onChange={(val) => updateSetting("fontScale", Number(val))}
-                options={[
-                  { value: "0", label: "XS" },
-                  { value: "1", label: "S" },
-                  { value: "2", label: "M" },
-                  { value: "3", label: "L" },
-                  { value: "4", label: "XL" },
-                ]}
-              />
-            </SettingsRow>
           </SettingsCard>
         </div>
 
@@ -1400,7 +1451,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             </h3>
             <SettingsCard>
               <div className="px-4 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1">
+                <div className="text-[13.5px] font-medium text-[#1d1d1f] dark:text-white pt-1 flex items-center gap-2.5">
+                  <span className="w-[20px] h-[20px] flex items-center justify-center shrink-0 text-black/65 dark:text-white/70">
+                    <PanelBottom className="w-[17px] h-[17px]" />
+                  </span>
                   Location
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1446,7 +1500,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 </div>
               </div>
 
-              <SettingsRow title="Size" description={dockScaleLabel}>
+              <SettingsRow
+                title="Size"
+                description={dockScaleLabel}
+                icon={<Maximize className="w-3.5 h-3.5" />}
+              >
                 <div className="w-[180px] flex flex-col gap-1">
                   <MacSlider
                     value={dockScaleIndex}
@@ -1472,6 +1530,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 <SettingsRow
                   title="Magnification"
                   description="Smoothly enlarge icons when hovering across the dock"
+                  icon={<Sparkles className="w-3.5 h-3.5" />}
                 >
                   <MacToggle
                     checked={Boolean(settings.dockbarMagnification)}
@@ -1513,7 +1572,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               Behavior
             </h3>
             <SettingsCard>
-              <SettingsRow title="Overlay over windows">
+              <SettingsRow title="Overlay over windows" icon={<Layers className="w-3.5 h-3.5" />}>
                 <MacToggle
                   checked={Boolean(settings.dockbarOverlayWindow)}
                   onChange={(val) => updateSetting("dockbarOverlayWindow", val)}
@@ -1526,6 +1585,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 <SettingsRow
                   title="Auto-hide Dock"
                   description="Hide the dock to maximize workspace area"
+                  icon={<Eye className="w-3.5 h-3.5" />}
                 >
                   <MacToggle
                     checked={Boolean(settings.autoHideTaskDock)}
@@ -1568,7 +1628,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               Looks
             </h3>
             <SettingsCard>
-              <SettingsRow title="Search">
+              <SettingsRow title="Search" icon={<Search className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Search"
                   value={settings.menuBarSearch !== false ? "show" : "hide"}
@@ -1580,7 +1640,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 />
               </SettingsRow>
 
-              <SettingsRow title="Widgets">
+              <SettingsRow title="Widgets" icon={<Apps className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Widgets"
                   value={settings.menuBarWidgetsStyle ?? "details"}
@@ -1595,7 +1655,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 />
               </SettingsRow>
 
-              <SettingsRow title="Window titles">
+              <SettingsRow title="Window titles" icon={<AppWindow className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Window titles"
                   value={settings.menuBarAppTitle !== false ? "show" : "hide"}
@@ -1607,7 +1667,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 />
               </SettingsRow>
 
-              <SettingsRow title="Tray icons">
+              <SettingsRow title="Tray icons" icon={<MoreHorizontal className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Tray icons"
                   value={settings.menuBarTrayIcons !== false ? "show" : "hide"}
@@ -1619,7 +1679,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 />
               </SettingsRow>
 
-              <SettingsRow title="Date and time">
+              <SettingsRow title="Date and time" icon={<Clock className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Date and time"
                   value={settings.menuBarDateTime !== false ? "show" : "hide"}
@@ -1631,7 +1691,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 />
               </SettingsRow>
 
-              <SettingsRow title="User profile">
+              <SettingsRow title="User profile" icon={<User className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="User profile"
                   value={settings.menuBarUserProfile !== false ? "show" : "hide"}
@@ -1651,7 +1711,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               Behavior
             </h3>
             <SettingsCard>
-              <SettingsRow title="Auto-hide Menubar">
+              <SettingsRow title="Auto-hide Menubar" icon={<PanelTop className="w-3.5 h-3.5" />}>
                 <MacToggle
                   checked={Boolean(settings.autoHideMenuBar)}
                   onChange={(val) => updateSetting("autoHideMenuBar", val)}
@@ -1691,6 +1751,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         <SettingsRow
           title="Night light"
           description="Use warmer colors to help reduce blue light at night"
+          icon={<Moon className="w-3.5 h-3.5" />}
         >
           <MacToggle
             checked={odionState.nightLight}
@@ -1703,52 +1764,12 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         <SettingsRow
           title="Energy saver"
           description="Extend battery life by limiting background activity"
+          icon={<Battery8 className="w-3.5 h-3.5" />}
         >
           <MacToggle
             checked={odionState.energySaver}
             onChange={(val) => updateOdionState({ energySaver: val })}
             label="Energy saver"
-            accentHex={activeAccent.hex}
-          />
-        </SettingsRow>
-      </SettingsCard>
-
-      <SettingsCard>
-        <SettingsRow title="UI scale" description="Adjust interface density for desktop windows">
-          <SegmentedControl
-            ariaLabel="UI scale"
-            value={settings.windowsUiScale ?? "default"}
-            onChange={(val) =>
-              updateSetting("windowsUiScale", val as "small" | "default" | "large")
-            }
-            options={[
-              { value: "small", label: "Compact" },
-              { value: "default", label: "Default" },
-              { value: "large", label: "Larger" },
-            ]}
-          />
-        </SettingsRow>
-
-        <SettingsRow title="TV stream aspect ratio">
-          <SegmentedControl
-            ariaLabel="Stream aspect ratio"
-            value={settings.streamAspectRatio ?? "16:9"}
-            onChange={(val) => updateSetting("streamAspectRatio", val as "16:9" | "4:3")}
-            options={[
-              { value: "16:9", label: "16:9" },
-              { value: "4:3", label: "4:3" },
-            ]}
-          />
-        </SettingsRow>
-
-        <SettingsRow
-          title="Windows desktop mode"
-          description="Run apps inside movable, resizable desktop windows"
-        >
-          <MacToggle
-            checked={Boolean(settings.windowsMode)}
-            onChange={(val) => updateSetting("windowsMode", val)}
-            label="Windows mode"
             accentHex={activeAccent.hex}
           />
         </SettingsRow>
@@ -1827,6 +1848,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         <SettingsRow
           title="Match wallpaper to theme"
           description="Automatically switch between light and dark paired wallpapers"
+          icon={<Paintbrush className="w-3.5 h-3.5" />}
         >
           <MacToggle
             checked={settings.desktopWallpaperFollowsTheme !== false}
@@ -1900,6 +1922,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 ? `Current: ${spotlight.currentPhoto.title}`
                 : "Rotate fresh photography automatically"
             }
+            icon={<Sparkles className="w-3.5 h-3.5" />}
           >
             <div className="flex items-center gap-2">
               <button
@@ -1933,7 +1956,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
 
           {settings.windowsWallpaper === SPOTLIGHT_COLLECTION_THEME_ID && (
             <>
-              <SettingsRow title="Rotation interval">
+              <SettingsRow title="Rotation interval" icon={<Timer className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Spotlight interval"
                   value={settings.spotlightInterval}
@@ -1944,7 +1967,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                   }))}
                 />
               </SettingsRow>
-              <SettingsRow title="Apply to">
+              <SettingsRow title="Apply to" icon={<Target className="w-3.5 h-3.5" />}>
                 <SegmentedControl
                   ariaLabel="Spotlight target"
                   value={settings.spotlightTarget}
@@ -1965,6 +1988,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 ? `${dreamScene.metadata.name} (${formatDreamSceneDuration(dreamScene.metadata.durationSec)})`
                 : "Play a looping video file as your desktop background"
             }
+            icon={<Video className="w-3.5 h-3.5" />}
           >
             <div className="flex items-center gap-2">
               <button
@@ -2037,7 +2061,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           />
         </div>
 
-        <SettingsRow title="Mute output" description="Speakers (Realtek High Definition Audio)">
+        <SettingsRow
+          title="Mute output"
+          description="Speakers (Realtek High Definition Audio)"
+          icon={<VolumeX className="w-3.5 h-3.5" />}
+        >
           <MacToggle
             checked={odionState.soundMuted}
             onChange={(val) => updateOdionState({ soundMuted: val })}
@@ -2049,6 +2077,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         <SettingsRow
           title="Keyboard sound feedback"
           description="Play subtle click sounds when typing on the touch keyboard"
+          icon={<Keyboard className="w-3.5 h-3.5" />}
         >
           <MacToggle
             checked={Boolean(settings.keyboardSoundEnabled)}
@@ -2069,53 +2098,49 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           <SettingsRow
             title="Airplane mode"
             description="Disable wireless communications across the system"
+            icon={<Plane className="w-3.5 h-3.5" />}
           >
-            <div className="flex items-center gap-2">
-              <Plane className="w-4 h-4 text-black/50 dark:text-white/55" />
-              <MacToggle
-                checked={odionState.airplaneMode}
-                onChange={(val) => updateOdionState({ airplaneMode: val })}
-                label="Airplane mode"
-                accentHex={activeAccent.hex}
-              />
-            </div>
+            <MacToggle
+              checked={odionState.airplaneMode}
+              onChange={(val) => updateOdionState({ airplaneMode: val })}
+              label="Airplane mode"
+              accentHex={activeAccent.hex}
+            />
           </SettingsRow>
 
           <SettingsRow
             title="Wi-Fi Status"
             description={odionState.airplaneMode ? "Disconnected (Airplane mode)" : "Connected"}
+            icon={
+              odionState.airplaneMode ? (
+                <WifiOff className="w-3.5 h-3.5" />
+              ) : (
+                <Wifi className="w-3.5 h-3.5 text-[#34c759]" />
+              )
+            }
           >
             <span className="text-[12.5px] font-medium flex items-center gap-1.5 text-black/65 dark:text-white/65">
-              {odionState.airplaneMode ? (
-                <>
-                  <WifiOff className="w-4 h-4" /> Off
-                </>
-              ) : (
-                <>
-                  <Wifi className="w-4 h-4 text-[#34c759]" /> On
-                </>
-              )}
+              {odionState.airplaneMode ? "Off" : "On"}
             </span>
           </SettingsRow>
 
           <SettingsRow
             title="Mobile hotspot"
             description="Share your internet connection with nearby devices"
+            icon={<Radio className="w-3.5 h-3.5" />}
           >
-            <div className="flex items-center gap-2">
-              <Radio className="w-4 h-4 text-black/50 dark:text-white/55" />
-              <MacToggle
-                checked={odionState.mobileHotspot}
-                onChange={(val) => updateOdionState({ mobileHotspot: val })}
-                label="Mobile hotspot"
-                accentHex={activeAccent.hex}
-              />
-            </div>
+            <MacToggle
+              checked={odionState.mobileHotspot}
+              onChange={(val) => updateOdionState({ mobileHotspot: val })}
+              label="Mobile hotspot"
+              accentHex={activeAccent.hex}
+            />
           </SettingsRow>
 
           <SettingsRow
             title="Metered connection"
             description="Limit background downloads when on data-capped networks"
+            icon={<Gauge className="w-3.5 h-3.5" />}
           >
             <MacToggle
               checked={odionState.meteredConnection}
@@ -2135,16 +2160,14 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             description={
               odionState.bluetoothEnabled ? "Discoverable as Sodium Device" : "Turned off"
             }
+            icon={<Bluetooth className="w-3.5 h-3.5 text-[#007aff]" />}
           >
-            <div className="flex items-center gap-2">
-              <Bluetooth className="w-4 h-4 text-[#007aff]" />
-              <MacToggle
-                checked={odionState.bluetoothEnabled}
-                onChange={(val) => updateOdionState({ bluetoothEnabled: val })}
-                label="Bluetooth"
-                accentHex={activeAccent.hex}
-              />
-            </div>
+            <MacToggle
+              checked={odionState.bluetoothEnabled}
+              onChange={(val) => updateOdionState({ bluetoothEnabled: val })}
+              label="Bluetooth"
+              accentHex={activeAccent.hex}
+            />
           </SettingsRow>
 
           {odionState.bluetoothEnabled &&
@@ -2218,77 +2241,349 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
     </div>
   );
 
-  const renderLockScreen = () => (
-    <div className="space-y-5">
-      <SettingsCard className="p-3">
-        <div className="px-1 pb-2.5 flex items-center justify-between">
-          <div>
-            <div className="text-[13.5px] font-medium">Lock Screen wallpaper</div>
-            <div className="text-[12px] text-black/55 dark:text-white/55">
-              Choose the backdrop shown when your device is locked
+  const renderLockScreen = () => {
+    const securityDisabled = lockSecurity.disableSignInScreen;
+    const handleSetPassword = () => {
+      const trimmed = lockPasswordDraft;
+      if (!trimmed) {
+        showAppToast("Please enter a password first", { appName: "System Preferences" });
+        return;
+      }
+      writePrimaryLockPassword(trimmed);
+      setHasPrimaryPassword(true);
+      const next = writeLockSecuritySettings({ passwordHint: lockPasswordHintDraft.trim() });
+      setLockSecurity(next);
+      setLockPasswordDraft("");
+      showAppToast("Lock screen password updated", { appName: "System Preferences" });
+    };
+
+    const handleSetPin = () => {
+      const digitsOnly = lockPinDraft.replace(/\D/g, "");
+      if (digitsOnly.length !== lockSecurity.pinLength) {
+        showAppToast(`Please enter exactly ${lockSecurity.pinLength} digits for your PIN`, {
+          appName: "System Preferences",
+        });
+        return;
+      }
+      const next = writeLockSecuritySettings({
+        pin: digitsOnly,
+        pinHint: lockPinHintDraft.trim(),
+      });
+      setLockSecurity(next);
+      setLockPinDraft("");
+      showAppToast(`Secured ${lockSecurity.pinLength}-digit PIN updated`, {
+        appName: "System Preferences",
+      });
+    };
+
+    return (
+      <div className="space-y-6">
+        {/* Block 1: Security methods */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[13px] font-bold text-[#1d1d1f] dark:text-white flex items-center gap-2">
+              <Shield className="w-3.5 h-3.5 opacity-75" />
+              Security methods
+            </h2>
+            {securityDisabled && (
+              <span className="text-[11.5px] font-medium text-amber-600 dark:text-amber-400">
+                Disabled while sign-in screen is off
+              </span>
+            )}
+          </div>
+
+          <div
+            className={`space-y-3 transition-opacity ${
+              securityDisabled ? "opacity-50 pointer-events-none select-none" : ""
+            }`}
+          >
+            {/* Small block 1: Password */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Password
+                </h3>
+                {hasPrimaryPassword && (
+                  <button
+                    type="button"
+                    disabled={securityDisabled}
+                    onClick={() => {
+                      writePrimaryLockPassword("");
+                      setHasPrimaryPassword(false);
+                      setLockSecurity(writeLockSecuritySettings({ passwordHint: "" }));
+                      setLockPasswordHintDraft("");
+                      showAppToast("Lock screen password removed", {
+                        appName: "System Preferences",
+                      });
+                    }}
+                    className="text-[11.5px] font-medium text-[#ff3b30] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <SettingsCard>
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="password"
+                      disabled={securityDisabled}
+                      value={lockPasswordDraft}
+                      onChange={(e) => setLockPasswordDraft(e.target.value)}
+                      placeholder="Enter your password"
+                      aria-label="Enter your password"
+                      className="h-9 px-3.5 rounded-full text-[13px] outline-none w-full"
+                    />
+                    <input
+                      type="text"
+                      disabled={securityDisabled}
+                      value={lockPasswordHintDraft}
+                      onChange={(e) => setLockPasswordHintDraft(e.target.value)}
+                      placeholder="Memorable hint"
+                      aria-label="Password memorable hint"
+                      className="h-9 px-3.5 rounded-full text-[13px] outline-none w-full"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[12px] text-black/50 dark:text-white/50">
+                      {hasPrimaryPassword ? "A password is currently set." : "No password set yet."}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={securityDisabled}
+                      onClick={handleSetPassword}
+                      style={{ backgroundColor: activeAccent.hex }}
+                      className="h-8 px-4 rounded-full text-[12.5px] font-semibold text-white cursor-pointer border-0 shrink-0 hover:brightness-105 transition"
+                    >
+                      Set
+                    </button>
+                  </div>
+                </div>
+              </SettingsCard>
+            </div>
+
+            {/* Small block 2: Secured PIN */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-[12px] font-semibold text-black/55 dark:text-white/55 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Secured PIN
+                </h3>
+                {lockSecurity.pin && (
+                  <button
+                    type="button"
+                    disabled={securityDisabled}
+                    onClick={() => {
+                      setLockSecurity(writeLockSecuritySettings({ pin: "", pinHint: "" }));
+                      setLockPinHintDraft("");
+                      showAppToast("Secured PIN removed", { appName: "System Preferences" });
+                    }}
+                    className="text-[11.5px] font-medium text-[#ff3b30] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <SettingsCard>
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      disabled={securityDisabled}
+                      maxLength={lockSecurity.pinLength}
+                      value={lockPinDraft}
+                      onChange={(e) =>
+                        setLockPinDraft(
+                          e.target.value.replace(/\D/g, "").slice(0, lockSecurity.pinLength),
+                        )
+                      }
+                      placeholder="Enter your PIN"
+                      aria-label="Enter your PIN"
+                      className="h-9 px-3.5 rounded-full text-[13px] outline-none w-full"
+                    />
+                    <input
+                      type="text"
+                      disabled={securityDisabled}
+                      value={lockPinHintDraft}
+                      onChange={(e) => setLockPinHintDraft(e.target.value)}
+                      placeholder="Memorable hint"
+                      aria-label="PIN memorable hint"
+                      className="h-9 px-3.5 rounded-full text-[13px] outline-none w-full"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div
+                      role="radiogroup"
+                      aria-label="PIN length"
+                      className="flex flex-wrap items-center gap-4"
+                    >
+                      {([4, 6, 8] as LockPinLength[]).map((len) => {
+                        const checked = lockSecurity.pinLength === len;
+                        return (
+                          <label
+                            key={len}
+                            className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#1d1d1f] dark:text-white/90 cursor-pointer"
+                          >
+                            <input
+                              type="radio"
+                              name="lock-pin-length"
+                              disabled={securityDisabled}
+                              checked={checked}
+                              onChange={() => {
+                                const next = writeLockSecuritySettings({ pinLength: len });
+                                setLockSecurity(next);
+                                setLockPinDraft((prev) => prev.slice(0, len));
+                              }}
+                              style={{ accentColor: activeAccent.hex }}
+                              className="w-4 h-4 cursor-pointer"
+                            />
+                            <span>{len} digits</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={securityDisabled}
+                      onClick={handleSetPin}
+                      style={{ backgroundColor: activeAccent.hex }}
+                      className="h-8 px-4 rounded-full text-[12.5px] font-semibold text-white cursor-pointer border-0 shrink-0 hover:brightness-105 transition"
+                    >
+                      Set
+                    </button>
+                  </div>
+                </div>
+              </SettingsCard>
             </div>
           </div>
-          {lockBgId && (
-            <button
-              type="button"
-              onClick={() => {
-                writeLockBackgroundId(null);
-                setLockBgId(null);
-                showAppToast("Lock screen now follows desktop wallpaper", {
-                  appName: "System Preferences",
-                });
-              }}
-              className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
-            >
-              Follow Desktop
-            </button>
-          )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 px-1 pb-1">
-          {wallpaperOptions.map((wp) => {
-            const selected = (lockBgId ?? settings.windowsWallpaper) === wp.id;
-            return (
+
+        {/* Block 2: Sign-in & Background options */}
+        <SettingsCard>
+          <SettingsRow
+            title="Disable sign-in screen"
+            description="Turning this on also disables security methods, putting your device at greater risk."
+            icon={<Unlock className="w-3.5 h-3.5" />}
+          >
+            <MacToggle
+              checked={lockSecurity.disableSignInScreen}
+              onChange={(val) => {
+                setLockSecurity(writeLockSecuritySettings({ disableSignInScreen: val }));
+              }}
+              label="Disable sign-in screen"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+          <SettingsRow
+            title="Paired desktop background"
+            description="Keep your lock screen background in sync with your desktop wallpaper."
+            icon={<Image className="w-3.5 h-3.5" />}
+          >
+            <MacToggle
+              checked={lockSecurity.pairedDesktopBackground}
+              onChange={(val) => {
+                if (val) {
+                  writeLockBackgroundId(null);
+                  setLockBgId(null);
+                }
+                setLockSecurity(writeLockSecuritySettings({ pairedDesktopBackground: val }));
+              }}
+              label="Paired desktop background"
+              accentHex={activeAccent.hex}
+            />
+          </SettingsRow>
+        </SettingsCard>
+
+        <SettingsCard className="p-3">
+          <div className="px-1 pb-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="w-[20px] h-[20px] flex items-center justify-center shrink-0 text-black/65 dark:text-white/70">
+                <Layers className="w-[17px] h-[17px]" />
+              </span>
+              <div>
+                <div className="text-[13.5px] font-medium">Lock Screen wallpaper</div>
+                <div className="text-[12px] text-black/55 dark:text-white/55">
+                  {lockSecurity.pairedDesktopBackground
+                    ? "Synced with your desktop wallpaper. Pick one below to override."
+                    : "Choose the backdrop shown when your device is locked"}
+                </div>
+              </div>
+            </div>
+            {lockBgId && !lockSecurity.pairedDesktopBackground && (
               <button
-                key={wp.id}
                 type="button"
                 onClick={() => {
-                  writeLockBackgroundId(wp.id);
-                  setLockBgId(wp.id);
-                  showAppToast(`Lock screen set to ${wp.name}`, { appName: "System Preferences" });
+                  writeLockBackgroundId(null);
+                  setLockBgId(null);
+                  setLockSecurity(writeLockSecuritySettings({ pairedDesktopBackground: true }));
+                  showAppToast("Lock screen now follows desktop wallpaper", {
+                    appName: "System Preferences",
+                  });
                 }}
-                className="group flex flex-col gap-1 text-left cursor-pointer bg-transparent border-0 p-0"
+                className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] hover:bg-black/[0.1] cursor-pointer border-0"
               >
-                <div
-                  style={
-                    selected
-                      ? {
-                          borderColor: activeAccent.hex,
-                          boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
-                        }
-                      : undefined
-                  }
-                  className={`aspect-[16/10] w-full rounded-[7px] overflow-hidden border-2 bg-[#111827] ${
-                    selected
-                      ? ""
-                      : "border-transparent group-hover:border-black/25 dark:group-hover:border-white/30"
-                  }`}
-                >
-                  <img
-                    src={wp.thumbnail ?? wp.image}
-                    alt={wp.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="text-[11px] font-medium truncate text-black/70 dark:text-white/75">
-                  {wp.name}
-                </span>
+                Follow Desktop
               </button>
-            );
-          })}
-        </div>
-      </SettingsCard>
-    </div>
-  );
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 px-1 pb-1">
+            {wallpaperOptions.map((wp) => {
+              const selected =
+                (lockSecurity.pairedDesktopBackground
+                  ? settings.windowsWallpaper
+                  : (lockBgId ?? settings.windowsWallpaper)) === wp.id;
+              return (
+                <button
+                  key={wp.id}
+                  type="button"
+                  onClick={() => {
+                    writeLockBackgroundId(wp.id);
+                    setLockBgId(wp.id);
+                    if (lockSecurity.pairedDesktopBackground) {
+                      setLockSecurity(
+                        writeLockSecuritySettings({ pairedDesktopBackground: false }),
+                      );
+                    }
+                    showAppToast(`Lock screen set to ${wp.name}`, {
+                      appName: "System Preferences",
+                    });
+                  }}
+                  className="group flex flex-col gap-1 text-left cursor-pointer bg-transparent border-0 p-0"
+                >
+                  <div
+                    style={
+                      selected
+                        ? {
+                            borderColor: activeAccent.hex,
+                            boxShadow: `0 0 0 1.5px ${activeAccent.hex}`,
+                          }
+                        : undefined
+                    }
+                    className={`aspect-[16/10] w-full rounded-[7px] overflow-hidden border-2 bg-[#111827] ${
+                      selected
+                        ? ""
+                        : "border-transparent group-hover:border-black/25 dark:group-hover:border-white/30"
+                    }`}
+                  >
+                    <img
+                      src={wp.thumbnail ?? wp.image}
+                      alt={wp.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-[11px] font-medium truncate text-black/70 dark:text-white/75">
+                    {wp.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </SettingsCard>
+      </div>
+    );
+  };
 
   const renderDateTime = () => {
     const parts = formatOsClockParts(odionState, nowClock);
@@ -2323,7 +2618,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             </button>
           </div>
 
-          <SettingsRow title="Set time automatically">
+          <SettingsRow title="Set time automatically" icon={<Clock className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={odionState.autoTime}
               onChange={(val) => updateOdionState({ autoTime: val })}
@@ -2333,19 +2628,22 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           </SettingsRow>
 
           {!odionState.autoTime && (
-            <SettingsRow title="Manual date & time">
+            <SettingsRow
+              title="Manual date & time"
+              icon={<CalendarClock className="w-3.5 h-3.5" />}
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="date"
                   value={manualDateDraft}
                   onChange={(e) => setManualDateDraft(e.target.value)}
-                  className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                  className="h-8 px-3 rounded-full text-[12px] text-current outline-none"
                 />
                 <input
                   type="time"
                   value={manualTimeDraft}
                   onChange={(e) => setManualTimeDraft(e.target.value)}
-                  className="h-7 px-2 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+                  className="h-8 px-3 rounded-full text-[12px] text-current outline-none"
                 />
                 <button
                   type="button"
@@ -2361,7 +2659,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                     }
                   }}
                   style={{ backgroundColor: activeAccent.hex }}
-                  className="h-7 px-2.5 rounded-[6px] text-[12px] font-medium text-white cursor-pointer border-0"
+                  className="h-7 px-3 rounded-full text-[12px] font-medium text-white cursor-pointer border-0"
                 >
                   Apply
                 </button>
@@ -2369,7 +2667,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             </SettingsRow>
           )}
 
-          <SettingsRow title="Set time zone automatically">
+          <SettingsRow title="Set time zone automatically" icon={<Globe className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={odionState.autoTimeZone}
               onChange={(val) => updateOdionState({ autoTimeZone: val })}
@@ -2379,11 +2677,11 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           </SettingsRow>
 
           {!odionState.autoTimeZone && (
-            <SettingsRow title="Time zone">
+            <SettingsRow title="Time zone" icon={<Globe className="w-3.5 h-3.5" />}>
               <select
                 value={odionState.timeZone}
                 onChange={(e) => updateOdionState({ timeZone: e.target.value })}
-                className="h-8 px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2f3037] text-[12.5px] text-current outline-none max-w-[260px]"
+                className="h-8 px-2.5 rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#2f3037] text-[12.5px] text-current outline-none max-w-[260px]"
               >
                 <option value="auto">System ({systemTz})</option>
                 {ODION_TIME_ZONE_OPTIONS.map((tz) => (
@@ -2397,7 +2695,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
         </SettingsCard>
 
         <SettingsCard>
-          <SettingsRow title="24-hour time">
+          <SettingsRow title="24-hour time" icon={<Timer className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={odionState.use24HourClock}
               onChange={(val) => updateOdionState({ use24HourClock: val })}
@@ -2406,7 +2704,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             />
           </SettingsRow>
 
-          <SettingsRow title="Show seconds in clock">
+          <SettingsRow title="Show seconds in clock" icon={<Clock className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={odionState.showSecondsInClock}
               onChange={(val) => updateOdionState({ showSecondsInClock: val })}
@@ -2415,7 +2713,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             />
           </SettingsRow>
 
-          <SettingsRow title="Date format">
+          <SettingsRow title="Date format" icon={<Calendar className="w-3.5 h-3.5" />}>
             <SegmentedControl<OdionDateFormat>
               ariaLabel="Date format"
               value={odionState.dateFormat}
@@ -2428,13 +2726,17 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
             />
           </SettingsRow>
 
-          <SettingsRow title="Top Bar clock pattern" description={`Preview: ${customPreview}`}>
+          <SettingsRow
+            title="Top Bar clock pattern"
+            description={`Preview: ${customPreview}`}
+            icon={<Type className="w-3.5 h-3.5" />}
+          >
             <input
               type="text"
               value={odionState.topBarDateTimeFormat}
               onChange={(e) => updateOdionState({ topBarDateTimeFormat: e.target.value })}
               placeholder="h:mm AM/PM - MMM d"
-              className="h-8 w-[190px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12px] text-current outline-none"
+              className="h-8 w-[190px] px-3 rounded-full text-[12px] text-current outline-none"
             />
           </SettingsRow>
         </SettingsCard>
@@ -2605,25 +2907,26 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           </button>
         </div>
 
-        <SettingsRow title="Display name">
+        <SettingsRow title="Display name" icon={<User className="w-3.5 h-3.5" />}>
           <input
             type="text"
             value={accountNameDraft}
             onChange={(e) => setAccountNameDraft(e.target.value)}
-            className="h-8 w-[200px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12.5px] text-current outline-none"
+            className="h-8 w-[200px] px-3 rounded-full text-[12.5px] text-current outline-none"
           />
         </SettingsRow>
 
         <SettingsRow
           title="Email address"
           description={session ? "Managed by your signed-in account" : "Local profile label"}
+          icon={<Mail className="w-3.5 h-3.5" />}
         >
           <input
             type="email"
             disabled={Boolean(session)}
             value={session?.user?.email ?? accountEmailDraft}
             onChange={(e) => setAccountEmailDraft(e.target.value)}
-            className="h-8 w-[200px] px-2.5 rounded-[6px] border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.06] text-[12.5px] text-current outline-none disabled:opacity-55"
+            className="h-8 w-[200px] px-3 rounded-full text-[12.5px] text-current outline-none disabled:opacity-55"
           />
         </SettingsRow>
 
@@ -2649,6 +2952,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           <SettingsRow
             title="Reduce motion"
             description="Turn off animations across windows, flyouts, and controls"
+            icon={<Accessibility className="w-3.5 h-3.5" />}
           >
             <MacToggle
               checked={Boolean(settings.reduceAllMotion)}
@@ -2657,7 +2961,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Animate windows">
+          <SettingsRow title="Animate windows" icon={<AppWindow className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={!settings.reduceAllMotion && settings.animateWindows !== false}
               disabled={Boolean(settings.reduceAllMotion)}
@@ -2666,7 +2970,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Animate dock & flyouts">
+          <SettingsRow
+            title="Animate dock & flyouts"
+            icon={<PanelBottom className="w-3.5 h-3.5" />}
+          >
             <MacToggle
               checked={!settings.reduceAllMotion && settings.animateDock !== false}
               disabled={Boolean(settings.reduceAllMotion)}
@@ -2677,7 +2984,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Animate context menus">
+          <SettingsRow
+            title="Animate context menus"
+            icon={<PanelsTopLeft className="w-3.5 h-3.5" />}
+          >
             <MacToggle
               checked={!settings.reduceAllMotion && settings.animateContextualMenus !== false}
               disabled={Boolean(settings.reduceAllMotion)}
@@ -2686,7 +2996,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Animate page transitions">
+          <SettingsRow title="Animate page transitions" icon={<Sparkles className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={!settings.reduceAllMotion && settings.animatePageTransitions !== false}
               disabled={Boolean(settings.reduceAllMotion)}
@@ -2703,7 +3013,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           Pointer & Keyboard
         </h2>
         <SettingsCard>
-          <SettingsRow title="Pointer size">
+          <SettingsRow title="Pointer size" icon={<Pointer className="w-3.5 h-3.5" />}>
             <div className="w-[170px]">
               <MacSlider
                 value={settings.mousePointerSize ?? 1}
@@ -2715,7 +3025,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               />
             </div>
           </SettingsRow>
-          <SettingsRow title="On-screen touch keyboard">
+          <SettingsRow title="On-screen touch keyboard" icon={<Keyboard className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={Boolean(settings.nativeKeyboard)}
               onChange={(val) => updateSetting("nativeKeyboard", val)}
@@ -2723,7 +3033,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Keyboard number row">
+          <SettingsRow title="Keyboard number row" icon={<Sliders className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={Boolean(settings.keyboardNumberRow)}
               onChange={(val) => updateSetting("keyboardNumberRow", val)}
@@ -2731,7 +3041,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Keyboard clipboard strip">
+          <SettingsRow
+            title="Keyboard clipboard strip"
+            icon={<ClipboardList className="w-3.5 h-3.5" />}
+          >
             <MacToggle
               checked={settings.keyboardClipboard !== false}
               onChange={(val) => updateSetting("keyboardClipboard", val)}
@@ -2747,7 +3060,10 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           Search & Results
         </h2>
         <SettingsCard>
-          <SettingsRow title="Natural language search">
+          <SettingsRow
+            title="Natural language search"
+            icon={<SearchSparkle className="w-3.5 h-3.5" />}
+          >
             <MacToggle
               checked={settings.naturalLanguageSearchIndex !== false}
               onChange={(val) => updateSetting("naturalLanguageSearchIndex", val)}
@@ -2755,7 +3071,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Dynamic search previews">
+          <SettingsRow title="Dynamic search previews" icon={<Search className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={settings.dynamicSearchPreviews !== false}
               onChange={(val) => updateSetting("dynamicSearchPreviews", val)}
@@ -2763,7 +3079,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
               accentHex={activeAccent.hex}
             />
           </SettingsRow>
-          <SettingsRow title="Search history">
+          <SettingsRow title="Search history" icon={<History className="w-3.5 h-3.5" />}>
             <MacToggle
               checked={settings.searchHistoryEnabled !== false}
               onChange={(val) => updateSetting("searchHistoryEnabled", val)}
@@ -2794,6 +3110,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
           <SettingsRow
             title="Developer mode"
             description="Unlock Insider Flags and advanced debugging tools"
+            icon={<Code className="w-3.5 h-3.5" />}
           >
             <MacToggle
               checked={Boolean(settings.developerMode)}
@@ -2814,6 +3131,7 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                 key={feature.id}
                 title={feature.name}
                 description={`${feature.description} (ID: ${feature.id})`}
+                icon={<FlaskConical className="w-3.5 h-3.5" />}
                 align="start"
               >
                 <MacToggle
@@ -2871,20 +3189,20 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
       </SettingsCard>
 
       <SettingsCard>
-        <SettingsRow title="Model">
+        <SettingsRow title="Model" icon={<Laptop className="w-3.5 h-3.5" />}>
           <span className="text-[12.5px] text-black/65 dark:text-white/65">
             {odionState.deviceModel}
           </span>
         </SettingsRow>
-        <SettingsRow title="Build">
+        <SettingsRow title="Build" icon={<Tag className="w-3.5 h-3.5" />}>
           <span className="text-[12.5px] tabular-nums text-black/65 dark:text-white/65">
             27004.1000
           </span>
         </SettingsRow>
-        <SettingsRow title="Memory">
+        <SettingsRow title="Memory" icon={<HardDrive className="w-3.5 h-3.5" />}>
           <span className="text-[12.5px] text-black/65 dark:text-white/65">16.0 GB</span>
         </SettingsRow>
-        <SettingsRow title="Device specifications">
+        <SettingsRow title="Device specifications" icon={<Info className="w-3.5 h-3.5" />}>
           <button
             type="button"
             onClick={() => handleCopyInfo("device")}
@@ -3115,6 +3433,18 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
 
           <button
             type="button"
+            data-window-no-drag="true"
+            aria-label="Reset options"
+            title="Reset options"
+            onClick={() => setIsResetConfirmOpen(true)}
+            className="macos-settings-nav-pill macos-settings-reset-pill relative h-[32px] px-3.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium cursor-pointer shrink-0 border-0 text-[#1d1d1f] dark:text-white hover:brightness-95 transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setSidebarOpen((p) => !p)}
             title="Toggle sidebar"
             className="text-[15.5px] font-bold tracking-[-0.01em] text-[#1d1d1f] dark:text-white truncate bg-transparent border-0 p-0 cursor-pointer"
@@ -3204,6 +3534,58 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ navigate, routeS
                   className="h-8 px-3.5 rounded-[7px] text-[12.5px] font-medium text-white cursor-pointer border-0"
                 >
                   Save
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset Options Confirmation Modal */}
+      <AnimatePresence>
+        {isResetConfirmOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsResetConfirmOpen(false)}
+            className="absolute inset-0 bg-black/35 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Reset options"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.14 }}
+              onClick={(e) => e.stopPropagation()}
+              className="fluent-modal-dialog w-full max-w-[340px]"
+            >
+              <div className="px-6 pt-6 pb-3 space-y-2.5 text-center">
+                <div className="mx-auto w-12 h-12 rounded-[14px] bg-[#ff3b30]/15 text-[#ff3b30] flex items-center justify-center">
+                  <ShieldAlert className="w-6 h-6" />
+                </div>
+                <div className="text-[16px] font-bold tracking-[-0.015em]">Reset all options?</div>
+                <p className="text-[13px] leading-snug opacity-75">
+                  This restores Liquid Glass, Appearance, Dock, Menubar, and Lock Screen security
+                  settings back to their defaults.
+                </p>
+              </div>
+              <div className="fluent-modal-footer">
+                <button
+                  type="button"
+                  onClick={() => setIsResetConfirmOpen(false)}
+                  className="fluent-btn-secondary cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetAllOptions}
+                  className="fluent-btn-primary cursor-pointer"
+                >
+                  Reset
                 </button>
               </div>
             </motion.div>

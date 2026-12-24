@@ -384,6 +384,26 @@ export const TabIcon: React.FC<{
       <FluentPhotopeaIcon className={`${iconClass} text-black dark:text-white`} />
     );
   }
+  if (route.startsWith("/vtvgo")) {
+    return (
+      <img
+        src="/assets/vtvgo-icon.png"
+        alt="VTVgo"
+        className={`${iconClass} rounded-[4px] object-cover shrink-0`}
+        draggable={false}
+      />
+    );
+  }
+  if (route.startsWith("/wikipedia")) {
+    return (
+      <img
+        src="/assets/wikipedia-icon.png"
+        alt="Wikipedia"
+        className={`${iconClass} rounded-[4px] bg-white object-cover shrink-0 ring-1 ring-black/10`}
+        draggable={false}
+      />
+    );
+  }
   if (route.startsWith("/notepad")) {
     return useFluent3DForContent ? (
       <Fluent3DNotepadIcon className={iconClass} />

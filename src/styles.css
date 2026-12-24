@@ -1628,54 +1628,7 @@ html.light-mode [class*="search-box"] svg [fill="currentColor"] {
   fill: #000000 !important;
 }
 
-/* 3. Các input box / textarea độc lập (không nằm trong wrapper hộp search) */
-html.light-mode
-  input:not(#settings-search-box input):not(#topbar-search-box input):not(
-    #channels-search-box input
-  ):not(#immersive-search-capsule input):not(#spotlight-search-container input):not(
-    #spotlight-search-box input
-  ):not(#screensight-find-box input):not(#find-words-bar input):not(.fluent-search-box input):not(
-    .fluent-input-box input
-  ):not(.app-search-box input):not(.search-box input):not(.menubar-search-capsule input):not(
-    .macos-settings-search input
-  ):not(.search-box-capsule input):not(.spotlight-input-container input):not(
-    .spotlight-bubble-box input
-  ):not(#sidebar-search-box input):not(#fe-search-box input):not(
-    #odion-settings-search-box input
-  ):not(#windows-taskbar-search-box input):not(#windows-start-search-box input):not(
-    #windows-flyout-search-box input
-  ):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not(
-    [type="submit"]
-  ):not([type="color"]):not([type="file"]),
-html.light-mode textarea {
-  background-color: #fbfbfb !important;
-  background: #fbfbfb !important;
-  opacity: 1 !important;
-}
-
-html.light-mode
-  input:not(#settings-search-box input):not(#topbar-search-box input):not(
-    #channels-search-box input
-  ):not(#immersive-search-capsule input):not(#spotlight-search-container input):not(
-    #spotlight-search-box input
-  ):not(#screensight-find-box input):not(#find-words-bar input):not(.fluent-search-box input):not(
-    .fluent-input-box input
-  ):not(.app-search-box input):not(.search-box input):not(.menubar-search-capsule input):not(
-    .macos-settings-search input
-  ):not(.search-box-capsule input):not(.spotlight-input-container input):not(
-    .spotlight-bubble-box input
-  ):not(#sidebar-search-box input):not(#fe-search-box input):not(
-    #odion-settings-search-box input
-  ):not(#windows-taskbar-search-box input):not(#windows-start-search-box input):not(
-    #windows-flyout-search-box input
-  ):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not(
-    [type="submit"]
-  ):not([type="color"]):not([type="file"]):focus,
-html.light-mode textarea:focus {
-  background-color: #ffffff !important;
-  background: #ffffff !important;
-  opacity: 1 !important;
-}
+/* 3. Standalone input boxes & textareas now use the unified search-capsule Liquid Glass design at the end of this file */
 
 #screensight-find-box,
 #screensight-find-box:hover,
@@ -15561,7 +15514,7 @@ html.liquid-glass
       #mac-photos-app
     ) *
   ) {
-  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.15)) !important;
   background-image: none !important;
   -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
@@ -16049,7 +16002,7 @@ html.liquid-glass.light-mode
       #mac-photos-app
     ) *
   ) {
-  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.15)) !important;
   -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   border-color: transparent !important;
@@ -18197,7 +18150,7 @@ body
 /* ── Global Per-Element Liquid Glass Variables (Window background is ALWAYS solid) ── */
 :root {
   --lg-btn-blur: 10px;
-  --lg-btn-opacity: 0.5;
+  --lg-btn-opacity: 0.15;
   --lg-dock-blur: 10px;
   --lg-dock-opacity: 0.3;
   --lg-menubar-blur: 10px;
@@ -18298,7 +18251,7 @@ html.light-mode #sodium-charms-bar {
   backdrop-filter: blur(var(--lg-popup-blur, 10px)) saturate(170%) !important;
 }
 
-/* 5. Toolbar pill buttons react to Buttons Liquid Glass sliders (default blur 20%, opacity 50%) */
+/* 5. Toolbar pill buttons react to Buttons Liquid Glass sliders (default blur 20%, opacity 15%) */
 .mac-watch-toolbar-pill,
 .mac-notes-toolbar-pill,
 .mac-clock-toolbar-pill,
@@ -18307,7 +18260,7 @@ html.light-mode #sodium-charms-bar {
 .activity-toolbar-pill,
 .console-toolbar-pill,
 .epg-toolbar-pill {
-  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.15)) !important;
   -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
 }
@@ -18320,7 +18273,7 @@ html:not(.light-mode) .flower-toolbar-pill,
 html:not(.light-mode) .activity-toolbar-pill,
 html:not(.light-mode) .console-toolbar-pill,
 html:not(.light-mode) .epg-toolbar-pill {
-  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.5)) !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.15)) !important;
   -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
   backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
 }
@@ -18636,5 +18589,571 @@ html.light-mode #waves-mobile-sidebar .sidebar-nav-item[data-nav-active="true"]:
 
 #mac-photos-app button[data-photos-sidebar-item="true"][data-active="true"] svg.fill-rose-500 {
   fill: #ffffff !important;
+}
+
+/* ── Global OS Input Box & Text-Input Box (Unified Search-Capsule Liquid Glass Design) ── */
+:is(
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input:not([type])
+):not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #console-direct-input,
+    [data-plain-input="true"],
+    .menubar-search-capsule *,
+    .macos-settings-search *,
+    .fluent-search-box *,
+    .fluent-input-box *,
+    .app-search-box *,
+    .search-box *,
+    .search-box-capsule *,
+    .spotlight-input-container *,
+    .spotlight-bubble-box *,
+    #settings-search-box *,
+    #topbar-search-box *,
+    #channels-search-box *,
+    #immersive-search-capsule *,
+    #spotlight-search-container *,
+    #spotlight-search-box *,
+    #screensight-find-box *,
+    #find-words-bar *,
+    #sidebar-search-box *,
+    #fe-search-box *,
+    #odion-settings-search-box *,
+    #windows-taskbar-search-box *,
+    #windows-start-search-box *,
+    #windows-flyout-search-box *,
+    .mac-notes-toolbar-pill *,
+    .mac-watch-toolbar-pill *,
+    .mac-photos-toolbar-pill *,
+    .mac-clock-toolbar-pill *,
+    .flower-toolbar-pill *,
+    .activity-toolbar-pill *,
+    .console-toolbar-pill *,
+    .epg-toolbar-pill *
+  )
+) {
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-image: none !important;
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  outline: none !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+:is(
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input:not([type])
+):not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #console-direct-input,
+    [data-plain-input="true"],
+    .menubar-search-capsule *,
+    .macos-settings-search *,
+    .fluent-search-box *,
+    .fluent-input-box *,
+    .app-search-box *,
+    .search-box *,
+    .search-box-capsule *,
+    .spotlight-input-container *,
+    .spotlight-bubble-box *,
+    #settings-search-box *,
+    #topbar-search-box *,
+    #channels-search-box *,
+    #immersive-search-capsule *,
+    #spotlight-search-container *,
+    #spotlight-search-box *,
+    #screensight-find-box *,
+    #find-words-bar *,
+    #sidebar-search-box *,
+    #fe-search-box *,
+    #odion-settings-search-box *,
+    #windows-taskbar-search-box *,
+    #windows-start-search-box *,
+    #windows-flyout-search-box *,
+    .mac-notes-toolbar-pill *,
+    .mac-watch-toolbar-pill *,
+    .mac-photos-toolbar-pill *,
+    .mac-clock-toolbar-pill *,
+    .flower-toolbar-pill *,
+    .activity-toolbar-pill *,
+    .console-toolbar-pill *,
+    .epg-toolbar-pill *
+  )
+):is(:hover, :focus, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+:is(
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input:not([type])
+):not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #console-direct-input,
+    [data-plain-input="true"],
+    .menubar-search-capsule *,
+    .macos-settings-search *,
+    .fluent-search-box *,
+    .fluent-input-box *,
+    .app-search-box *,
+    .search-box *,
+    .search-box-capsule *,
+    .spotlight-input-container *,
+    .spotlight-bubble-box *,
+    #settings-search-box *,
+    #topbar-search-box *,
+    #channels-search-box *,
+    #immersive-search-capsule *,
+    #spotlight-search-container *,
+    #spotlight-search-box *,
+    #screensight-find-box *,
+    #find-words-bar *,
+    #sidebar-search-box *,
+    #fe-search-box *,
+    #odion-settings-search-box *,
+    #windows-taskbar-search-box *,
+    #windows-start-search-box *,
+    #windows-flyout-search-box *,
+    .mac-notes-toolbar-pill *,
+    .mac-watch-toolbar-pill *,
+    .mac-photos-toolbar-pill *,
+    .mac-clock-toolbar-pill *,
+    .flower-toolbar-pill *,
+    .activity-toolbar-pill *,
+    .console-toolbar-pill *,
+    .epg-toolbar-pill *
+  )
+):is(:focus, :focus-visible) {
+  border-color: rgba(33, 112, 204, 0.55) !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.18),
+    0 0 0 2px rgba(33, 112, 204, 0.35) !important;
+}
+
+html.light-mode
+  :is(
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="time"],
+    input:not([type])
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #console-direct-input,
+      [data-plain-input="true"],
+      .menubar-search-capsule *,
+      .macos-settings-search *,
+      .fluent-search-box *,
+      .fluent-input-box *,
+      .app-search-box *,
+      .search-box *,
+      .search-box-capsule *,
+      .spotlight-input-container *,
+      .spotlight-bubble-box *,
+      #settings-search-box *,
+      #topbar-search-box *,
+      #channels-search-box *,
+      #immersive-search-capsule *,
+      #spotlight-search-container *,
+      #spotlight-search-box *,
+      #screensight-find-box *,
+      #find-words-bar *,
+      #sidebar-search-box *,
+      #fe-search-box *,
+      #odion-settings-search-box *,
+      #windows-taskbar-search-box *,
+      #windows-start-search-box *,
+      #windows-flyout-search-box *,
+      .mac-notes-toolbar-pill *,
+      .mac-watch-toolbar-pill *,
+      .mac-photos-toolbar-pill *,
+      .mac-clock-toolbar-pill *,
+      .flower-toolbar-pill *,
+      .activity-toolbar-pill *,
+      .console-toolbar-pill *,
+      .epg-toolbar-pill *
+    )
+  ) {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  color: #111827;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.light-mode
+  :is(
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="time"],
+    input:not([type])
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #console-direct-input,
+      [data-plain-input="true"],
+      .menubar-search-capsule *,
+      .macos-settings-search *,
+      .fluent-search-box *,
+      .fluent-input-box *,
+      .app-search-box *,
+      .search-box *,
+      .search-box-capsule *,
+      .spotlight-input-container *,
+      .spotlight-bubble-box *,
+      #settings-search-box *,
+      #topbar-search-box *,
+      #channels-search-box *,
+      #immersive-search-capsule *,
+      #spotlight-search-container *,
+      #spotlight-search-box *,
+      #screensight-find-box *,
+      #find-words-bar *,
+      #sidebar-search-box *,
+      #fe-search-box *,
+      #odion-settings-search-box *,
+      #windows-taskbar-search-box *,
+      #windows-start-search-box *,
+      #windows-flyout-search-box *,
+      .mac-notes-toolbar-pill *,
+      .mac-watch-toolbar-pill *,
+      .mac-photos-toolbar-pill *,
+      .mac-clock-toolbar-pill *,
+      .flower-toolbar-pill *,
+      .activity-toolbar-pill *,
+      .console-toolbar-pill *,
+      .epg-toolbar-pill *
+    )
+  ):is(:hover, :focus, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light-mode
+  :is(
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="time"],
+    input:not([type])
+  ):not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #console-direct-input,
+      [data-plain-input="true"],
+      .menubar-search-capsule *,
+      .macos-settings-search *,
+      .fluent-search-box *,
+      .fluent-input-box *,
+      .app-search-box *,
+      .search-box *,
+      .search-box-capsule *,
+      .spotlight-input-container *,
+      .spotlight-bubble-box *,
+      #settings-search-box *,
+      #topbar-search-box *,
+      #channels-search-box *,
+      #immersive-search-capsule *,
+      #spotlight-search-container *,
+      #spotlight-search-box *,
+      #screensight-find-box *,
+      #find-words-bar *,
+      #sidebar-search-box *,
+      #fe-search-box *,
+      #odion-settings-search-box *,
+      #windows-taskbar-search-box *,
+      #windows-start-search-box *,
+      #windows-flyout-search-box *,
+      .mac-notes-toolbar-pill *,
+      .mac-watch-toolbar-pill *,
+      .mac-photos-toolbar-pill *,
+      .mac-clock-toolbar-pill *,
+      .flower-toolbar-pill *,
+      .activity-toolbar-pill *,
+      .console-toolbar-pill *,
+      .epg-toolbar-pill *
+    )
+  ):is(:focus, :focus-visible) {
+  border-color: rgba(33, 112, 204, 0.45) !important;
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.08),
+    0 0 0 2px rgba(33, 112, 204, 0.35) !important;
+}
+
+/* Multiline standalone textareas match the search-capsule glass surface with a soft 16px radius */
+textarea:not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #mac-notes-app textarea,
+    [aria-label="Notes text editor"],
+    [aria-label="Quick note content"],
+    [aria-label="Trình soạn thảo mã HTML"],
+    [data-plain-input="true"]
+  )
+) {
+  border-radius: 16px !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-image: none !important;
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  outline: none !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+textarea:not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #mac-notes-app textarea,
+    [aria-label="Notes text editor"],
+    [aria-label="Quick note content"],
+    [aria-label="Trình soạn thảo mã HTML"],
+    [data-plain-input="true"]
+  )
+):is(:hover, :focus, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+textarea:not(
+  :where(
+    .bg-transparent,
+    .\!bg-transparent,
+    #mac-notes-app textarea,
+    [aria-label="Notes text editor"],
+    [aria-label="Quick note content"],
+    [aria-label="Trình soạn thảo mã HTML"],
+    [data-plain-input="true"]
+  )
+):is(:focus, :focus-visible) {
+  border-color: rgba(33, 112, 204, 0.55) !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.18),
+    0 0 0 2px rgba(33, 112, 204, 0.35) !important;
+}
+
+html.light-mode
+  textarea:not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #mac-notes-app textarea,
+      [aria-label="Notes text editor"],
+      [aria-label="Quick note content"],
+      [aria-label="Trình soạn thảo mã HTML"],
+      [data-plain-input="true"]
+    )
+  ) {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  color: #111827;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.light-mode
+  textarea:not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #mac-notes-app textarea,
+      [aria-label="Notes text editor"],
+      [aria-label="Quick note content"],
+      [aria-label="Trình soạn thảo mã HTML"],
+      [data-plain-input="true"]
+    )
+  ):is(:hover, :focus, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light-mode
+  textarea:not(
+    :where(
+      .bg-transparent,
+      .\!bg-transparent,
+      #mac-notes-app textarea,
+      [aria-label="Notes text editor"],
+      [aria-label="Quick note content"],
+      [aria-label="Trình soạn thảo mã HTML"],
+      [data-plain-input="true"]
+    )
+  ):is(:focus, :focus-visible) {
+  border-color: rgba(33, 112, 204, 0.45) !important;
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.08),
+    0 0 0 2px rgba(33, 112, 204, 0.35) !important;
+}
+
+/* Keep inputs nested inside search capsules/boxes completely transparent and borderless */
+:is(
+  .menubar-search-capsule,
+  .macos-settings-search,
+  .fluent-search-box,
+  .fluent-input-box,
+  .app-search-box,
+  .search-box,
+  .search-box-capsule
+)
+  input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Signature fading specular shiny glass outline on System Preferences Reset button (matches other Liquid Glass buttons/capsules) */
+#system-settings-app .macos-settings-reset-pill,
+html.light-mode #system-settings-app .macos-settings-reset-pill,
+#system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill {
+  position: relative !important;
+  border: 0 !important;
+  background-color: rgba(255, 255, 255, var(--lg-btn-opacity, 0.15)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  backdrop-filter: blur(var(--lg-btn-blur, 10px)) saturate(165%) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+  overflow: hidden !important;
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill,
+html.light-mode #system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+
+#system-settings-app .macos-settings-reset-pill:hover,
+html.light-mode #system-settings-app .macos-settings-reset-pill:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill:hover,
+html.light-mode #system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill:hover {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+#system-settings-app .macos-settings-reset-pill::after,
+html.no-shiny-outline #system-settings-app .macos-settings-reset-pill::after,
+body.no-shiny-outline #system-settings-app .macos-settings-reset-pill::after,
+html.no-spatial-glass #system-settings-app .macos-settings-reset-pill::after,
+body.no-spatial-glass #system-settings-app .macos-settings-reset-pill::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  padding: 1.15px !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 4%,
+    rgba(255, 255, 255, 0.84) 14%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.84) 86%,
+    rgba(255, 255, 255, 0.34) 96%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0) !important;
+  mask-composite: exclude !important;
+  opacity: 0.58 !important;
+  transition: opacity 0.2s ease !important;
+}
+
+#system-settings-app[data-settings-theme="light"] .macos-settings-reset-pill::after,
+html.light-mode.no-shiny-outline
+  #system-settings-app[data-settings-theme="light"]
+  .macos-settings-reset-pill::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(148, 163, 184, 0.32) 4%,
+    rgba(255, 255, 255, 0.95) 14%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(255, 255, 255, 0.95) 86%,
+    rgba(148, 163, 184, 0.32) 96%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  opacity: 0.92 !important;
+}
+
+#system-settings-app .macos-settings-reset-pill:hover::after,
+html.no-shiny-outline #system-settings-app .macos-settings-reset-pill:hover::after {
+  opacity: 0.95 !important;
+}
+
+/* Crisp white foreground when menubar adopts a solid dark maximized color (VTVgo / Photopea) */
+#sodium-reimagined-topbar[data-maximized-match="true"],
+html.light-mode #sodium-reimagined-topbar[data-maximized-match="true"],
+html.light-mode #sodium-reimagined-topbar[data-maximized-match="true"] button,
+html.light-mode #sodium-reimagined-topbar[data-maximized-match="true"] span,
+html.light-mode #sodium-reimagined-topbar[data-maximized-match="true"] time {
+  color: #ffffff !important;
+}
+
+html.light-mode
+  #sodium-reimagined-topbar[data-maximized-match="true"]
+  svg:not(:has(linearGradient)):not(:has(radialGradient)):not(#windows-taskbar-weather-sun) {
+  color: #ffffff !important;
 }
 

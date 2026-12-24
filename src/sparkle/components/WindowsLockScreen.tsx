@@ -29,7 +29,9 @@ import {
   formatOsClockParts,
   loadOdionSettings,
   readLockBackgroundId,
+  readLockSecuritySettings,
   resolveAccountProfile,
+  type LockSecuritySettings,
 } from "../services/odionStorage";
 import { SPOTLIGHT_COLLECTION_THEME_ID, WINDOWS_WALLPAPERS } from "../constants/wallpapers";
 import { rotateSpotlightPhoto, useSpotlightCollection } from "../services/spotlightService";
@@ -216,12 +218,16 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
   const session = useAuthSession();
   const [pcProfile, setPcProfile] = useState<PcProfileSnapshot>(readPcProfile);
   const [clockPrefs, setClockPrefs] = useState(() => loadOdionSettings());
+  const [lockSecurity, setLockSecurity] = useState<LockSecuritySettings>(() =>
+    readLockSecuritySettings(),
+  );
 
   useEffect(() => {
     const syncProfile = () => {
       setPcProfile(readPcProfile());
       setClockPrefs(loadOdionSettings());
       setCustomWallpaperId(readLockBackgroundId());
+      setLockSecurity(readLockSecuritySettings());
     };
     syncProfile();
     window.addEventListener("storage", syncProfile);
@@ -268,7 +274,10 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
       return null;
     }
   });
-  const activeWallpaper = resolveLockWallpaper(settings, customWallpaperId);
+  const activeWallpaper = resolveLockWallpaper(
+    settings,
+    lockSecurity.pairedDesktopBackground ? null : customWallpaperId,
+  );
 
   // Lock screen widgets & popovers
   const [widgetPrefs, setWidgetPrefs] = useState<LockWidgetsPrefs>(readWidgetPrefs);
@@ -367,8 +376,18 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
     setIsManageWidgetsOpen(false);
     setIsSpotlightInfoOpen(false);
     setDragOffsetY(0);
+    if (lockSecurity.disableSignInScreen) {
+      pendingRouteRef.current = null;
+      setStage("welcoming");
+      setIsWelcomeGifReady(false);
+      setWelcomeRunId((id) => id + 1);
+      setTimeout(() => {
+        onUnlock();
+      }, SPINNING_RING_GIF_LOOP_DURATION_MS * 2);
+      return;
+    }
     setStage("signin");
-  }, []);
+  }, [lockSecurity.disableSignInScreen, onUnlock]);
 
   const triggerError = useCallback((msg: string) => {
     setAuthError(msg);
@@ -413,7 +432,8 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
   }, [lockClockParts.longDate]);
 
   const currentAccountPassword = passwordsMap[selectedAccount.id] || "";
-  const hasPassword = Boolean(currentAccountPassword);
+  const currentAccountPin = selectedAccount.id === "primary" ? lockSecurity.pin : "";
+  const hasPassword = Boolean(currentAccountPassword || currentAccountPin);
 
   const playBootSound = useCallback(() => {
     try {
@@ -520,9 +540,23 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
       return;
     }
 
-    if (hasPassword) {
-      if (passwordInput !== currentAccountPassword) {
-        triggerError("The password is incorrect. Try again.");
+    if (hasPassword && !lockSecurity.disableSignInScreen) {
+      const matchesPassword = Boolean(
+        currentAccountPassword && passwordInput === currentAccountPassword,
+      );
+      const matchesPin = Boolean(currentAccountPin && passwordInput === currentAccountPin);
+      if (!matchesPassword && !matchesPin) {
+        const hint =
+          (currentAccountPin && lockSecurity.pinHint) ||
+          (currentAccountPassword && lockSecurity.passwordHint) ||
+          "";
+        triggerError(
+          hint
+            ? `Incorrect password or PIN. Hint: ${hint}`
+            : currentAccountPin && !currentAccountPassword
+              ? "The PIN is incorrect. Try again."
+              : "The password or PIN is incorrect. Try again.",
+        );
         setPasswordInput("");
         return;
       }
@@ -748,8 +782,14 @@ export const WindowsLockScreen: React.FC<WindowsLockScreenProps> = ({
                             setPasswordInput(e.target.value);
                             setAuthError("");
                           }}
-                          placeholder="Password"
-                          className="w-full h-[36px] px-3 pr-16 rounded-[4px] bg-[#1f242c]/90 text-[13px] text-white placeholder-white/65 border border-white/15 border-b-2 border-b-[#4cc2ff] outline-none transition-colors"
+                          placeholder={
+                            currentAccountPin && !currentAccountPassword
+                              ? `PIN (${lockSecurity.pinLength} digits)`
+                              : currentAccountPin && currentAccountPassword
+                                ? "Password or PIN"
+                                : "Password"
+                          }
+                          className="w-full h-[36px] px-3 pr-16 rounded-full bg-[#1f242c]/90 text-[13px] text-white placeholder-white/65 border border-white/15 outline-none transition-colors"
                         />
                         <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                           <button

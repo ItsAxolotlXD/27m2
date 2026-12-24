@@ -520,7 +520,8 @@ function getAppBaselineMetrics(route: string, isActive: boolean, isMinimized: bo
   if (
     clean.startsWith("/live-tv") ||
     clean.startsWith("/watch") ||
-    clean.startsWith("/screenbox")
+    clean.startsWith("/screenbox") ||
+    clean.startsWith("/vtvgo")
   ) {
     baseCpu = 5.4;
     baseMem = 264;
@@ -988,6 +989,9 @@ class TaskManagerStore {
       feedback: "/feedback",
       craftmine: "/craftmine",
       photopea: "/photopea",
+      vtvgo: "/vtvgo",
+      wikipedia: "/wikipedia",
+      wiki: "/wikipedia",
       screenbox: "/screenbox",
       "ink canvas": "/draws",
     };

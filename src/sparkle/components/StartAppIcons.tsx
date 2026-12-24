@@ -187,6 +187,22 @@ export const START_APP_ICONS: Record<string, StartAppIconRenderer> = {
     "Photopea",
     (cls) => <Fluent3DPhotopeaIcon className={cls} />,
   ),
+  "app-vtvgo": (cls = "w-8 h-8") => (
+    <img
+      src="/assets/vtvgo-icon.png"
+      alt="VTVgo"
+      className={`${cls} rounded-[22%] object-cover shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]`}
+      draggable={false}
+    />
+  ),
+  "app-wikipedia": (cls = "w-8 h-8") => (
+    <img
+      src="/assets/wikipedia-icon.png"
+      alt="Wikipedia"
+      className={`${cls} rounded-[22%] bg-white object-cover shrink-0 ring-1 ring-black/10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.18)]`}
+      draggable={false}
+    />
+  ),
   "app-file-explorer": originalAppIcon("app-file-explorer"),
   "app-flower": originalAppIcon("app-file-explorer"),
   "app-notepad": originalAppIcon("app-notepad"),
@@ -404,6 +420,12 @@ export function getStartAppIdForRoute(route: string): string {
   }
   if (cleanRoute.startsWith("/photopea")) {
     return "app-photopea";
+  }
+  if (cleanRoute.startsWith("/vtvgo")) {
+    return "app-vtvgo";
+  }
+  if (cleanRoute.startsWith("/wikipedia")) {
+    return "app-wikipedia";
   }
   if (
     cleanRoute.startsWith("/file-explorer") ||

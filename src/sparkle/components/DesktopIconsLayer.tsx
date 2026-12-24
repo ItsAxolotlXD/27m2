@@ -225,6 +225,26 @@ function renderAppIcon(item: DesktopIconItem, _sizePx: number) {
   if (id === "app-photopea" || r.startsWith("/photopea")) {
     return <Fluent3DPhotopeaIcon className={cls} />;
   }
+  if (id === "app-vtvgo" || r.startsWith("/vtvgo")) {
+    return (
+      <img
+        src="/assets/vtvgo-icon.png"
+        alt="VTVgo"
+        className={`${cls} rounded-[22%] object-cover shrink-0`}
+        draggable={false}
+      />
+    );
+  }
+  if (id === "app-wikipedia" || r.startsWith("/wikipedia")) {
+    return (
+      <img
+        src="/assets/wikipedia-icon.png"
+        alt="Wikipedia"
+        className={`${cls} rounded-[22%] bg-white object-cover shrink-0 ring-1 ring-black/10`}
+        draggable={false}
+      />
+    );
+  }
   if (id === "app-notepad" || r.startsWith("/notepad")) {
     return <Fluent3DNotepadIcon className={cls} />;
   }

@@ -59,6 +59,10 @@ const Craftmine = lazyWithRetry(() =>
 const Photopea = lazyWithRetry(() =>
   import("./screens/Photopea").then((m) => ({ default: m.Photopea })),
 );
+const VTVgo = lazyWithRetry(() => import("./screens/VTVgo").then((m) => ({ default: m.VTVgo })));
+const Wikipedia = lazyWithRetry(() =>
+  import("./screens/Wikipedia").then((m) => ({ default: m.Wikipedia })),
+);
 const Photos = lazyWithRetry(() => import("./screens/Photos").then((m) => ({ default: m.Photos })));
 const Gallery = lazyWithRetry(() =>
   import("./screens/Gallery").then((m) => ({ default: m.Gallery })),
@@ -113,6 +117,7 @@ import {
   useSettings,
   getTaskbarThicknessPx,
   resolveDesktopWallpaper,
+  FLOAT_BAR_BOTTOM_GAP_PX,
   MOBILE_TOP_BAR_HEIGHT_PX,
   MOBILE_TASKBAR_HEIGHT_PX,
   REIMAGINED_TOP_BAR_HEIGHT_PX,
@@ -165,6 +170,8 @@ export function getRouteTitle(route: string, channel?: Channel): string {
   if (route.startsWith("/notes") || route.startsWith("/write")) return "Notes";
   if (route.startsWith("/craftmine")) return "Craftmine";
   if (route.startsWith("/photopea")) return "Photopea";
+  if (route.startsWith("/vtvgo")) return "VTVgo";
+  if (route.startsWith("/wikipedia")) return "Wikipedia";
   if (route.startsWith("/draws")) return "Ink Canvas";
   if (route.startsWith("/vlc")) return "Screenbox";
   if (route.startsWith("/camera")) return "Camera";
@@ -394,9 +401,7 @@ export default function App() {
   const isTaskbarFloating =
     isWindowsMode &&
     !isMobileMode &&
-    !isReimaginedDockbar &&
-    Boolean(settings.floatBar) &&
-    !hasMaximizedWindow;
+    (isReimaginedDockbar || (Boolean(settings.floatBar) && !hasMaximizedWindow));
   const isTaskDockAutoHidden = isWindowsMode && !isMobileMode && Boolean(settings.autoHideTaskDock);
   const taskbarThickness = isMobileMode
     ? MOBILE_TASKBAR_HEIGHT_PX
@@ -434,7 +439,9 @@ export default function App() {
     Boolean(settings.autoHideTaskDock) && (!settings.smartAutoHideTaskDock || hasWindowOverDockbar);
   const shouldOverlayDockbar = !isMobileMode && settings.dockbarOverlayWindow && hasMaximizedWindow;
   const effectiveTaskbarThickness =
-    (isTaskDockAutoHidden && isSmartAutoHideActive) || shouldOverlayDockbar ? 0 : taskbarThickness;
+    (isTaskDockAutoHidden && isSmartAutoHideActive) || shouldOverlayDockbar
+      ? 0
+      : taskbarThickness + (isTaskbarFloating && isReimaginedDockbar ? FLOAT_BAR_BOTTOM_GAP_PX : 0);
   const [displayOverlayState, setDisplayOverlayState] = useState<{
     brightness: number;
     nightLight: boolean;
@@ -2697,6 +2704,12 @@ export default function App() {
       case "/photopea":
         return <Photopea />;
 
+      case "/vtvgo":
+        return <VTVgo />;
+
+      case "/wikipedia":
+        return <Wikipedia />;
+
       case "/notepad":
       case "/slateboard":
         return <MacNotes navigate={activeNav} routeState={activeState} />;
@@ -3207,6 +3220,8 @@ export default function App() {
                     isOfficeRoute ||
                     currentRoute === "/craftmine" ||
                     currentRoute === "/photopea" ||
+                    currentRoute === "/vtvgo" ||
+                    currentRoute === "/wikipedia" ||
                     currentRoute === "/vlc" ||
                     currentRoute === "/screenbox" ||
                     currentRoute === "/screenbug" ||

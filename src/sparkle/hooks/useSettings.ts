@@ -101,7 +101,7 @@ export interface SystemSettings {
   liquidGlassBlur: number; // 0 to 100 (%) legacy fallback
   liquidGlassOpacity: number; // 0 to 100 (%) legacy fallback
   liquidGlassButtonsBlur: number; // default 20
-  liquidGlassButtonsOpacity: number; // default 50
+  liquidGlassButtonsOpacity: number; // default 15
   liquidGlassDockBlur: number; // default 20
   liquidGlassDockOpacity: number; // default 30
   liquidGlassMenuBarBlur: number; // default 20
@@ -249,11 +249,11 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   framedIcons: false,
   framedIconsVersion: 1,
   liquidGlass: true,
-  liquidGlassVersion: 4,
+  liquidGlassVersion: 5,
   liquidGlassBlur: 20,
   liquidGlassOpacity: 20,
   liquidGlassButtonsBlur: 20,
-  liquidGlassButtonsOpacity: 50,
+  liquidGlassButtonsOpacity: 15,
   liquidGlassDockBlur: 20,
   liquidGlassDockOpacity: 30,
   liquidGlassMenuBarBlur: 20,
@@ -603,7 +603,7 @@ export const getStoredSettings = (): SystemSettings => {
           parsed.liquidGlassVersion >= 2 && typeof parsed.liquidGlass === "boolean"
             ? parsed.liquidGlass
             : DEFAULT_SETTINGS.liquidGlass,
-        liquidGlassVersion: 4,
+        liquidGlassVersion: 5,
         liquidGlassBlur:
           parsed.liquidGlassVersion >= 3 && typeof parsed.liquidGlassBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassBlur))
@@ -613,51 +613,51 @@ export const getStoredSettings = (): SystemSettings => {
             ? Math.max(0, Math.min(100, parsed.liquidGlassOpacity))
             : 20,
         liquidGlassButtonsBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassButtonsBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassButtonsBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassButtonsBlur))
             : 20,
         liquidGlassButtonsOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassButtonsOpacity === "number"
+          parsed.liquidGlassVersion === 5 && typeof parsed.liquidGlassButtonsOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassButtonsOpacity))
-            : 50,
+            : 15,
         liquidGlassDockBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassDockBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassDockBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassDockBlur))
             : 20,
         liquidGlassDockOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassDockOpacity === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassDockOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassDockOpacity))
             : 30,
         liquidGlassMenuBarBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassMenuBarBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassMenuBarBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassMenuBarBlur))
             : 20,
         liquidGlassMenuBarOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassMenuBarOpacity === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassMenuBarOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassMenuBarOpacity))
             : 10,
         liquidGlassSidebarBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassSidebarBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassSidebarBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassSidebarBlur))
             : 20,
         liquidGlassSidebarOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassSidebarOpacity === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassSidebarOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassSidebarOpacity))
             : 50,
         liquidGlassPopupBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassPopupBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassPopupBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassPopupBlur))
             : 20,
         liquidGlassPopupOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassPopupOpacity === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassPopupOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassPopupOpacity))
             : 50,
         liquidGlassWidgetsBlur:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassWidgetsBlur === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassWidgetsBlur === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassWidgetsBlur))
             : 20,
         liquidGlassWidgetsOpacity:
-          parsed.liquidGlassVersion === 4 && typeof parsed.liquidGlassWidgetsOpacity === "number"
+          parsed.liquidGlassVersion >= 4 && typeof parsed.liquidGlassWidgetsOpacity === "number"
             ? Math.max(0, Math.min(100, parsed.liquidGlassWidgetsOpacity))
             : 50,
         naturalLanguageSearchIndex:
@@ -1028,7 +1028,7 @@ export const applySystemSettings = (settings: SystemSettings) => {
   const toAlpha = (pct: number) => (pct / 100).toFixed(3);
 
   const btnBlur = clampPct(settings.liquidGlassButtonsBlur, 20);
-  const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 50);
+  const btnOpacity = clampPct(settings.liquidGlassButtonsOpacity, 15);
   const dockBlur = clampPct(settings.liquidGlassDockBlur, 20);
   const dockOpacity = clampPct(settings.liquidGlassDockOpacity, 30);
   const menuBarBlur = clampPct(settings.liquidGlassMenuBarBlur, 20);
@@ -1458,7 +1458,7 @@ export const updateGlobalSetting = <K extends keyof SystemSettings>(
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
-    liquidGlassVersion: 2,
+    liquidGlassVersion: 5,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,
@@ -1566,7 +1566,7 @@ export const updateMultipleSettings = (newSettings: Partial<SystemSettings>) => 
     winUIDropdownMenusVersion: 2,
     updatedFluentIconsVersion: 2,
     framedIconsVersion: 1,
-    liquidGlassVersion: 2,
+    liquidGlassVersion: 5,
     refreshedSearchIconVersion: 2,
     dynamicSidebarIconsVersion: 2,
     naturalLanguageSearchIndexVersion: 1,

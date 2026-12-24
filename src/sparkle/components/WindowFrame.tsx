@@ -28,6 +28,9 @@ export function isWindowSidebarExcludedRoute(route: string): boolean {
   const base = (route || "/").split(/[?#]/)[0].toLowerCase();
   if (base === "/file-explorer" || base.startsWith("/file-explorer/")) return true;
   if (base === "/flower" || base.startsWith("/flower/")) return true;
+  if (base === "/vtvgo" || base.startsWith("/vtvgo/")) return true;
+  if (base === "/wikipedia" || base.startsWith("/wikipedia/")) return true;
+  if (base === "/photopea" || base.startsWith("/photopea/")) return true;
   if (base === "/activity-monitor" || base.startsWith("/activity-monitor/")) return true;
   if (
     base === "/console-direct" ||
@@ -1057,6 +1060,9 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
   ];
 
   const isWeatherRoute = tab.route === "/weather" || tab.route.startsWith("/weather/");
+  const isVtvgoRoute = tab.route === "/vtvgo" || tab.route.startsWith("/vtvgo/");
+  const isWikipediaRoute = tab.route === "/wikipedia" || tab.route.startsWith("/wikipedia/");
+  const isPhotopeaRoute = tab.route === "/photopea" || tab.route.startsWith("/photopea/");
   const isClockRoute = tab.route === "/clock" || tab.route.startsWith("/clock/");
   const isSoundMemosRoute = tab.route === "/sound-memos" || tab.route.startsWith("/sound-memos/");
   const isProjectOdionRoute =
@@ -1130,11 +1136,16 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
     isMacWatchRoute ||
     isClockRoute ||
     isPhotosRoute ||
-    isFeedbackRoute;
+    isFeedbackRoute ||
+    isVtvgoRoute ||
+    isWikipediaRoute ||
+    isPhotopeaRoute;
 
   const isCustomRouteFull =
     tab.route === "/craftmine" ||
     tab.route === "/photopea" ||
+    tab.route === "/vtvgo" ||
+    tab.route === "/wikipedia" ||
     tab.route === "/calculator" ||
     tab.route.startsWith("/calculator/") ||
     tab.route.startsWith("/draws/") ||
@@ -1372,6 +1383,9 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
         data-clock-window={isClockRoute ? "true" : undefined}
         data-photos-window={isPhotosRoute ? "true" : undefined}
         data-feedback-window={isFeedbackRoute ? "true" : undefined}
+        data-vtvgo-window={isVtvgoRoute ? "true" : undefined}
+        data-wikipedia-window={isWikipediaRoute ? "true" : undefined}
+        data-photopea-window={isPhotopeaRoute ? "true" : undefined}
         className={`windows-mica-frame relative w-full h-full flex flex-col overflow-hidden ${
           effectiveIsMaximized || isMobileMode
             ? "rounded-none border-0"
@@ -1386,50 +1400,36 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
       >
         {/* Titlebarless floating macOS traffic lights for Flower & System Settings */}
         {isMacTitlebarlessRoute ? (
-          <div className="group/traffic absolute top-[18px] left-[16px] z-[120] flex items-center gap-[8px] select-none">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose();
-              }}
-              aria-label={`Close ${tab.title}`}
-              title="Close"
-              className={`${
-                isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
-              } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
-                isActive
-                  ? "bg-[#FF5F57] border border-[#E0443E]/80"
-                  : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
+          <div
+            className={
+              isPhotopeaRoute
+                ? "group/photopea-traffic absolute top-0 left-0 z-[120] w-[88px] h-[42px] flex items-start pl-[10px] pt-[10px] select-none"
+                : "contents"
+            }
+          >
+            <div
+              className={`group/traffic flex items-center gap-[8px] select-none ${
+                isPhotopeaRoute
+                  ? "px-2 py-1.5 rounded-full bg-black/45 backdrop-blur-md shadow-md opacity-0 pointer-events-none transition-opacity duration-150 group-hover/photopea-traffic:opacity-100 group-hover/photopea-traffic:pointer-events-auto"
+                  : isVtvgoRoute || isWikipediaRoute
+                    ? "absolute z-[120] top-[12px] left-[12px] px-2 py-1.5 rounded-full bg-black/35 backdrop-blur-md shadow-md"
+                    : "absolute z-[120] top-[18px] left-[16px]"
               }`}
             >
-              <svg
-                className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
-                viewBox="0 0 8 8"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 2l4 4M6 2L2 6"
-                  stroke="#4D0000"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-            {!isMobileMode && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onMinimize();
+                  onClose();
                 }}
-                aria-label={`Minimize ${tab.title}`}
-                title="Minimize"
-                className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                aria-label={`Close ${tab.title}`}
+                title="Close"
+                className={`${
+                  isMobileMode ? "w-[14px] h-[14px]" : "w-[12px] h-[12px]"
+                } rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
                   isActive
-                    ? "bg-[#FEBC2E] border border-[#D89E24]/80"
-                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FEBC2E] group-hover/traffic:border-[#D89E24]/80"
+                    ? "bg-[#FF5F57] border border-[#E0443E]/80"
+                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FF5F57] group-hover/traffic:border-[#E0443E]/80"
                 }`}
               >
                 <svg
@@ -1438,46 +1438,78 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   fill="none"
                   aria-hidden="true"
                 >
-                  <path d="M1.5 4h5" stroke="#995700" strokeWidth="1.25" strokeLinecap="round" />
+                  <path
+                    d="M2 2l4 4M6 2L2 6"
+                    stroke="#4D0000"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </button>
-            )}
-            {canMaximize && !isMobileMode && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleMaximize();
-                }}
-                aria-label={effectiveIsMaximized ? `Restore ${tab.title}` : `Maximize ${tab.title}`}
-                title={effectiveIsMaximized ? "Restore" : "Maximize"}
-                className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
-                  isActive
-                    ? "bg-[#28C840] border border-[#1AAB29]/80"
-                    : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#28C840] group-hover/traffic:border-[#1AAB29]/80"
-                }`}
-              >
-                {effectiveIsMaximized ? (
+              {!isMobileMode && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMinimize();
+                  }}
+                  aria-label={`Minimize ${tab.title}`}
+                  title="Minimize"
+                  className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                    isActive
+                      ? "bg-[#FEBC2E] border border-[#D89E24]/80"
+                      : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#FEBC2E] group-hover/traffic:border-[#D89E24]/80"
+                  }`}
+                >
                   <svg
                     className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
                     viewBox="0 0 8 8"
                     fill="none"
                     aria-hidden="true"
                   >
-                    <path d="M4.2 3.8H6.5V1.5L4.2 3.8ZM3.8 4.2H1.5V6.5L3.8 4.2Z" fill="#006500" />
+                    <path d="M1.5 4h5" stroke="#995700" strokeWidth="1.25" strokeLinecap="round" />
                   </svg>
-                ) : (
-                  <svg
-                    className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
-                    viewBox="0 0 8 8"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M1.8 1.8H4.6L1.8 4.6V1.8ZM6.2 6.2H3.4L6.2 3.4V6.2Z" fill="#006500" />
-                  </svg>
-                )}
-              </button>
-            )}
+                </button>
+              )}
+              {canMaximize && !isMobileMode && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleMaximize();
+                  }}
+                  aria-label={
+                    effectiveIsMaximized ? `Restore ${tab.title}` : `Maximize ${tab.title}`
+                  }
+                  title={effectiveIsMaximized ? "Restore" : "Maximize"}
+                  className={`w-[12px] h-[12px] rounded-full flex items-center justify-center p-0 cursor-pointer transition-all duration-150 active:brightness-90 ${
+                    isActive
+                      ? "bg-[#28C840] border border-[#1AAB29]/80"
+                      : "bg-black/15 dark:bg-white/20 border border-black/10 dark:border-white/15 group-hover/traffic:bg-[#28C840] group-hover/traffic:border-[#1AAB29]/80"
+                  }`}
+                >
+                  {effectiveIsMaximized ? (
+                    <svg
+                      className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                      viewBox="0 0 8 8"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M4.2 3.8H6.5V1.5L4.2 3.8ZM3.8 4.2H1.5V6.5L3.8 4.2Z" fill="#006500" />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="w-[8px] h-[8px] opacity-0 group-hover/traffic:opacity-100 transition-opacity duration-100 pointer-events-none"
+                      viewBox="0 0 8 8"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M1.8 1.8H4.6L1.8 4.6V1.8ZM6.2 6.2H3.4L6.2 3.4V6.2Z" fill="#006500" />
+                    </svg>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           /* Windows 11 Title Bar (stays above launch splash so users can drag or close immediately) */
@@ -1685,7 +1717,10 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                 isFlowerRoute ||
                 isMacNotesRoute ||
                 isMacWatchRoute ||
-                isConsoleDirectRoute
+                isConsoleDirectRoute ||
+                isVtvgoRoute ||
+                isWikipediaRoute ||
+                isPhotopeaRoute
                   ? "overflow-hidden flex flex-col"
                   : "overflow-y-auto overflow-x-hidden"
               } relative ${
@@ -1713,7 +1748,10 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   isAddWidgetsRoute ||
                   isMacNotesRoute ||
                   isMacWatchRoute ||
-                  isConsoleDirectRoute
+                  isConsoleDirectRoute ||
+                  isVtvgoRoute ||
+                  isWikipediaRoute ||
+                  isPhotopeaRoute
                     ? "h-full overflow-hidden"
                     : "min-h-full"
                 } ${
@@ -1723,6 +1761,8 @@ const WindowFrameInner: React.FC<WindowFrameProps> = ({
                   tab.route === "/write" ||
                   tab.route === "/craftmine" ||
                   tab.route === "/photopea" ||
+                  tab.route === "/vtvgo" ||
+                  tab.route === "/wikipedia" ||
                   tab.route === "/vlc" ||
                   tab.route === "/screenbox" ||
                   tab.route === "/screenbug" ||

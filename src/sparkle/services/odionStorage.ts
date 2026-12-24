@@ -65,6 +65,28 @@ export interface OdionBluetoothCategory {
 export const PC_SETTINGS_STORAGE_KEY = "sparkle_pc_settings_v1";
 export const ODION_STORAGE_KEY = "sparkle_project_odion_v1";
 export const LOCK_BG_STORAGE_KEY = "sparkle_lock_bg_v1";
+export const LOCK_SECURITY_STORAGE_KEY = "sparkle_lock_security_v1";
+export const LOCK_PASSWORDS_STORAGE_KEY = "sparkle_lock_passwords_v1";
+
+export type LockPinLength = 4 | 6 | 8;
+
+export interface LockSecuritySettings {
+  disableSignInScreen: boolean;
+  pairedDesktopBackground: boolean;
+  passwordHint: string;
+  pin: string;
+  pinHint: string;
+  pinLength: LockPinLength;
+}
+
+export const DEFAULT_LOCK_SECURITY: LockSecuritySettings = {
+  disableSignInScreen: false,
+  pairedDesktopBackground: true,
+  passwordHint: "",
+  pin: "",
+  pinHint: "",
+  pinLength: 4,
+};
 
 export interface OdionTimeZoneOption {
   id: string;
@@ -741,6 +763,89 @@ export function writeLockBackgroundId(wallpaperId: string | null): void {
     window.dispatchEvent(
       new CustomEvent("sparkle:pc-settings-updated", {
         detail: { source: "lock-bg" },
+      }),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readLockSecuritySettings(): LockSecuritySettings {
+  if (typeof window === "undefined") return { ...DEFAULT_LOCK_SECURITY };
+  try {
+    const raw = localStorage.getItem(LOCK_SECURITY_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_LOCK_SECURITY };
+    const parsed = JSON.parse(raw) as Partial<LockSecuritySettings>;
+    const pinLength: LockPinLength =
+      parsed.pinLength === 6 || parsed.pinLength === 8 ? parsed.pinLength : 4;
+    return {
+      disableSignInScreen: Boolean(parsed.disableSignInScreen),
+      pairedDesktopBackground:
+        typeof parsed.pairedDesktopBackground === "boolean" ? parsed.pairedDesktopBackground : true,
+      passwordHint: typeof parsed.passwordHint === "string" ? parsed.passwordHint : "",
+      pin: typeof parsed.pin === "string" ? parsed.pin : "",
+      pinHint: typeof parsed.pinHint === "string" ? parsed.pinHint : "",
+      pinLength,
+    };
+  } catch {
+    return { ...DEFAULT_LOCK_SECURITY };
+  }
+}
+
+export function writeLockSecuritySettings(
+  patch: Partial<LockSecuritySettings>,
+): LockSecuritySettings {
+  const next: LockSecuritySettings = {
+    ...readLockSecuritySettings(),
+    ...patch,
+  };
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(LOCK_SECURITY_STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(
+        new CustomEvent("sparkle:pc-settings-updated", {
+          detail: { source: "lock-security" },
+        }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return next;
+}
+
+export function readPrimaryLockPassword(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const raw = localStorage.getItem(LOCK_PASSWORDS_STORAGE_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return typeof parsed?.["primary"] === "string" ? parsed["primary"] : "";
+  } catch {
+    return "";
+  }
+}
+
+export function writePrimaryLockPassword(password: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    let map: Record<string, string> = {};
+    const raw = localStorage.getItem(LOCK_PASSWORDS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        map = { ...(parsed as Record<string, string>) };
+      }
+    }
+    if (password) {
+      map["primary"] = password;
+    } else {
+      delete map["primary"];
+    }
+    localStorage.setItem(LOCK_PASSWORDS_STORAGE_KEY, JSON.stringify(map));
+    window.dispatchEvent(
+      new CustomEvent("sparkle:pc-settings-updated", {
+        detail: { source: "lock-password" },
       }),
     );
   } catch {

@@ -802,7 +802,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
     return Boolean(ws && ws.isMaximized && !ws.isMinimized);
   });
   const isFloating =
-    !isMobileMode && !isReimaginedDockbar && Boolean(settings.floatBar) && !hasMaximizedWindow;
+    !isMobileMode && (isReimaginedDockbar || (Boolean(settings.floatBar) && !hasMaximizedWindow));
   const taskbarThickness = isMobileMode
     ? MOBILE_TASKBAR_HEIGHT_PX
     : getTaskbarThicknessPx(taskbarScale, isFloating, taskbarLocation);
@@ -2256,6 +2256,24 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         onSelect: () => onLaunchRoute("/photopea"),
       },
       {
+        id: "page-vtvgo",
+        title: "VTVgo",
+        subtitle: "Open",
+        startAppId: "app-vtvgo",
+        keywords: "vtvgo vtv go tv truyền hình trực tuyến live tv vietnam vtv1 vtv2 vtv3",
+        type: "page",
+        onSelect: () => onLaunchRoute("/vtvgo"),
+      },
+      {
+        id: "page-wikipedia",
+        title: "Wikipedia",
+        subtitle: "Open",
+        startAppId: "app-wikipedia",
+        keywords: "wikipedia wiki bách khoa toàn thư tiếng việt vi.wikipedia tra cứu kiến thức",
+        type: "page",
+        onSelect: () => onLaunchRoute("/wikipedia"),
+      },
+      {
         id: "page-photos",
         title: "Photos",
         subtitle: "Open",
@@ -3532,6 +3550,30 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
         </div>
       );
     }
+    if (q.includes("vtvgo") || q.includes("vtv go")) {
+      return (
+        <div className="w-8.5 h-8.5 flex items-center justify-center shrink-0">
+          <img
+            src="/assets/vtvgo-icon.png"
+            alt="VTVgo"
+            className="w-7 h-7 rounded-[7px] object-cover drop-shadow-sm"
+            draggable={false}
+          />
+        </div>
+      );
+    }
+    if (q.includes("wikipedia") || q.includes("wiki")) {
+      return (
+        <div className="w-8.5 h-8.5 flex items-center justify-center shrink-0">
+          <img
+            src="/assets/wikipedia-icon.png"
+            alt="Wikipedia"
+            className="w-7 h-7 rounded-[7px] bg-white object-cover ring-1 ring-black/10 drop-shadow-sm"
+            draggable={false}
+          />
+        </div>
+      );
+    }
     if (q.includes("screenbug") || q.includes("vlc") || q.includes("screenbox")) {
       return (
         <div className="w-8.5 h-8.5 flex items-center justify-center shrink-0">
@@ -4520,17 +4562,7 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                     ? "12px"
                     : "0px"
                   : undefined,
-          borderRadius: isReimaginedDockbar
-            ? taskbarLocation === "top"
-              ? "0 0 14px 14px"
-              : taskbarLocation === "left"
-                ? "0 14px 14px 0"
-                : taskbarLocation === "right"
-                  ? "14px 0 0 14px"
-                  : "14px 14px 0 0"
-            : isFloating
-              ? "10px"
-              : "0px",
+          borderRadius: isReimaginedDockbar ? "18px" : isFloating ? "10px" : "0px",
           backgroundColor: isLightMode
             ? "rgba(255, 255, 255, var(--lg-dock-opacity, 0.3))"
             : "rgba(28, 30, 36, var(--lg-dock-opacity, 0.3))",
@@ -4539,25 +4571,20 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
           border: isReimaginedDockbar
             ? isLightMode
               ? "1px solid rgba(255, 255, 255, 0.55)"
-              : "none"
+              : "1px solid rgba(255, 255, 255, 0.14)"
             : "none",
-          ...(isReimaginedDockbar && isLightMode
-            ? taskbarLocation === "top"
-              ? { borderTop: "none" }
-              : taskbarLocation === "left"
-                ? { borderLeft: "none" }
-                : taskbarLocation === "right"
-                  ? { borderRight: "none" }
-                  : { borderBottom: "none" }
-            : {}),
-          outline: isLightMode
-            ? "1px solid rgba(15, 23, 42, 0.09)"
-            : "1px solid rgba(255, 255, 255, 0.14)",
+          outline: isReimaginedDockbar
+            ? isLightMode
+              ? "1px solid rgba(15, 23, 42, 0.08)"
+              : "none"
+            : isLightMode
+              ? "1px solid rgba(15, 23, 42, 0.09)"
+              : "1px solid rgba(255, 255, 255, 0.14)",
           outlineOffset: "0px",
           boxShadow: isReimaginedDockbar
             ? isLightMode
-              ? "0 10px 30px rgba(15, 23, 42, 0.16)"
-              : "0 14px 36px rgba(0, 0, 0, 0.45)"
+              ? "0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08)"
+              : "0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28)"
             : "none",
         }}
         className={`fixed z-[9000] border-0 flex ${
@@ -5246,6 +5273,14 @@ export const WindowsTaskbar: React.FC<WindowsTaskbarProps> = ({
                                             "page-photopea": {
                                               route: "/photopea",
                                               appId: "app-photopea",
+                                            },
+                                            "page-vtvgo": {
+                                              route: "/vtvgo",
+                                              appId: "app-vtvgo",
+                                            },
+                                            "page-wikipedia": {
+                                              route: "/wikipedia",
+                                              appId: "app-wikipedia",
                                             },
                                             "page-photos": {
                                               route: "/photos",

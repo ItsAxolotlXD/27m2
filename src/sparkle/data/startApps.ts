@@ -113,6 +113,20 @@ export const START_APPS: readonly StartAppDef[] = [
     category: "Creativity",
   },
   {
+    id: "app-vtvgo",
+    label: "VTVgo",
+    route: "/vtvgo",
+    keywords: "vtvgo vtv go live tv truyen hinh truc tuyen vietnam vtv1 vtv2 vtv3",
+    category: "Entertainment",
+  },
+  {
+    id: "app-wikipedia",
+    label: "Wikipedia",
+    route: "/wikipedia",
+    keywords: "wikipedia wiki bach khoa toan thu tieng viet vi.wikipedia tra cuu kien thuc",
+    category: "Utilities & Tools",
+  },
+  {
     id: "app-flower",
     label: "Searcher",
     route: "/flower",
